@@ -102,14 +102,26 @@ module EffectiveStats =
             | _ -> None)
         |> Set.ofList
 
+    let private modifierApplies state unit (instance: StatusInstance) index = function
+        | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
+        | predicate -> condition state unit predicate
+
+    let internal finalReductionCandidates state (unit: BattleUnit) =
+        let stat = FinalDamageReductionStat
+        let baseReduction = baseValue unit stat
+        [ yield baseReduction
+          for instance in StatusInstance.all unit.Statuses do
+              for index, modifier in List.indexed instance.Definition.Modifiers do
+                  if modifier.Stat = stat && modifierApplies state unit instance index modifier.Condition then
+                      match modifier.Amount with
+                      | Flat amount -> yield amount
+                      | Rate rate -> yield Rational.multiply baseReduction (Rational.add (Rational.ofInt 1) rate)
+                      | LostHpBaseSpeedRate _ -> () ]
+
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
         let one = Rational.ofInt 1
         let baseStat = baseValue unit stat
-        let applies (instance: StatusInstance) index = function
-            | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
-            | predicate -> condition state unit predicate
-
         let flat, rate, finalFlat =
             unit.Statuses
             |> StatusInstance.all
@@ -117,7 +129,7 @@ module EffectiveStats =
                 instance.Definition.Modifiers
                 |> List.indexed
                 |> List.fold (fun (flat, rate, finalFlat) (index, modifier) ->
-                    if modifier.Stat <> stat || not (applies instance index modifier.Condition) then flat, rate, finalFlat
+                    if modifier.Stat <> stat || not (modifierApplies state unit instance index modifier.Condition) then flat, rate, finalFlat
                     else
                         let scaled amount = Rational.multiply (Rational.ofInt instance.Stacks) amount
                         match modifier.Amount with
@@ -998,53 +1010,29 @@ module Battle =
                 | _ -> prepared
             | _ -> current) execution
 
-    let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) elementMultiplier rate policy damagePolicy =
-        match Map.tryFind id execution.State.Units with
-        | Some target when alive target ->
-            let probability =
-                match policy with
-                | RollCritical -> DamageFormula.clampRate rate
-                | NeverCritical -> zero
-                | AlwaysCritical -> Rational.ofInt 1
-
-            let random = execution.State.Random
-            let actionId = origin |> Option.map _.Id
-            let damageId = nextDamageId execution
-            let site =
-                { Kind = $"critical/{damageId.Index}"; SourceId = source; TargetId = Some id
-                  Action = actionId |> Option.map (fun action -> action.TurnNumber, action.Ordinal)
-                  TriggerId = None; StatusInstanceId = None }
-            match BattleRandom.rollAt site probability random with
-            | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
-            | Ok(decision, updated) ->
-                let adjusted = { input with Penetration = Rational.add input.Penetration damagePolicy.PenetrationBonus }
-                match DamageFormula.calculateWithElementMultiplier elementMultiplier decision.Succeeded adjusted with
-                | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
-                | Ok calculation ->
-                    let randomTrace =
-                        { SourceId = source; TargetId = Some id; ActionId = actionId
-                          TriggerId = None; StatusInstanceId = None
-                          DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
-                          Outcome = ChanceDecided(CriticalHitChance damageId, decision) }
-                    let calculated =
-                        { DamageId = damageId; SourceId = source; TargetId = id
-                          ActionId = actionId; Calculation = calculation }
-                    let current = useRandom updated [ randomTrace ] execution
-                    let traced = logEvent (DamageCalculated calculated) current
-                    let profile = { DamageProfile.attack decision.Succeeded with Policy = damagePolicy }
-                    applyDamageRequest rules origin source traced id calculation.RequestedDamage profile StatFormula (Some calculation.ElementMultiplier) None
-        | _ -> execution
-
-    let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
-        let request next amount outcome resolvedElement landed =
+    let private applyScaledDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: ScaledDamagePlan) policy =
+        let damageId = nextDamageId execution
+        let action = origin |> Option.map _.Id
+        let request next critical (calculation: (IntegerDamageInput * ClipDamage) option) =
+            let amount, element, landed =
+                match calculation with
+                | Some (baseline, clip) -> clip.RequestedDamage, Rational.tryCreate baseline.ElementRate 1000I, clip.LandedHits
+                | None -> 0I, None, 0L
             match QuantifiedDamage.toRequest amount with
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
-                let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
-                applyDamageRequest rules origin source next id amount profile StatFormula resolvedElement (Some landed)
+                let traced =
+                    match calculation with
+                    | Some (baseline, clip) ->
+                        logEvent (DamageCalculated
+                            { DamageId = damageId; SourceId = source; TargetId = id; ActionId = action
+                              ReferenceInput = baseline; FinalDamageIncrease = plan.FinalDamageIncrease; Clip = clip }) next
+                    | None -> next
+                let profile = { DamageProfile.attack critical with Policy = policy }
+                applyDamageRequest rules origin source traced id amount profile StatFormula element (Some landed)
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
-            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit None 0L
+            if Damage.isInvulnerable execution.State target then request execution false None
             else
                 let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
                 let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
@@ -1052,8 +1040,6 @@ module Battle =
                     { plan.Input with
                         PiercePowerRate = penetration; HitFactor = factor; Outcome = outcome
                         DamageRate = if outcome = CriticalHit then plan.CriticalDamageRate else plan.Input.DamageRate }
-                let damageId = nextDamageId execution
-                let action = origin |> Option.map _.Id
                 let roll group kind chanceKind chance (current: TurnExecution) =
                     let random = current.State.Random
                     let site =
@@ -1089,10 +1075,9 @@ module Battle =
                 match calculateGroups 0 None execution [] groups with
                 | Error error -> { execution with Failure = Some(ClipRollFailed error) }
                 | Ok ((baseline, _) :: _ as hits, next) ->
-                    let clip = QuantifiedDamage.calculateClip baseline hits
+                    let clip = QuantifiedDamage.calculateScaledClip plan.FinalDamageIncrease baseline hits
                     let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
-                    let element = Rational.tryCreate baseline.ElementRate 1000I
-                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit) element clip.LandedHits
+                    request next critical (Some (baseline, clip))
                 | Ok ([], _) -> execution
         | _ -> execution
 
@@ -1143,9 +1128,7 @@ module Battle =
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
-        | ApplyScaledDamage(id, input, elementMultiplier, rate, policy, damagePolicy) ->
-            applyScaledDamage rules origin source execution id input elementMultiplier rate policy damagePolicy
-        | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
+        | ApplyScaledDamage(id, plan, policy) -> applyScaledDamage rules origin source execution id plan policy
         | DetonateDots(id, selector, source, factor, consume, shorten) ->
             detonateDots rules origin id selector source factor consume shorten execution
         | ApplyDotDamage(id, input) ->

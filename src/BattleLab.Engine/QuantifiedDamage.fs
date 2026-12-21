@@ -25,9 +25,10 @@ type ClipDamage =
       LandedHits: int64
       LastHitCorrection: bigint }
 
-type IntegerDamagePlan =
+type ScaledDamagePlan =
     { Input: IntegerDamageInput
       CriticalDamageRate: bigint
+      FinalDamageIncrease: bigint
       EvadeChance: Rational
       CriticalChance: Rational
       OpeningDecision: HitDecision
@@ -58,7 +59,10 @@ module QuantifiedDamage =
         let term = max (-999000I) (defense * (1000I - min 1000I penetration) - flatPierce * 1000I)
         damage * 1000000I / (1000000I + term)
 
-    let calculate input =
+    let finalReduction input =
+        if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
+
+    let private calculateHit finalIncrease input =
         if input.DamageRate = 0I || input.HitFactor = 0I then 0I
         else
             let raw = input.AttackStat * input.SkillFactor * input.HitFactor / 1000I
@@ -67,11 +71,14 @@ module QuantifiedDamage =
             let marked = if input.Marked then rated * 1150I / 1000I else rated
             let elemental = marked * input.ElementRate / 1000I
             let hit = if input.Outcome = MissedHit then elemental * 500I / 1000I else elemental
-            let reduction = if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
-            max 1I (hit * (1000I - reduction) / 1000I / 1000I)
+            let reduction = finalReduction input
+            max 1I (hit * (1000I + finalIncrease - reduction) / 1000I / 1000I)
+
+    let calculate input = calculateHit 0I input
 
     /// HitRuns preserve execution order. Apply LastHitCorrection to the final positive-factor hit.
-    let calculateClip baseline (hits: (IntegerDamageInput * int) list) =
+    let internal calculateScaledClip finalIncrease baseline (hits: (IntegerDamageInput * int) list) =
+        let calculate = calculateHit finalIncrease
         let hits = hits |> List.map (fun (input, count) -> input, max 1 count)
         let factor = hits |> List.sumBy (fun (input, count) -> input.HitFactor * bigint count)
         let reference = calculate { baseline with HitFactor = factor }
@@ -82,6 +89,8 @@ module QuantifiedDamage =
         let correction = max 0I (reference - actual)
         { TotalFactor = factor; ReferenceDamage = reference; RequestedDamage = actual + correction
           HitRuns = runs; LandedHits = landed; LastHitCorrection = correction }
+
+    let calculateClip baseline hits = calculateScaledClip 0I baseline hits
 
     let statDamageRate (stat: bigint) factor = min 1000I (stat * factor / 1000I)
 

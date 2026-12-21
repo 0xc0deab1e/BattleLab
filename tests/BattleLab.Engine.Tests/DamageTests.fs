@@ -103,13 +103,13 @@ let mixedClipSettlesOnceBeforeSharingShieldFloorsAndSourceDeath () =
         { AttackStat = 101I; SkillFactor = 1000I; HitFactor = 1000I; Defense = 1000I; PiercePowerRate = 0I
           FlatPiercePower = 0I; DamageRate = 1000I; ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
     let plan =
-        { Input = input; CriticalDamageRate = 1500I; EvadeChance = r 0; CriticalChance = r 0
+        { Input = input; CriticalDamageRate = 1500I; FinalDamageIncrease = 0I; EvadeChance = r 0; CriticalChance = r 0
           OpeningDecision = ResolveHitAs CriticalHit; Hits = [400, 2, None; 200, 0, Some(ResolveHitAs MissedHit)] }
     let after, events =
         turn "e" "cast"
             [ grant "a" "shield" 12; grant "d" "shield" 8; grant "d" "guard" 0; grant "a" "immortal" 0
               ApplyDefinedStatus("d", "mark", "a", r 0)
-              ApplyIntegerDamage("a", plan, (DamageProfile.attack false).Policy)
+              ApplyScaledDamage("a", plan, (DamageProfile.attack false).Policy)
               RemoveStatus("a", "immortal"); Damage("a", 1) ] triggers initial
     let damage = results events
     // 30 + 30 + 5 is corrected to 75 by the critical total-factor reference.

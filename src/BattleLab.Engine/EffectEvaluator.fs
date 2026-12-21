@@ -482,54 +482,6 @@ module EffectEvaluator =
                 Error(InvalidEffectValue(parameter, exact))
             else Ok(int truncated))
 
-    let private addDamageBonuses context (input: DamageFormulaInput) rate bonuses =
-        let add = Rational.add
-        let append (current: DamageFormulaInput, currentRate) bonus =
-            let expression, update =
-                match bonus with
-                | BonusPenetration value -> value, fun amount -> { current with Penetration = add current.Penetration amount }, currentRate
-                | BonusCriticalRate value -> value, fun amount -> current, add currentRate amount
-                | BonusCriticalDamage value -> value, fun amount -> { current with CriticalDamage = add current.CriticalDamage amount }, currentRate
-                | BonusDamageIncrease value -> value, fun amount -> { current with DamageIncrease = add current.DamageIncrease amount }, currentRate
-                | BonusFinalDamageIncrease value -> value, fun amount -> { current with FinalDamageIncrease = add current.FinalDamageIncrease amount }, currentRate
-            evaluate context expression |> Result.map update
-
-        List.fold (fun result bonus -> result |> Result.bind (fun current -> append current bonus)) (Ok(input, rate)) bonuses
-
-    let private scaledDamage context (target: BattleUnit) (skill: SkillDamage) bonuses =
-        let state = context.State
-        match Map.tryFind context.Action.ActorId state.Units with
-        | None -> Error(UnknownEffectActor context.Action.ActorId)
-        | Some attacker ->
-            let attackerStat = EffectiveStats.value state attacker
-            let defenderStat = EffectiveStats.value state target
-            evaluate context skill.Scaling
-            |> Result.bind (fun scaling ->
-                evaluate context skill.Multiplier
-                |> Result.bind (fun multiplier ->
-                    evaluate context (skill.BaseBonus |> Option.defaultValue (number 0))
-                    |> Result.bind (fun bonus ->
-                        let input =
-                            { ScalingStat = scaling
-                              SkillMultiplier = multiplier
-                              BaseBonus = bonus
-                              Defense = defenderStat DefenseStat
-                              Penetration = attackerStat PenetrationStat
-                              CriticalDamage = attackerStat CriticalDamageStat
-                              DamageIncrease =
-                                  let bonus = Rational.ofDecimal (decimal context.Action.AssistDamageRate / 1000m)
-                                  Rational.add (attackerStat DamageIncreaseStat) bonus
-                              DamageReduction = defenderStat DamageReductionStat
-                              CriticalDamageReduction = defenderStat CriticalDamageReductionStat
-                              AttackerElement = EffectiveStats.element attacker
-                              DefenderElement = EffectiveStats.element target
-                              FinalDamageIncrease = attackerStat FinalDamageIncreaseStat
-                              FinalDamageReduction = defenderStat FinalDamageReductionStat }
-                        addDamageBonuses context input (attackerStat CriticalRateStat) bonuses
-                        |> Result.map (fun (adjusted, rate) ->
-                            let elementMultiplier = EffectiveStats.attackElementMultiplier attacker target
-                            ApplyScaledDamage(target.Id, adjusted, elementMultiplier, rate, skill.Critical, DamagePolicy.standard)))))
-
     let private truncate (value: Rational) = value.Numerator / value.Denominator
     let private toPermille value = truncate (Rational.multiply value (Rational.ofInt 1000))
     let private readInteger context expression = evaluate context expression |> Result.map truncate
@@ -559,12 +511,28 @@ module EffectEvaluator =
                 condition context modifier.Condition |> Result.bind (fun applies ->
                     if applies then readInteger context modifier.Amount else Ok 0I))
 
-    let private integerDamage (runtime: EffectRuntime) context (target: BattleUnit) (skill: IntegerSkillDamage) =
+    let private scaledDamage (runtime: EffectRuntime) context (target: BattleUnit) (skill: SkillDamage) =
         let state = context.State
         let actor = state.Units[context.Action.ActorId]
         let attackStat = EffectiveStats.value state actor
         let defendStat = EffectiveStats.value state target
         let read = readInteger context
+        let stats =
+            { actor.DamageStats with
+                Penetration = attackStat PenetrationStat; CriticalRate = attackStat CriticalRateStat
+                CriticalDamage = attackStat CriticalDamageStat; DamageIncrease = attackStat DamageIncreaseStat
+                FinalDamageIncrease = attackStat FinalDamageIncreaseStat }
+        let addBonus (current: DamageStats) bonus =
+            let value, update =
+                match bonus with
+                | BonusPenetration amount -> amount, fun value -> { current with Penetration = Rational.add current.Penetration value }
+                | BonusCriticalRate amount -> amount, fun value -> { current with CriticalRate = Rational.add current.CriticalRate value }
+                | BonusCriticalDamage amount -> amount, fun value -> { current with CriticalDamage = Rational.add current.CriticalDamage value }
+                | BonusDamageIncrease amount -> amount, fun value -> { current with DamageIncrease = Rational.add current.DamageIncrease value }
+                | BonusFinalDamageIncrease amount -> amount, fun value -> { current with FinalDamageIncrease = Rational.add current.FinalDamageIncrease value }
+            evaluate context value |> Result.map update
+        let attackStats =
+            List.fold (fun result bonus -> result |> Result.bind (fun current -> addBonus current bonus)) (Ok stats) skill.Bonuses
         let rateBonuses () =
             traverse (conditionalDamageRate context) skill.RateBonuses
             |> Result.bind (fun local ->
@@ -573,34 +541,44 @@ module EffectEvaluator =
                 |> Result.map (fun contributions -> local @ List.concat contributions))
         let basis =
             match skill.AttackBasis with
-            | None -> Ok(truncate (attackStat AttackStat))
-            | Some (stat, proportional, adjustment) ->
+            | UseAttack -> Ok(truncate (attackStat AttackStat))
+            | ReplaceAttack (stat, proportional, adjustment) ->
                 read stat |> Result.bind (fun resolved ->
                     read adjustment |> Result.map (QuantifiedDamage.replaceAttackStat proportional resolved))
+            | ScaleValue (scaling, multiplier, bonus) ->
+                evaluatePair context scaling multiplier |> Result.bind (fun (stat, factor) ->
+                    evaluate context (defaultArg bonus (number 0)) |> Result.bind (fun extra ->
+                        let raw = Rational.add (Rational.multiply stat factor) extra
+                        match ["scaling stat", stat; "skill multiplier", factor; "base damage", raw]
+                              |> List.tryFind (fun (_, value) -> value.Numerator < 0I) with
+                        | Some (name, value) -> Error(InvalidEffectValue(name, value))
+                        | None -> Ok(toPermille raw)))
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
                 evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
-                        traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
-                            rateBonuses () |> Result.map (fun bonuses ->
-                                let rate outcome =
-                                    QuantifiedDamage.damageRate false outcome
-                                        (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
-                                        (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
-                                        [toPermille (defendStat DamageReductionStat)]
-                                let input =
-                                    { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                                      Defense = if skill.DefenseBypass = IgnoreDefense then 0I else truncate (defendStat DefenseStat)
-                                      PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
-                                      FlatPiercePower = if skill.DefenseBypass = IgnoreDefense then 0I else truncate flat
-                                      DamageRate = rate NormalHit
-                                      ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
-                                      FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
-                                let plan =
-                                    { Input = input; CriticalDamageRate = rate CriticalHit
-                                      EvadeChance = evadeChance; CriticalChance = attackStat CriticalRateStat
-                                      OpeningDecision = skill.Decision; Hits = skill.Hits }
-                                ApplyIntegerDamage(target.Id, plan, DamagePolicy.standard)))))))
+                        attackStats |> Result.bind (fun stats ->
+                          rateBonuses () |> Result.map (fun bonuses ->
+                            let rate outcome =
+                                QuantifiedDamage.damageRate false outcome
+                                    (toPermille stats.CriticalDamage) (toPermille (defendStat CriticalDamageReductionStat))
+                                    (toPermille stats.DamageIncrease :: bigint context.Action.AssistDamageRate :: bonuses)
+                                    [toPermille (defendStat DamageReductionStat)]
+                            let input =
+                                { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
+                                  Defense = if skill.DefenseBypass = IgnoreDefense then 0I else truncate (defendStat DefenseStat)
+                                  PiercePowerRate = toPermille stats.Penetration + truncate pierceRate
+                                  FlatPiercePower = if skill.DefenseBypass = IgnoreDefense then 0I else truncate flat
+                                  DamageRate = rate NormalHit
+                                  ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
+                                  FinalReductions = EffectiveStats.finalReductionCandidates state target |> List.map toPermille
+                                  Marked = skill.Marked; Outcome = NormalHit }
+                            let plan =
+                                { Input = input; CriticalDamageRate = rate CriticalHit
+                                  FinalDamageIncrease = toPermille stats.FinalDamageIncrease
+                                  EvadeChance = evadeChance; CriticalChance = stats.CriticalRate
+                                  OpeningDecision = skill.Decision; Hits = skill.Hits }
+                            ApplyScaledDamage(target.Id, plan, DamagePolicy.standard)))))))
 
     let private dotDamage context (target: BattleUnit) scaling rate flatPierce =
         let state = context.State
@@ -707,9 +685,7 @@ module EffectEvaluator =
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
-        | DealScaledDamage skill -> scaledDamage current target skill []
-        | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
-        | DealIntegerDamage skill -> integerDamage runtime current target skill
+        | DealScaledDamage skill -> scaledDamage runtime current target skill
         | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
         | ExplodeDots(selector, source, factor, consume, shorten) ->
             let sourceId = source |> Option.map (resolveUnit current >> Result.map (fun unit -> Some unit.Id))
@@ -986,7 +962,7 @@ module EffectEvaluator =
         | OnResolvedTargets of string list * Operation
 
     let private isAttack = function
-        | DealIntegerDamage _ | DealScaledDamage _ | DealScaledDamageWith _
+        | DealScaledDamage _
         | DealDamage _ | DealCriticalDamage _
         | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ -> true
         | DealDamageWith(profile, _) -> profile.Kind = AttackDamageKind
@@ -999,9 +975,7 @@ module EffectEvaluator =
                 match operation with
                 | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = policy })
                 | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = policy })
-                | ApplyScaledDamage(id, input, elementMultiplier, rate, critical, _) ->
-                    ApplyScaledDamage(id, input, elementMultiplier, rate, critical, policy)
-                | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, policy)
+                | ApplyScaledDamage(id, plan, _) -> ApplyScaledDamage(id, plan, policy)
                 | RecordUnquantifiedHit(id, counter, others, _) when explicit -> RecordUnquantifiedHit(id, counter, others, Some policy)
                 | RecordCriticalContact(id, counter, others, rate, _) when explicit ->
                     RecordCriticalContact(id, counter, others, rate, Some policy)
@@ -1031,14 +1005,14 @@ module EffectEvaluator =
                 let startPolicy = current.Roles.ActionDamagePolicy
                 let rec resolveBypass = function
                     | WithDamagePolicy(_, child) -> resolveBypass child
-                    | DealIntegerDamage { DefenseBypass = IgnoreDefenseFor selector } when not (List.isEmpty ids) ->
+                    | DealScaledDamage { DefenseBypass = IgnoreDefenseFor selector } when not (List.isEmpty ids) ->
                         select current selector |> Result.map (List.tryHead >> Option.map _.Id)
                     | _ -> Ok None
                 let rec build bypass (target: BattleUnit) policy explicit = function
                     | WithDamagePolicy(patches, child) -> build bypass target (DamagePolicy.apply policy patches) true child
-                    | DealIntegerDamage ({ DefenseBypass = IgnoreDefenseFor _ } as skill) ->
+                    | DealScaledDamage ({ DefenseBypass = IgnoreDefenseFor _ } as skill) ->
                         let defense = if bypass = Some target.Id then IgnoreDefense else KeepDefense
-                        build bypass target policy explicit (DealIntegerDamage { skill with DefenseBypass = defense })
+                        build bypass target policy explicit (DealScaledDamage { skill with DefenseBypass = defense })
                     | ChangeSlotCooldown(slot, change) ->
                         match runtime.ResolveSkillSlot target slot with
                         | None -> Ok None

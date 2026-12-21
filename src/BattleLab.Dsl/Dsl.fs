@@ -439,8 +439,8 @@ module Dsl =
             let patches = fields |> List.take (fields.Length - 1) |> policyPatches n
             let command = operation statuses skills allowInvoke body
             match command with
-            | DealDamage _ | DealCriticalDamage _ | DealDamageWith _ | DealScaledDamage _ | DealScaledDamageWith _
-            | DealIntegerDamage _ | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ | WithDamagePolicy _ ->
+            | DealDamage _ | DealCriticalDamage _ | DealDamageWith _ | DealScaledDamage _
+            | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ | WithDamagePolicy _ ->
                 WithDamagePolicy(patches, command)
             | _ -> fail body "with_damage_policy requires a damage or attack contact operation"
         | "attack_contact", [Atom(_, "prevent_responses")] -> MarkResponseProtectedHit
@@ -468,27 +468,8 @@ module Dsl =
         | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
         | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)
-        | "scaled_damage", scaling :: multiplier :: options ->
-            let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
-            let bonus node =
-                match parts node with
-                | "critical", [policy] ->
-                    let policy =
-                        match atom policy with
-                        | "roll" -> RollCritical | "never" -> NeverCritical | "always" -> AlwaysCritical
-                        | _ -> fail policy "Unknown critical policy"
-                    skill <- { skill with Critical = policy }
-                    None
-                | "base_bonus", [amount] -> skill <- { skill with BaseBonus = Some(value statuses true amount) }; None
-                | "penetration", [amount] -> Some(BonusPenetration(value statuses true amount))
-                | "critical_rate", [amount] -> Some(BonusCriticalRate(value statuses true amount))
-                | "critical_damage", [amount] -> Some(BonusCriticalDamage(value statuses true amount))
-                | "damage_increase", [amount] -> Some(BonusDamageIncrease(value statuses true amount))
-                | "final_damage_increase", [amount] -> Some(BonusFinalDamageIncrease(value statuses true amount))
-                | _ -> fail node "Unsupported scaled damage option"
-            let bonuses = List.choose bonus options
-            if bonuses.IsEmpty then DealScaledDamage skill else DealScaledDamageWith(skill,bonuses)
-        | "integer_damage", factor :: outcome :: options ->
+        | "integer_damage", factor :: outcome :: options
+        | "scaled_damage", factor :: (Atom(_, ("normal" | "critical" | "missed" | "roll")) as outcome) :: options ->
             let read = value statuses true
             let hit node =
                 match atom node with
@@ -497,14 +478,11 @@ module Dsl =
                 | "missed" -> ResolveHitAs MissedHit
                 | "roll" -> RollHit
                 | _ -> fail node "Expected normal, critical, missed or roll"
-            let initial =
-                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense
-                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
-                  RateBonuses = []; Hits = [] }
+            let initial = SkillDamage.create UseAttack (read factor) (hit outcome)
             let update skill node =
                 match parts node with
-                | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
-                | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
+                | "attack_rate", [stat; rate] -> { skill with AttackBasis = ReplaceAttack(read stat, true, read rate) }
+                | "attack_add", [stat; amount] -> { skill with AttackBasis = ReplaceAttack(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
                 | "pierce_rate", [amount] -> { skill with PierceRateBonus = read amount }
                 | "ignore_defense", [] -> { skill with DefenseBypass = IgnoreDefense }
@@ -514,7 +492,6 @@ module Dsl =
                     { skill with DefenseBypass = IgnoreDefenseFor selected }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
-                | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
                 | "damage_rate", [amount] -> { skill with RateBonuses = AddDamageRate(read amount) :: skill.RateBonuses }
                 | "stat_rate", [stat; factor] ->
                     { skill with RateBonuses = AddStatDamageRate(read stat, read factor) :: skill.RateBonuses }
@@ -524,9 +501,33 @@ module Dsl =
                     let selected = if atom outcome = "reuse" then None else Some(hit outcome)
                     let group = integer 0 Int32.MaxValue factor, integer 0 Int32.MaxValue count, selected
                     { skill with Hits = group :: skill.Hits }
-                | _ -> fail node "Unsupported integer damage option"
+                | _ -> fail node "Unsupported scaled damage option"
             let skill = List.fold update initial options
-            DealIntegerDamage { skill with RateBonuses = List.rev skill.RateBonuses; Hits = List.rev skill.Hits }
+            DealScaledDamage { skill with RateBonuses = List.rev skill.RateBonuses; Hits = List.rev skill.Hits }
+        | "scaled_damage", scaling :: multiplier :: options ->
+            let read = value statuses true
+            let scaling, multiplier = read scaling, read multiplier
+            let initial = SkillDamage.create (ScaleValue(scaling, multiplier, None)) (number 1) RollHit
+            let update skill node =
+                let add bonus = { skill with Bonuses = bonus :: skill.Bonuses }
+                match parts node with
+                | "critical", [policy] ->
+                    let decision =
+                        match atom policy with
+                        | "roll" -> RollHit
+                        | "never" -> ResolveHitAs NormalHit
+                        | "always" -> ResolveHitAs CriticalHit
+                        | _ -> fail policy "Unknown critical policy"
+                    { skill with Decision = decision }
+                | "base_bonus", [amount] -> { skill with AttackBasis = ScaleValue(scaling, multiplier, Some(read amount)) }
+                | "penetration", [amount] -> add (BonusPenetration(read amount))
+                | "critical_rate", [amount] -> add (BonusCriticalRate(read amount))
+                | "critical_damage", [amount] -> add (BonusCriticalDamage(read amount))
+                | "damage_increase", [amount] -> add (BonusDamageIncrease(read amount))
+                | "final_damage_increase", [amount] -> add (BonusFinalDamageIncrease(read amount))
+                | _ -> fail node "Unsupported scaled damage option"
+            let skill = List.fold update initial options
+            DealScaledDamage { skill with Bonuses = List.rev skill.Bonuses }
         | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
         | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
         | "explode_dot", selector :: factor :: consumption :: reduction when reduction.Length <= 1 ->

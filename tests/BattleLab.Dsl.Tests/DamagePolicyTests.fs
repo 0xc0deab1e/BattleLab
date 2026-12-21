@@ -28,7 +28,8 @@ let conditionalDamageRatesUseTheActiveTargetAndEachEffectOwner upgrade removeAur
         result.Events |> List.choose (function
             | DamageResolved row when row.Context.SourceId = actor && row.Context.TargetId = target -> Some row.Context.Requested
             | _ -> None)
-    eq [170; breakBoss; 7; 100; afterRemove; 170] (requests "a" "x")
+    // The scaled probe has the same active modifiers as the preceding attack, without its authored +200‰.
+    eq [170; breakBoss; 7; breakBoss - 20; afterRemove; 170] (requests "a" "x")
     eq [120; breakBoss - 50; afterRemove - 50; 120] (requests "a" "y")
     eq [170; 170; 170; 170] (requests "a" "z")
     eq (if removeAura then [] else [150]) (requests "p" "x")

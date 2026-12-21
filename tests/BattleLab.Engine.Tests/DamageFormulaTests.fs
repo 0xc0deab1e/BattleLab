@@ -137,20 +137,24 @@ let private finish (decision: ActionDecision) =
     | other -> failwithf "Expected completed turn: %A" other
 
 let private apply source operation = ForTargets(Target.create source, operation)
-let private skill critical = { Scaling = StatOf(ActionActor, Attack); Multiplier = number 1; BaseBonus = None; Critical = critical }
-let private attack source critical = apply source (DealScaledDamage(skill critical))
-let private calculated events = events |> List.choose (function DamageCalculated trace -> Some trace | _ -> None)
+let private attack source decision = apply source (DealScaledDamage(SkillDamage.create UseAttack (number 1000) decision))
 let private resolved events = events |> List.choose (function DamageResolved result -> Some result | _ -> None)
 
 [<Test>]
 let ``integer damage requests use the existing pipeline and preserve the random stream`` () =
-    let state = start 0UL [] [ "b", 1000 ]
+    let state = start 0UL ["b", { DamageStats.defaults with FinalDamageReduction = r 0.2m }] [ "b", 1000 ]
+    let guard =
+        { Policy =
+            { StatusPolicy.create "guard" with
+                Modifiers = [{ Stat = FinalDamageReductionStat; Amount = Flat(r 0.3m); Condition = Always }] }
+          Triggers = []; DamageRateModifiers = [] }
     let skill =
-        { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
+        { AttackBasis = ReplaceAttack(StatOf(ActionActor, MaxHp), true, number 500)
           Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
-          Marked = false; FinalReductions = [number 200; number 300]; RateBonuses = []; Hits = [] }
+          Marked = false; Bonuses = []; RateBonuses = []; Hits = [] }
+    let spell = Sequence [apply Chosen (ApplyDefined("guard", number 0)); apply Chosen (DealScaledDamage skill)]
     let after, events =
-        state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
+        state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [guard] []) |> finish
     eq [ StatFormula, 87, 87 ]
         (resolved events |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
     eq state.Random after.Random
@@ -179,12 +183,12 @@ let ``clip correction recovers truncation and preserves nonnormalized totals`` (
 let ``each target settles one request and one reaction event for a multi-hit clip`` () =
     let state = start 0UL [] ["c", 1000]
     let skill =
-        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense
           Decision = ResolveHitAs NormalHit; EvadeChance = number 0
-          Marked = false; FinalReductions = []; RateBonuses = []
+          Marked = false; Bonuses = []; RateBonuses = []
           Hits = [200, 1, Some(ResolveHitAs CriticalHit); 100, 3, None; 500, 0, Some(ResolveHitAs MissedHit)] }
     let selector = { Target.create Enemies with Limit = Some 2 }
-    let decision = state |> awaitChoice (rules (ForTargets(selector, DealIntegerDamage skill))) (TriggerEvaluator.compile [])
+    let decision = state |> awaitChoice (rules (ForTargets(selector, DealScaledDamage skill))) (TriggerEvaluator.compile [])
     let after, events = finish decision
     eq (after, events) (finish decision)
     // The first hit is critical, so the 1000‰ clip reference uses 1500‰ damage rate.
@@ -202,11 +206,11 @@ let ``each target settles one request and one reaction event for a multi-hit cli
 [<Test>]
 let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
     let skill =
-        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
-          EvadeChance = number 0; Marked = false; FinalReductions = []; RateBonuses = []
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
+          EvadeChance = number 0; Marked = false; Bonuses = []; RateBonuses = []
           Hits = [250, 1, None; 250, 3, None] }
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
-    let execute cast = state |> awaitChoice (rules (apply Chosen (DealIntegerDamage cast))) (TriggerEvaluator.compile []) |> finish
+    let execute cast = state |> awaitChoice (rules (apply Chosen (DealScaledDamage cast))) (TriggerEvaluator.compile []) |> finish
     let after, events = execute skill
     eq 1I after.Random.DrawCount
     eq [false; true]
@@ -227,9 +231,9 @@ let ``unconditional invulnerability makes the clip a zero request without rollin
         { Policy = { StatusPolicy.create "block" with Interceptors = [DamageInterceptor.incoming BlockDamage] }
           Triggers = []; DamageRateModifiers = [] }
     let skill =
-        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
-          EvadeChance = percent 50m; Marked = false; FinalReductions = []; RateBonuses = []; Hits = [] }
-    let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealIntegerDamage skill)]
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
+          EvadeChance = percent 50m; Marked = false; Bonuses = []; RateBonuses = []; Hits = [] }
+    let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealScaledDamage skill)]
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
     let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [block] []) |> finish
     eq state.Random after.Random
@@ -257,11 +261,11 @@ let ``periodic formula has its own reduction cap and can truncate to zero`` () =
 [<Test>]
 let ``damage rate bonuses and periodic requests use separate pipeline profiles`` () =
     let skill =
-        { AttackBasis = None; Factor = number 100; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = ResolveHitAs CriticalHit
-          EvadeChance = number 0; Marked = false; FinalReductions = []; Hits = []
-          RateBonuses = [AddStatDamageRate(number 20000, number 30); AddMissingTargetsDamageRate(number 3, number 200)] }
+        { AttackBasis = UseAttack; Factor = number 100; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = ResolveHitAs CriticalHit
+          EvadeChance = number 0; Marked = false; Hits = []
+          Bonuses = []; RateBonuses = [AddStatDamageRate(number 20000, number 30); AddMissingTargetsDamageRate(number 3, number 200)] }
     let spell =
-        Sequence [apply Chosen (DealIntegerDamage skill); apply Chosen (DealDotDamage(number 20000, number 30, number 0))]
+        Sequence [apply Chosen (DealScaledDamage skill); apply Chosen (DealDotDamage(number 20000, number 30, number 0))]
     let state = start 2UL [] []
     let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compile []) |> finish
     eq [AttackDamageKind, 230, true; PeriodicDamage, 600, false]
@@ -273,40 +277,42 @@ let private criticalRolls events =
     events |> List.choose (function
         | RandomDecision trace ->
             match trace.Outcome with
-            | ChanceDecided(CriticalHitChance id, result) -> Some(id, trace, result)
+            | ChanceDecided(ClipCriticalChance(id, 0), result) -> Some(id, trace, result)
             | _ -> None
         | _ -> None)
 
 [<Test>]
 let ``forced and prohibited crits and clamped endpoint rates leave the stream untouched`` () =
     for policy, rate, expected in
-        [ AlwaysCritical, 0m, true; NeverCritical, 1m, false
-          RollCritical, -0.1m, false; RollCritical, 1.5m, true ] do
+        [ ResolveHitAs CriticalHit, 0m, true; ResolveHitAs NormalHit, 1m, false
+          RollHit, -0.1m, false; RollHit, 1.5m, true ] do
         let state = start 2UL [ "a", { DamageStats.defaults with CriticalRate = r rate } ] []
         let after, events = state |> awaitChoice (rules (attack Chosen policy)) (TriggerEvaluator.compile []) |> finish
-        let id, trace, roll = (criticalRolls events).Head
         eq state.Random after.Random
-        eq (None, expected, 0I, 0I) (roll.Sample, roll.Succeeded, trace.DrawsBefore, trace.DrawsAfter)
-        eq id (resolved events).Head.Context.Id
-        eq expected (resolved events).Head.Context.Profile.IsCritical
+        let hit = List.exactlyOne (resolved events)
+        let rolls = if policy = RollHit then [hit.Context.Id, None, expected, 0I, 0I] else []
+        eq rolls (criticalRolls events |> List.map (fun (id, trace, roll) -> id, roll.Sample, roll.Succeeded, trace.DrawsBefore, trace.DrawsAfter))
+        eq expected hit.Context.Profile.IsCritical
 
 [<Test>]
 let ``area attacks roll separately for each target and replay the same decision`` () =
     let state = start 0UL [ "a", { DamageStats.defaults with CriticalRate = r 0.5m } ] []
-    let spell = ForTargets({ Target.create Enemies with Limit = Some 2 }, DealScaledDamage(skill RollCritical))
+    let skill = SkillDamage.create UseAttack (number 1000) RollHit
+    let spell = ForTargets({ Target.create Enemies with Limit = Some 2 }, DealScaledDamage skill)
     let decision = state |> awaitChoice (rules spell) (TriggerEvaluator.compile [])
     let after, events = finish decision
     eq (after, events) (finish decision)
     eq 0I decision.State.Random.DrawCount
     eq 2I after.Random.DrawCount
-    eq [ "b", false; "c", true ] (calculated events |> List.map (fun row -> row.TargetId, row.Calculation.IsCritical))
-    eq (calculated events |> List.map _.DamageId) (criticalRolls events |> List.map (fun (id, _, _) -> id))
+    eq [ "b", false; "c", true ] (resolved events |> List.map (fun row -> row.Context.TargetId, row.Context.Profile.IsCritical))
+    eq (resolved events |> List.map (fun row -> row.Context.Id)) (criticalRolls events |> List.map (fun (id, _, _) -> id))
 
 [<Test>]
 let ``hp defense and a composite value can supply separate skill scaling inputs`` () =
     let state = start 0UL [] [ "a", 200 ]
     let cast scaling multiplier baseBonus =
-        apply Chosen (DealScaledDamage { Scaling = scaling; Multiplier = multiplier; BaseBonus = baseBonus; Critical = NeverCritical })
+        SkillDamage.create (ScaleValue(scaling, multiplier, baseBonus)) (number 1) (ResolveHitAs NormalHit)
+        |> DealScaledDamage |> apply Chosen
     let spell =
         Sequence
             [ cast (StatOf(ActionActor, MaxHp)) (percent 20m) None
@@ -314,7 +320,7 @@ let ``hp defense and a composite value can supply separate skill scaling inputs`
               cast (Add(StatOf(ActionActor, Defense), number 100)) (percent 50m)
                   (Some(Multiply(StatOf(ActionActor, MaxHp), percent 10m))) ]
     let _, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compile []) |> finish
-    eq [ 200; 100; 250 ] (calculated events |> List.map (fun trace -> trace.Calculation.RequestedDamage))
+    eq [ 200; 100; 250 ] (resolved events |> List.map (fun row -> row.Context.Requested))
 
 let private define id interceptors =
     { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = []; DamageRateModifiers = [] }
@@ -331,9 +337,9 @@ let ``status changes affect later attacks and fixed-only modifiers avoid double 
     let scoring = { DamageStats.defaults with Element = Fire }
     let spell =
         Sequence
-            [ apply Chosen (DealScaledDamage { skill NeverCritical with Multiplier = percent 10m })
+            [ apply Chosen (DealScaledDamage(SkillDamage.create UseAttack (number 100) (ResolveHitAs NormalHit)))
               apply Chosen (ApplyDefined("guarded", number 0))
-              apply Chosen (DealScaledDamage { skill NeverCritical with Multiplier = percent 10m })
+              apply Chosen (DealScaledDamage(SkillDamage.create UseAttack (number 100) (ResolveHitAs NormalHit)))
               apply Chosen (DealCriticalDamage(number 100)) ]
     let _, events =
         start 0UL [ "a", scoring ] []
@@ -348,7 +354,7 @@ let ``shield share and hp floor process the formula output once`` () =
     let guard = define "share" [ { DamageInterceptor.incoming (ShareDamage(r 0.5m)) with Scope = OtherAllyIncoming } ]
     let immortal = define "immortal" [ DamageInterceptor.incoming (RetainHp 10) ]
     let triggers = TriggerEvaluator.compileWithStatuses [ shield; guard; immortal ] []
-    let baseRules = rules (attack Chosen NeverCritical)
+    let baseRules = rules (attack Chosen RollHit)
     let battleRules =
         { baseRules with
             Effects = fun action ->
@@ -364,7 +370,7 @@ let ``shield share and hp floor process the formula output once`` () =
     let after, events =
         start 0UL [] [ "b", 1000; "guard", 100000 ] |> awaitChoice battleRules triggers |> finish
     let rows = resolved events
-    eq 1 (calculated events).Length
+    eq 1 (criticalRolls events).Length
     eq [ StatFormula, 500, 150; SharedAllocation, 250, 90 ]
         (rows |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
     eq (850, 10) (after.Units["b"].Hp, after.Units["guard"].Hp)

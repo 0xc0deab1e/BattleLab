@@ -257,29 +257,36 @@ let ``status modifiers and temporary effectiveness are visible to checks and dam
                           { Stat = ResilienceStat; Amount = Rate(rd -0.2m); Condition = Always } ] }
     let policy = { normal (StatusEffect "poison") with ResistanceBonus = Some(number 25) }
     let damage =
-        DealScaledDamage { Scaling = StatOf(ActionActor, Effectiveness); Multiplier = number 1; BaseBonus = None; Critical = NeverCritical }
+        SkillDamage.create (ScaleValue(StatOf(ActionActor, Effectiveness), number 1, None)) (number 1) (ResolveHitAs NormalHit)
+        |> DealScaledDamage
     let spell = Sequence [ grant Self "focus"; grant Chosen "suppress"; onChosen policy (grantHere "poison"); apply Chosen damage ]
     let after, events =
         fresh 0UL [ "a", { profile 0 with Effectiveness = r 50 }; "b", profile 280; "c", profile 280 ]
         |> run [ focus; suppress; poison ] spell
     eq [ Some(r 175), Some(r 200); Some(r 175), Some(r 200) ]
         (reports events |> List.map (fun x -> x.Effectiveness, x.Resilience))
-    eq [ r 150; r 150 ] (events |> List.choose (function DamageCalculated trace -> Some trace.Calculation.Input.ScalingStat | _ -> None))
+    eq [ "b", 57; "c", 150 ] (events |> List.choose (function
+        | DamageResolved row -> Some(row.Context.TargetId, row.Context.Requested)
+        | _ -> None))
     eq (r 50) after.Units["a"].Application.Effectiveness
 
 [<Test>]
 let ``skill bonuses apply only to that damage and clamp combined penetration and critical rate`` () =
-    let skill = { Scaling = StatOf(ActionActor, Attack); Multiplier = number 1; BaseBonus = None; Critical = RollCritical }
+    let skill = SkillDamage.create UseAttack (number 1000) RollHit
     let bonuses =
         [ BonusPenetration(percent 100m); BonusCriticalRate(percent 100m)
           BonusCriticalDamage(percent 50m); BonusDamageIncrease(percent 10m); BonusFinalDamageIncrease(percent 20m) ]
-    let spell = Sequence [ apply Chosen (DealScaledDamageWith(skill, bonuses)); apply Chosen (DealScaledDamage skill) ]
+    let spell = Sequence [ apply Chosen (DealScaledDamage { skill with Bonuses = bonuses }); apply Chosen (DealScaledDamage skill) ]
     let after, events = fresh 0UL [] |> run [] spell
-    let rows = events |> List.choose (function DamageCalculated trace -> Some trace.Calculation | _ -> None)
-    eq (r 1, r 0, true, r 2, 2520) (rows[0].EffectivePenetration, rows[0].EffectiveDefense, rows[0].IsCritical, rows[0].Input.CriticalDamage, rows[0].RequestedDamage)
-    eq (rd 0.2m, r 1600) (rows[2].EffectivePenetration, rows[2].EffectiveDefense)
+    let rows = events |> List.choose (function DamageResolved row -> Some row.Context | _ -> None)
+    eq [ "b", true, 2520; "c", true, 2520; "b", false, 384; "c", false, 1000 ]
+        (rows |> List.map (fun row -> row.TargetId, row.Profile.IsCritical, row.Requested))
     eq (rd 0.2m, rd 0.2m, rd 1.5m) (after.Units["a"].DamageStats.Penetration, after.Units["a"].DamageStats.CriticalRate, after.Units["a"].DamageStats.CriticalDamage)
-    eq [ 0I; 0I ] (rolls events |> List.take 2 |> List.map _.DrawsAfter)
+    let counts = rolls events |> List.choose (fun trace ->
+        match trace.Outcome with ChanceDecided(ClipCriticalChance _, _) -> Some trace.DrawsAfter | _ -> None)
+    eq [ 0I; 0I ] (List.take 2 counts)
+    eq 4 counts.Length
+    eq after.Random.DrawCount (List.last counts)
 
 [<Test>]
 let ``whole activation rolls once before individual resistance and keeps the checked targets`` () =

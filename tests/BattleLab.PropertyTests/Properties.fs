@@ -274,21 +274,33 @@ let ``status policies allocate distinct IDs and preserve captured predicates`` (
 let ``immune or restricted targets consume no application RNG and linked trace IDs exist`` () =
     check (Gen.zip (bounded 1000000) (Gen.elements [false;true])) (fun (seed,flag) -> seq { for s in shrinkInt 0 seed do yield s,flag }) (fun (seed,restricted) ->
         let protect = if restricted then "(restriction mark)" else "(immunity debuff)"
-        let source = $"(status mark (category debuff)) (unit unit (stats (speed 100) (max_hp 100) (attack 10)) (skill cast (effect attack (sequence (each enemies (attempt mark 50%% normal check (apply mark))) (targets (random enemies 2) (scaled_damage (stat actor attack) 1)))))) (scenario (seed {seed}) (max_turns 1) (fighter a unit red (gauge 100) (critical_rate 50%%)) (fighter b unit blue (resilience 100) {protect}) (fighter c unit blue (resilience 100)) (fighter d unit blue (resilience 100)) (act a cast))"
+        let source = $"(status mark (category debuff)) (unit unit (stats (speed 100) (max_hp 100) (attack 10)) (skill cast (effect attack (sequence (each enemies (attempt mark 50%% normal check (apply mark))) (targets (random enemies 2) (scaled_damage 1000 roll (evade_rate 25%%))))))) (scenario (seed {seed}) (max_turns 1) (fighter a unit red (gauge 100) (critical_rate 50%%)) (fighter b unit blue (resilience 100) {protect}) (fighter c unit blue (resilience 100)) (fighter d unit blue (resilience 100)) (act a cast))"
         let result = Dsl.load "generated" source |> ok |> Scenario.run |> ok
         let applications = result.Events |> List.choose (function EffectApplicationChecked t -> Some t | _ -> None)
-        let hits = result.Events |> List.choose (function DamageCalculated t -> Some t | _ -> None)
-        let traces = result.Events |> List.choose (function RandomDecision t -> Some t.Outcome | _ -> None)
+        let hits = result.Events |> List.choose (function DamageResolved row -> Some row.Context | _ -> None)
+        let traces = result.Events |> List.choose (function RandomDecision t -> Some t | _ -> None)
         let protectedTrace = applications |> List.find (fun trace -> trace.TargetId = "b")
-        let known outcome =
-            match outcome with
+        let known (trace: RandomTrace) =
+            match trace.Outcome with
             | ChanceDecided(ApplicationActivationChance id,_) | ChanceDecided(ApplicationResistanceChance id,_) ->
                 id <> protectedTrace.Id && List.exists (fun (row: ApplicationTrace) -> row.Id = id) applications
-            | ChanceDecided(CriticalHitChance id,_) -> List.exists (fun row -> row.DamageId = id) hits
+            | ChanceDecided(ClipEvadeChance(id, _), _) | ChanceDecided(ClipCriticalChance(id, _), _) ->
+                hits |> List.exists (fun hit -> hit.Id = id && Some hit.TargetId = trace.TargetId)
             | _ -> true
+        let hasClipDecisions (hit: DamageContext) =
+            let rolls =
+                traces |> List.choose (fun trace ->
+                    match trace.Outcome with
+                    | ChanceDecided(ClipEvadeChance(id, group), roll) when id = hit.Id -> Some(group, "evade", roll.Succeeded)
+                    | ChanceDecided(ClipCriticalChance(id, group), roll) when id = hit.Id -> Some(group, "critical", roll.Succeeded)
+                    | _ -> None)
+            match rolls with
+            | [0, "evade", true] -> not hit.Profile.IsCritical
+            | [0, "evade", false; 0, "critical", critical] -> hit.Profile.IsCritical = critical
+            | _ -> false
         let targets = hits |> List.map _.TargetId
         (if restricted then protectedTrace.Result = RestrictedApplication TargetRestriction else protectedTrace.Result = ImmuneApplication)
-        && List.forall known traces && List.length targets = 2 && List.distinct targets = targets
+        && List.forall known traces && List.forall hasClipDecisions hits && List.length targets = 2 && List.distinct targets = targets
         && (applications |> List.forall (fun trace ->
             Map.containsKey "mark" result.State.Units[trace.TargetId].Statuses = (trace.Result = PassedApplication))))
 

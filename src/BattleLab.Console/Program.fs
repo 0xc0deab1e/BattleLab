@@ -490,10 +490,9 @@ let private runFormulaDemo () =
     let choice = { SkillId = "sample"; BurstLevel = 0; Targets = [ "defender" ] }
     let formula =
         let openTarget = EffectAst.Target.create EffectAst.Chosen
-        let scaling = EffectAst.StatOf(EffectAst.ActionActor, EffectAst.Attack)
         let operation =
-            EffectAst.DealScaledDamage
-                { Scaling = scaling; Multiplier = EffectAst.percent 150m; BaseBonus = None; Critical = AlwaysCritical }
+            EffectAst.SkillDamage.create EffectAst.UseAttack (EffectAst.number 1500) (ResolveHitAs CriticalHit)
+            |> EffectAst.DealScaledDamage
         EffectAst.ForTargets(openTarget, operation)
     let rules =
         { Choices = fun _ _ -> [ choice ]
@@ -508,24 +507,12 @@ let private runFormulaDemo () =
         |> Result.bind (function AwaitAction decision -> Battle.resume choice decision | progress -> Ok progress)
     match result with
     | Ok(TurnCompleted(state, events, _)) ->
-        let show = formatFixed 4
         for event in events do
             match event with
-            | RandomDecision { Outcome = ChanceDecided(CriticalHitChance id, roll) } ->
-                printfn "Damage #%d critical=%b sample=%A" id.Index roll.Succeeded roll.Sample
-            | DamageCalculated trace ->
-                let row = trace.Calculation
-                printfn "%s #%d %s -> %s" row.FormulaId trace.DamageId.Index trace.SourceId trace.TargetId
-                printfn "  scaling=%s coefficient=%s bonus=%s base=%s"
-                    (show row.Input.ScalingStat) (show row.Input.SkillMultiplier) (show row.Input.BaseBonus) (show row.BaseDamage)
-                printfn "  additive=%s -> %s floorApplied=%b" (show row.DamageMultiplierBeforeFloor) (show row.DamageMultiplier) row.FloorApplied
-                printfn "  penetration=%s effectiveDefense=%s defenseMultiplier=%s (%A/%A)"
-                    (show row.EffectivePenetration) (show row.EffectiveDefense) (show row.DefenseMultiplier)
-                    row.DefenseMultiplier.Numerator row.DefenseMultiplier.Denominator
-                printfn "  elementMultiplier=%s finalMultiplier=%s exact=%s requested=%d"
-                    (show row.ElementMultiplier) (show row.FinalMultiplier) (show row.ExactDamage) row.RequestedDamage
             | DamageResolved row ->
-                printfn "  Interceptor result #%d HP=%d->%d" row.Context.Id.Index row.HpBefore row.HpAfter
+                printfn "%s #%d %s -> %s critical=%b requested=%d HP=%d->%d"
+                    QuantifiedDamage.modelId row.Context.Id.Index row.Context.SourceId row.Context.TargetId
+                    row.Context.Profile.IsCritical row.Context.Requested row.HpBefore row.HpAfter
             | _ -> ()
         printfn "Random draws: %A; defender HP: %d" state.Random.DrawCount state.Units["defender"].Hp
         0

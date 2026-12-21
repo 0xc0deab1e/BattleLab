@@ -1,1 +1,2 @@
-(status demiurge-luna-white-night (category unique) (duration permanent) (dispellable false))
+(status demiurge-luna-white-night (category unique) (duration permanent) (dispellable false)
+ (modifier final_damage_reduction flat 3/4 always dynamic))
