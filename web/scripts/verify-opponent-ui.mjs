@@ -50,7 +50,7 @@ export async function verifyOpponentUi(browser, url, native, init, location = 'w
         }
         const panel = page.locator('details[aria-label="복수 상대 가설 평가"]');
         const profileCheck = await page.evaluate(async () => {
-            const { buildPublicSpec, emptyPublicSpec } = await import('/src/scenario-builder/publicOpponentSpec.ts');
+            const { buildPublicSpec, emptyPublicSpec } = await import('/src/scenario-builder/publicOpponentSpecModel.ts');
             const before = { id: 'b', team: 'red', definition: 'weak', stats: { gauge: '100' }, element: '',
                 equipment: [], levels: {}, immunity: [], restrictions: [] };
             const catalog = { units: [{ id: 'weak', defaults: { speed: '100', attack: 1, maxHp: 120 }, growthRange: [3, 6] }],

@@ -3,7 +3,7 @@ import type { Catalog } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { maxAssembledCardBytes, parseAssembledCard } from './assembledCard';
 import type { Participant } from './draft';
-import { buildPublicSpec, emptyPublicSpec, parsePublicSpec, type PublicSpec, type SpecCandidate } from './publicOpponentSpec';
+import { buildPublicSpec, emptyPublicSpec, parsePublicSpec, type PublicSpec, type SpecCandidate } from './publicOpponentSpecModel';
 
 type Preview = ReturnType<typeof buildPublicSpec>;
 const profileNames = ['속도 중심', '공격 중심', '내구 중심'] as const;
