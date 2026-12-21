@@ -702,7 +702,7 @@ module Scenario =
                     let attacks =
                         operations |> List.exists (function
                             | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ | DealDamage _ | DealCriticalDamage _
-                            | DealDamageWith _ | DealScaledDamage _ | DealScaledDamageWith _ | DealIntegerDamage _ -> true
+                            | DealDamageWith _ | DealScaledDamage _ -> true
                             | _ -> false)
                     let restores = operations |> List.exists (function RestoreHp _ -> true | _ -> false)
                     let inParticipantOrder ids =

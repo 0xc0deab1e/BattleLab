@@ -12,14 +12,14 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(combat_tags boss irregular)`는 전투 객체 정의에 필요한 분류를 지정한다. 둘은 함께 선언할 수 있고 기본값은 빈 집합이다. `(combat_tag target boss)`를 대상별 조건이나 필터에 사용한다. 직업과 속성은 각자의 정의를 따른다.
 
-`integer_damage`의 `(ignore_defense)`는 방어 계층을 배율 1로 정산한다. 해당 요청에서 비율 관통과 고정 관통은 방어 계층에 영향을 주지 않는다. 이 옵션과 대상별 조건을 결합해 선택적으로 적용할 수 있다. 실제 스킬의 방어 무시와 관통 상호작용은 관측이 필요한 정책이다.
+`scaled_damage`의 `(ignore_defense)`는 방어 계층을 배율 1로 정산한다. 해당 요청에서 비율 관통과 고정 관통은 방어 계층에 영향을 주지 않는다. 실제 스킬의 방어 무시와 관통 상호작용은 관측이 필요한 정책이다.
 
 ```text
 (unit scout
   (stats (speed 100) (max_hp 100) (attack 20))
   (skill shot
     (cooldown 2)
-    (effect hit (targets chosen (scaled_damage (stat actor attack) 1.2)))
+    (effect hit (targets chosen (scaled_damage 1200 roll)))
     (level 2 (cooldown 1) (effect hit (targets chosen (damage 30)))))
   (unlock (equipment charm) shot (effect recovery (targets self (heal 5)))))
 (unit dummy (skill wait))
@@ -45,7 +45,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.
 - `(sequence EFFECT ...)`, `(when CONDITION EFFECT)`, `(chance RATE THEN ELSE)`를 전체와 단일 대상 범위에서 각각 사용할 수 있다. `each` 안의 새 `targets`나 `each`는 의미 오류다. `(attempt STATUS RATE normal|ignore check|ignore EFFECT)`는 단일 대상에만 사용한다. 기본 발동률을 이미 검사했다면 `RATE`에 `skip`을 쓴다.
-- 연산은 `damage`, `scaled_damage SCALE MULTIPLIER`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
+- 연산은 `damage`, `scaled_damage FACTOR OUTCOME`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
 - 값은 십진수와 분수, 백분율, `(stat actor|owner|target STAT)`, 전위 산술 `(+ A B)` 등을 지원한다. `target`은 단일 대상 범위에서 읽는다. 조건은 수치 비교, `alive`, `has_status`, `event_status`, `and`, `or`, `not`이다. 확률과 비율에서 `30%`는 3/10이고, 게이지에서 `30%p`는 30이다. 십진 입력은 정밀도를 넘으면 거부한다.
 - `(trigger ID EVENT SOURCE BATTLE_LIMIT EFFECT)`는 상태, 스킬 또는 `(passive TRIGGER)`에 등록한다. `turn_started`, `turn_ended`, `attack_hit`, `status_applied`, `status_duration_extended` 등 Engine 사건을 사용할 수 있다. 주체는 `owner`, `any`, `ally`, `other_ally`, `enemy`다. 상태 Trigger는 상태 인스턴스의 발동 이력과 현재 보유자 문맥을 사용한다.
 
@@ -89,7 +89,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | 상태 수명·차감 | 지원. `(duration permanent)`, `(duration until holder_died)`, `source_died`, `holder_revived`, `(duration_tick skip_holder_grant_turn)` 또는 `tick_on_boundary`. |
 | 상태 정책 | 지원. `(blocks_action true)`, `(turn_start_damage 8)`, `(element fire)`, `(immunity debuff STATUS gauge_reduction cooldown_increase buff_dispel)`. |
 | 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`, 수신 피해의 [턴 공유 예산](#수신-피해의-턴-공유-예산). 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
-| 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`. `scaled_damage` 뒤에 `(critical roll\|never\|always)`, `(base_bonus VALUE)`, `(penetration VALUE)`, `(critical_rate VALUE)`, `(critical_damage VALUE)`, `(damage_increase VALUE)`, `(final_damage_increase VALUE)`를 붙일 수 있다. |
+| 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`, `(scaled_damage FACTOR OUTCOME OPTIONS...)`. |
 | 쿨타임 | 지원. `set_cooldown`, `raise_cooldown`, `lower_cooldown`은 스킬 ID와 턴 값을, `clear_cooldown`은 ID를 받는다. 선언 위치의 유닛 정의에서 스킬 ID를 검사한다. |
 | 적용 판정 | 부분 지원. 상태 ID 또는 `(status ID)`, `gauge_reduction`, `cooldown_increase`, `buff_dispel`을 판정 종류로 사용한다. `(bonus VALUE)`로 저항 보정, 본문 앞에 `(life living\|dead\|any)`와 `(when CONDITION)`을 지정할 수 있다. 강화 효과 강탈은 미지원이다. |
 | 예약 행동 | 부분 지원. `(invoke ID SELECTOR)`, `(follow_up ID SELECTOR)`, Trigger의 `(use_skill ID keep\|effect\|(set N))`. 호출된 행동은 자기 문맥에서 실행한다. 협공 예약은 결정적 선택자만 허용한다. 동적 수행자가 스킬을 보유하지 않으면 실행 전에 오류를 반환한다. 별도 대상을 고르는 호출도 기본 입력 계약을 적용한다. 특수 효과로 계약을 바꾸려면 `(invoke SKILL SELECTOR replace_contract)` 또는 Trigger의 `(targets SELECTOR) (target_contract replace)`를 명시한다. 대상 입력이 없는 스킬은 `(invoke SKILL)`로 호출할 수 있다. |
@@ -120,7 +120,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상태에 `(attack_element_advantage all)` 또는 `(attack_element_advantage light dark)`를 선언한다. `all`은 불·물·땅·빛·어둠을 대상으로 하고 속성이 없는 `neutral`에는 기본 상성을 적용한다. 목록 문법은 다섯 속성 중 하나 이상을 받는다. 여러 상태가 활성화되어 있으면 대상 목록의 합집합을 사용한다. 기본 우위와 강제 우위가 겹쳐도 기존 우위 배율은 한 번 적용한다.
 
-공격을 실제 수행하는 유닛의 활성 상태와 각 대상의 현재 유효 속성으로 판정한다. 이 규칙은 `scaled_damage`, `integer_damage`, `(element_advantage ATTACKER TARGET)`에서 같다. 속성 자체와 `element_is`는 기존 값을 사용한다. 일반 공격과 반격·협공·추가타에 같은 규칙을 적용하며 광역 공격은 대상마다 계산한다. 피해 리터럴, 고정 추가 피해, 지속 피해, 비정량 접촉은 기존 정산을 사용한다. 명중·치명·약화 적용 등 별도의 유리 상성 부수 효과는 관측 범위 밖이다.
+공격을 실제 수행하는 유닛의 활성 상태와 각 대상의 현재 유효 속성으로 판정한다. 이 규칙은 `scaled_damage`와 `(element_advantage ATTACKER TARGET)`에서 같다. 속성 자체와 `element_is`는 기존 값을 사용한다. 일반 공격과 반격·협공·추가타에 같은 규칙을 적용하며 광역 공격은 대상마다 계산한다. 피해 리터럴, 고정 추가 피해, 지속 피해, 비정량 접촉은 기존 정산을 사용한다. 명중·치명·약화 적용 등 별도의 유리 상성 부수 효과는 관측 범위 밖이다.
 
 상시 패시브는 해제 불가 영구 상태를 입장에서 부여한다. 성장 패시브는 해당 스킬의 `unlock`에 입장 트리거를 등록한다. 아래 두 트리거는 각각 상시 우위와 성장 5 이상 조건의 독립 예제다. 일시적 효과에는 원하는 `duration`과 부여 경계를 사용한다. 상태가 해제되거나 만료되면 다음 판정부터 남은 상태 또는 기본 상성을 사용한다.
 
@@ -205,9 +205,11 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
 
-`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed`, `roll` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(ignore_defense)`, `(marked)`를 지원한다. `roll`의 회피 확률은 `(evade_rate 25%)`처럼 지정하고 기본값은 0이다.
+`(scaled_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed`, `roll` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(ignore_defense)`, `(marked)`를 지원한다. `roll`의 회피 확률은 `(evade_rate 25%)`처럼 지정하고 기본값은 0이다.
 
-정수 공격의 수신 최종 피해 감소는 피격자의 상태에 `(modifier final_damage_reduction flat 3/4 always dynamic)`처럼 선언한다. 위 예는 750‰ 감소 후보다. 같은 광역 공격에서도 대상마다 기본 감소 값과 활성 `flat` 후보를 비교해 가장 큰 값 하나를 적용한다. 제거된 공격 옵션을 사용하면 DSL 입력 오류가 발생한다.
+수신 최종 피해 감소는 피격자의 상태에 `(modifier final_damage_reduction flat 3/4 always dynamic)`처럼 선언한다. 위 예는 750‰ 감소 후보다. 광역 공격은 대상마다 기본 감소 값과 활성 상태의 후보를 비교해 가장 큰 값 하나를 적용한다. 제거된 공격 옵션을 사용하면 DSL 입력 오류가 발생한다.
+
+기존 `(integer_damage FACTOR OUTCOME OPTIONS...)`는 같은 공격으로 읽는다. 기존 `(scaled_damage SCALE MULTIPLIER ...)`도 스케일·배율·`base_bonus`를 한 타격의 기본 피해로 계산한 뒤 같은 모델을 사용한다. 이 형식의 `critical roll|never|always`, `penetration`, `critical_rate`, `critical_damage`, `damage_increase`, `final_damage_increase` 옵션을 읽으며, 피해와 사건은 v2 정산을 따른다.
 
 `(hit FACTOR COUNT OUTCOME)`를 실행 순서대로 붙이면 한 클립을 정의한다. 타격에 `reuse`를 지정하면 직전 타격의 결과를 사용하며 첫 타격은 클립의 `OUTCOME`을 사용한다. 반복 0은 1회다. 타격을 생략하면 계수 1000인 단일 타격을 처리한다.
 
@@ -254,7 +256,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태와 공통 장비의 조건부 피해율
 
-`damage_rate_modifier`는 상태나 공통 장비에서 각 `integer_damage` 요청의 합산 피해율에 퍼밀 값을 더한다. 스킬 본문을 연결할 필요 없이 실제 실행자와 피해 대상으로 조건을 평가한다.
+`damage_rate_modifier`는 상태나 공통 장비에서 각 `scaled_damage` 요청의 합산 피해율에 퍼밀 값을 더한다. 스킬 본문을 연결할 필요 없이 실제 실행자와 피해 대상으로 조건을 평가한다.
 
 ```lisp
 (status focus
@@ -273,13 +275,13 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `actor`는 협공 등을 포함한 실제 피해 실행자, `target`은 현재 피해 대상이다. `owner`는 상태 보유자나 장비 착용자다. 상태는 보유자가 직접 만드는 요청에 적용한다. 장비의 `self`는 착용자, `other_allies`는 살아 있는 착용자와 같은 팀의 다른 실행자에 적용한다. 장비의 옵션 게이트는 기존 장착·강화·성장 규칙을 사용한다. 조건과 값은 현재 스탯, 상태, 속성, Break, 전투 태그 등 요청을 만들 때 읽을 수 있는 결정적 표현을 사용한다.
 
-동일 상태 ID의 활성 인스턴스가 여러 개라도 상태의 선언은 한 번씩 평가한다. 서로 다른 활성 상태, 각각의 장비 착용자와 장비 선언은 독립적으로 기여한다. 한 장비에서 같은 선언 ID에 여러 게이트가 맞으면 기존 장비 합성 순서에서 마지막으로 맞은 선언을 사용한다. 피해 요청의 기존 `damage_rate` 및 능력치 보정과 같은 합산 계층을 사용한다. 고정 피해, `scaled_damage`, DoT, 비정량 접촉에는 이 선언이 적용되지 않는다. [합산 및 정수화](game/DAMAGE_FORMULA.md#조건부-피해율과-지속-피해)
+동일 상태 ID의 활성 인스턴스가 여러 개라도 상태의 선언은 한 번씩 평가한다. 서로 다른 활성 상태, 각각의 장비 착용자와 장비 선언은 독립적으로 기여한다. 한 장비에서 같은 선언 ID에 여러 게이트가 맞으면 기존 장비 합성 순서에서 마지막으로 맞은 선언을 사용한다. 피해 요청의 기존 `damage_rate` 및 능력치 보정과 같은 합산 계층을 사용한다. 고정 피해, DoT, 비정량 접촉에는 이 선언이 적용되지 않는다. [합산 및 정수화](game/DAMAGE_FORMULA.md#조건부-피해율과-지속-피해)
 
 ### D9 Find Weakness 전환
 
 D9의 `outerplane-chain-find-weakness-formula`는 7종 캐릭터의 119개 정수 피해 요청에서 상태와 활성 Break를 검사해 직접 500‰를 더한다. 이 상태로 전환하는 콘텐츠 PR에서는 상태 정의에 피해율 선언을 추가하는 변경과, 같은 효과를 계산하는 119개 로컬 항을 제거하는 변경을 함께 적용한다. 기존 레벨·버스트·장비의 별도 피해율 항과 상태 부여 조건·지속시간은 보존한다. 두 경로를 함께 두면 합산 계층에 둘 다 들어간다. 장비 효과를 옮길 때도 같은 단위로 검토한다.
 
-콘텐츠 전환 후에는 기존 연결 캐릭터의 피해가 같은지와 미연결 상태 보유자의 `integer_damage`에 보정이 적용되는지 각각 확인한다. 합산은 BattleLab의 명시적 모델이다. Find Weakness 부여자 간, Find Weakness와 장비 간 실제 게임 중첩 및 이 타격에서 새로 발생한 Break의 적용 시점은 별도 관측을 따른다. [D9의 적용 범위](OUTERPLANE_D9_C7_CONTENT.md)
+콘텐츠 전환 후에는 기존 연결 캐릭터의 피해가 같은지와 미연결 상태 보유자의 `scaled_damage`에 보정이 적용되는지 각각 확인한다. 합산은 BattleLab의 명시적 모델이다. Find Weakness 부여자 간, Find Weakness와 장비 간 실제 게임 중첩 및 이 타격에서 새로 발생한 Break의 적용 시점은 별도 관측을 따른다. [D9의 적용 범위](OUTERPLANE_D9_C7_CONTENT.md)
 
 ## 궁극기, 강화 효과 해제와 후속 공격
 
@@ -302,9 +304,9 @@ WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 
 
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
 
-`(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `integer_damage`와 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.
+`(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.
 
-`integer_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.
+`scaled_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
 
@@ -405,8 +407,8 @@ WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 
 (effect hit
   (if (> (target_count (where enemies (has_status target mark))) 0)
     (targets (highest (where enemies (has_status target mark)) hp)
-      (integer_damage 1000 normal (marked)))
-    (targets chosen (integer_damage 1000 normal))))
+      (scaled_damage 1000 normal (marked)))
+    (targets chosen (scaled_damage 1000 normal))))
 (effect weaken (targets (contacts action) (wg_damage 2)))
 ```
 
@@ -499,7 +501,7 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 - `(ap VALUE)`는 대상 개인의 AP, `(cp VALUE)`는 대상이 속한 팀의 CP를 변경한다. 양수는 획득, 음수는 차감이며 결과를 0과 상한 사이로 제한한다. 팀에 한 번 지급하려면 `(targets self (cp VALUE))`처럼 한 대상을 선택한다. 여러 아군을 대상으로 하면 같은 팀에 대상 수만큼 연산을 수행한다.
 - `turn_acquired owner`는 행동 가능 여부를 확인하기 전의 턴 획득을 관측한다. `(event_turn_source normal)`과 `(event_turn_source extra)`는 원인 사건을 둘러싼 턴을 구분한다. 입장 중에는 둘 다 거짓이다. `skill_used`는 실제 스킬 사용을 관측한다. 일반 직접 행동과 추가 턴의 직접 행동은 `event_action_kind selected`에 턴 출처를 결합해 구분한다. `counter`, `revenge`, `swift_response`, `assist`, `follow_up`, `chain_member`로 자동 스킬 종류를 선택할 수 있다.
 - 공격 스킬 사용 자체는 `skill_used`에 `(when (event_skill_class attack))`을 결합해 관측한다. 공격 접촉에 따른 규칙은 `attack_contact owner` 또는 `attack_hit owner`를 사용한다. `attack_contact`는 피해 미산정 접촉도 포함한다. 피격 규칙은 동일 사건에서 주체를 `enemy`로, `(target owner)` 또는 `(target other_ally)`로 피격 관계를 지정한다. 실제 HP 손실이 조건이면 `damage_applied`에 `(when (> event_hp_lost 0))`을 결합한다.
-- `unlimited`는 일치 사건마다, `(per_action N)`은 원인 행동마다 최대 N번, `(per_action_target N)`은 원인 행동과 사건 대상의 쌍마다 최대 N번 예약한다. 마지막 한도에는 원인 행동 ID와 사건 대상이 모두 필요하다. 별개 자동 스킬은 자체 행동 ID를 가진다. `integer_damage` 클립은 대상마다 기존 단일 `attack_hit`을 유지한다. 그 사건에서 `event_clip_hits`는 양수 계수로 판정된 일반·치명 타격 수를 반복 횟수까지 포함해 반환한다. `missed`와 0 계수 타격은 집계에서 제외하며 무적으로 클립 판정을 건너뛴 경우는 0이다. 클립 정보가 없는 사건에서 이 값을 평가하면 오류다. 실드·분담·사망 및 기존 피해 반응은 클립 단위로 처리한다. [클립 정산](game/DAMAGE_FORMULA.md#클립-정산과-전투-이벤트)
+- `unlimited`는 일치 사건마다, `(per_action N)`은 원인 행동마다 최대 N번, `(per_action_target N)`은 원인 행동과 사건 대상의 쌍마다 최대 N번 예약한다. 마지막 한도에는 원인 행동 ID와 사건 대상이 모두 필요하다. 별개 자동 스킬은 자체 행동 ID를 가진다. `scaled_damage` 클립은 대상마다 기존 단일 `attack_hit`을 유지한다. 그 사건에서 `event_clip_hits`는 양수 계수로 판정된 일반·치명 타격 수를 반복 횟수까지 포함해 반환한다. `missed`와 0 계수 타격은 집계에서 제외하며 무적으로 클립 판정을 건너뛴 경우는 0이다. 클립 정보가 없는 사건에서 이 값을 평가하면 오류다. 실드·분담·사망 및 기존 피해 반응은 클립 단위로 처리한다. [클립 정산](game/DAMAGE_FORMULA.md#클립-정산과-전투-이벤트)
 
 다음은 합성 시나리오의 수치다. 장비 `resource-rules`를 선택한 참가자가 일반 턴을 얻으면 AP 2를 받고, `defender`에게 공격 접촉을 내면 행동당 대상마다 AP 1을 받는다. 직접 스킬 사용 뒤에는 자신과 유효 속성이 같은 생존 아군 수만큼 팀 CP를 얻는다. 자기 자신까지 세려면 `other_allies` 대신 `allies`를 쓴다. `element_is`로 특정 속성을 고정할 수도 있다.
 

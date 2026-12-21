@@ -102,7 +102,7 @@ let demiurgeSaeranBaseFormUsesThreeHitChainAndKeepsRoleDamageAndWg (level:int) (
     let saeran = scenario.Units |> List.find (fun configured -> configured.Definition.Id = "demiurge-saeran")
     let strike = saeran.Skills["chain-strike"].Effects |> List.find (fst >> (=) "chain-contact") |> snd
     match strike with
-    | EffectAst.ForTargets(target, EffectAst.DealIntegerDamage damage) ->
+    | EffectAst.ForTargets(target, EffectAst.DealScaledDamage damage) ->
         eq EffectAst.Enemies target.Source
         eq (EffectAst.Number (Rational.ofInt loss)) damage.Factor
         eq [(333, 2); (334, 1)] (damage.Hits |> List.map (fun (factor, count, _) -> factor, count))

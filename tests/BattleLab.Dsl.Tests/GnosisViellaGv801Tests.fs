@@ -29,14 +29,15 @@ let cocoonAppliesFieldToMageButNotStrikerAndGivesExtraTurn () =
     eq false (Map.containsKey "gnosis-viella-venom-field-mage" result.State.Units["e"].Statuses)
     eq (Some 2) result.State.Units["u"].Statuses["gnosis-viella-venom-field-team"].Head.RemainingTurns
 
-[<TestCase("integer_damage 1000 normal", 700, 250, 250, 100)>]
-[<TestCase("scaled_damage (stat actor attack) 100% (critical never)", 700, 250, 0, 0)>]
-let venomFieldAndWhiteNightProtectIndividualAreaTargets formula fieldOnly whiteOnly overlap stronger =
+[<TestCase("scaled_damage 1000 normal")>]
+[<TestCase("integer_damage 1000 normal")>]
+[<TestCase("scaled_damage (stat actor attack) 100% (critical never)")>]
+let venomFieldAndWhiteNightProtectIndividualAreaTargets formula =
     // Real GV1.11.801 statuses on synthetic recipients isolate the formula from Viella's self DEF bonus.
     let white = "statuses/demiurge-luna-white-night.battle"
     let field = "statuses/gnosis-viella-venom-field-team.battle"
     let source = """
-      (status duplicate-white (category unique) (modifier final_damage_reduction flat 3/4 always dynamic))
+      (status duplicate-white (category unique) (stacking independent) (modifier final_damage_reduction flat 3/4 always dynamic))
       (status stronger-reduction (category unique) (modifier final_damage_reduction flat 9/10 always dynamic))
       (unit probe (stats (speed 100) (max_hp 2000) (attack 1000))
         (skill strike (input_targets none) (damage_policy_patch (scope area))
@@ -59,11 +60,11 @@ let venomFieldAndWhiteNightProtectIndividualAreaTargets formula fieldOnly whiteO
     let fieldGrant = "(apply gnosis-viella-venom-field-team)"
     let whiteGrant = "(apply demiurge-luna-white-night)"
     let check expected statuses = eq (Map.ofList ["plain", 1000; "protected", expected]) (amounts statuses)
-    check fieldOnly fieldGrant
-    check whiteOnly whiteGrant
-    check overlap (whiteGrant + fieldGrant)
-    check overlap (whiteGrant + fieldGrant + "(apply duplicate-white)")
-    check stronger ("(apply stronger-reduction)" + whiteGrant + fieldGrant)
+    check 700 fieldGrant
+    check 250 whiteGrant
+    check 250 (whiteGrant + fieldGrant)
+    check 250 (whiteGrant + fieldGrant + "(apply duplicate-white) (apply duplicate-white)")
+    check 100 ("(apply stronger-reduction)" + whiteGrant + fieldGrant)
 
 [<TestCase(false, 1379, 389, 950)>]
 [<TestCase(true, 965, 0, 925)>]

@@ -356,7 +356,7 @@ let private runS3WithWitness polarNight equipped (level: int) enemyCount (talism
     let polarFactor = [| 1790; 1890; 2040; 2190; 2390 |][level - 1]
     let whiteFactor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
     let checkClip targetSource factor hits = function
-        | EffectAst.ForTargets(target, EffectAst.DealIntegerDamage damage) ->
+        | EffectAst.ForTargets(target, EffectAst.DealScaledDamage damage) ->
             eq targetSource target.Source
             eq (EffectAst.Number (Rational.ofInt factor)) damage.Factor
             eq hits (damage.Hits |> List.map (fun (value, count, _) -> value, count))

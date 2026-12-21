@@ -770,8 +770,7 @@ type BattleOperation =
     | Damage of targetId: string * amount: int
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
-    | ApplyScaledDamage of targetId: string * DamageFormulaInput * elementMultiplier: Rational * criticalRate: Rational * CriticalPolicy * DamagePolicy
-    | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
+    | ApplyScaledDamage of targetId: string * ScaledDamagePlan * DamagePolicy
     | ApplyDotDamage of targetId: string * DotDamageInput
     | DetonateDots of targetId: string * DotSelector * sourceId: string option * permille: int * consume: bool * shorten: int
     | Heal of targetId: string * amount: int

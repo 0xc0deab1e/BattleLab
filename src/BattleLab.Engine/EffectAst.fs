@@ -184,12 +184,6 @@ module EffectAst =
     type WeaknessAmount = FlatWeakness of Value | RelativeWeakness of WeaknessRounding * Value
     type WeaknessScope = OwnWeakness | OtherAlliesWeakness
 
-    type SkillDamage =
-        { Scaling: Value
-          Multiplier: Value
-          BaseBonus: Value option
-          Critical: CriticalPolicy }
-
     type SkillDamageBonus =
         | BonusPenetration of Value
         | BonusCriticalRate of Value
@@ -205,8 +199,13 @@ module EffectAst =
         | AddStatDamageRate of stat: Value * factor: Value
         | AddMissingTargetsDamageRate of targetsHit: Value * factor: Value
 
-    type IntegerSkillDamage =
-        { AttackBasis: (Value * bool * Value) option
+    type SkillDamageBasis =
+        | UseAttack
+        | ReplaceAttack of stat: Value * proportional: bool * adjustment: Value
+        | ScaleValue of scaling: Value * multiplier: Value * baseBonus: Value option
+
+    type SkillDamage =
+        { AttackBasis: SkillDamageBasis
           Factor: Value
           FlatPierce: Value
           PierceRateBonus: Value
@@ -214,8 +213,17 @@ module EffectAst =
           Decision: HitDecision
           EvadeChance: Value
           Marked: bool
+          Bonuses: SkillDamageBonus list
           RateBonuses: DamageRateBonus list
           Hits: (int * int * HitDecision option) list }
+
+    [<RequireQualifiedAccess>]
+    module SkillDamage =
+        let create basis factor decision =
+            let zero = Number(Rational.ofInt 0)
+            { AttackBasis = basis; Factor = factor; FlatPierce = zero; PierceRateBonus = zero
+              IgnoreDefense = false; Decision = decision; EvadeChance = zero; Marked = false
+              Bonuses = []; RateBonuses = []; Hits = [] }
 
     type SlotCooldownChange = SetSlotCooldown of Value | RaiseSlotCooldown of Value | LowerSlotCooldown of Value | ClearSlotCooldown
 
@@ -235,8 +243,6 @@ module EffectAst =
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
         | DealScaledDamage of SkillDamage
-        | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
-        | DealIntegerDamage of IntegerSkillDamage
         | WithDamagePolicy of DamagePolicyPatch list * Operation
         | WithQueuedWeaknessModifier of WeaknessAmount * Operation
         | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value

@@ -17,7 +17,7 @@
     (effect active (targets enemies (integer_damage 1000 normal (damage_rate 200) LEGACY_RATE)))
     (effect other-formulas (sequence
       (targets chosen (damage 7))
-      (targets chosen (scaled_damage (stat actor attack) 1 (critical never)))))
+      (targets chosen (scaled_damage 1000 normal LEGACY_RATE))))
     (effect status-off (targets self (force_remove focus)))
     (effect gear-only (targets enemies (integer_damage 1000 normal (damage_rate 200) LEGACY_RATE)))
     (effect recover (targets enemies (restore_wg)))

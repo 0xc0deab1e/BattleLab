@@ -331,6 +331,12 @@ let registeredFourUnitScenarioExercisesEtherBurstAndProtectedRaptor () =
     eq 50 result.State.Units["vlada"].ActionPoints
     eq ["luna"; "ame"] (contacts result.Events |> List.choose (function "crush-gear", target, true -> Some target | _ -> None))
     eq (Rational.ofDecimal 0.8m) result.State.Units["luna"].Gauge
+    eq ["twin-mega-cannon", 32; "crush-gear", 21; "destruction-blade", 36; "crush-gear", 23]
+        (result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "luna" && row.Context.Basis = StatFormula ->
+                Some(row.Context.Origin.Value.Action.Choice.SkillId, row.HpLost)
+            | _ -> None))
+    eq 7485 result.State.Units["luna"].Hp
 
 [<TestCase(1,0,100)>]
 [<TestCase(2,0,110)>]

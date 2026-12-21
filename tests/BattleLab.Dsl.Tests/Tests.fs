@@ -23,8 +23,28 @@ let integerDamageRejectsRemovedAttackOwnedFinalReduction () =
     """
     load (source.Replace("OPTION", "")) |> ok |> ignore
     match load (source.Replace("OPTION", "(final_reduction 750)")) with
-    | Error error -> Assert.That(sprintf "%A" error, Does.Contain("Unsupported integer damage option"))
+    | Error error -> Assert.That(sprintf "%A" error, Does.Contain("Unsupported scaled damage option"))
     | Ok _ -> Assert.Fail("Removed integer damage option was accepted")
+
+[<TestCase(false, 250)>]
+[<TestCase(true, 200)>]
+let scaledDamageIncludesActiveRelativeFinalReductionCandidates hasAlly expected =
+    let source = """
+      (status relative (modifier final_damage_reduction rate 300% living_other_ally on_application))
+      (status flat (modifier final_damage_reduction flat 3/4 always dynamic))
+      (unit probe (stats (speed 100) (attack 1000) (max_hp 2000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (targets chosen (scaled_damage 1000 normal)))))
+      (unit target (stats (speed 1) (max_hp 2000)) (skill wait (input_targets none))
+        (passive (trigger entry entered_battle owner 1 (each self (apply relative) (apply flat)))))
+      (scenario (seed 17) (max_turns 1)
+        (fighter a probe blue (gauge 100))
+        (fighter b target red (final_damage_reduction 20%)) ALLY
+        (act a strike b))
+    """
+    let ally = if hasAlly then "(fighter c probe red)" else ""
+    let result = source.Replace("ALLY", ally) |> load |> ok |> Scenario.run |> ok
+    eq [expected] (result.Events |> List.choose (function DamageResolved row -> Some row.Context.Requested | _ -> None))
 
 [<Test>]
 let activeBreakReadFollowsEntryAndRecoveryWithoutTreatingRageOrZeroAsEntry () =
