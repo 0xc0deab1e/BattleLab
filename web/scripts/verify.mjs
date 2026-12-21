@@ -282,7 +282,7 @@ try {
         const damage = (actor, target) => frame.events.filter(event => event.kind === 'damage_resolved'
             && event.data.context.actorId === actor && event.data.context.targetId === target)
             .map(event => event.data.context.requested);
-        assert.deepEqual(damage('a', 'x'), [170, boss, 7, 100, after, 170]);
+        assert.deepEqual(damage('a', 'x'), [170, boss, 7, boss - 20, after, 170]);
         assert.deepEqual(damage('a', 'y'), [120, boss - 50, after - 50, 120]);
         assert.deepEqual(damage('a', 'z'), [170, 170, 170, 170]);
         assert.deepEqual(damage('p', 'x'), removeAura ? [] : [150]);
