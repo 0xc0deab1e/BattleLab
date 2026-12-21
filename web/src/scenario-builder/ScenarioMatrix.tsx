@@ -9,7 +9,7 @@ import type { Draft } from './draft';
 import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
 import type { ComparisonBattle } from './GrowthBattle';
 import { pveOpenings } from './pveGoals';
-import { captureTeam, scenarioMetadata, validMatrixSeed, validTurns, withTeam, type Lineup } from './scenarioMatrix';
+import { captureTeam, scenarioMetadata, validMatrixSeed, validTurns, withTeam, type Lineup } from './scenarioMatrixModel';
 
 type BattleCase = { name: string; documents: Document[]; seed: string; turns: string; depth: string; mode: 'seed' | 'exact';
     goals: GoalSheet['goals']; constraints: GoalSheet['constraints'] };
