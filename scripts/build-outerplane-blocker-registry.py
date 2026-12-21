@@ -68,7 +68,6 @@ ENGINE_DEPENDENCIES = {
     "chain-opener-autoload": ("C6 chain_opener / enable_chain", "수동 명시 실행 계약 유지, 모드별 근거 분리"),
     "equipment-doc-autoload": ("C3.1 equipment / Import", "기존 manifest·Import 의존성 및 버전 정책 유지"),
     "talisman-team-option": ("C3.1 equipment / assembled stat source", "실전 주옵션 동일계열 중복 규칙과 적용 시점"),
-    "buff-transfer-scope": ("C1/C4 effects and triggers", "다중 인스턴스·원본 가중치·수신자 생존 정책"),
     "ee-rank-stages": ("C3.1 equipment ranks / assembled stat source", "기존 +0·+10 별칭 및 Import 강화단계 동치"),
     "chain-clip-kuro": ("C4 피해 요청 / 미모델링 전투 스탯", "2000079_2_8: ST_GET_GOLD_RATE 피해 스탯의 원본 의미"),
 }
@@ -587,6 +586,16 @@ def ledger(directory):
             target, scope, *_ = entries[key].fields
             add(key, 38, current_ref + ":C18·C19·D38 재검수", target, scope, "", status,
                 cause, contract, resolution, verification, remaining)
+
+    # Update the current judgment separately from the historical audit locator.
+    buff_transfer = entries["buff-transfer-scope"]
+    target, scope, *_ = buff_transfer.fields
+    buff_transfer.fields = (
+        target, scope, "partial", "observation", "steal_all_buffs (#521) / 콘텐츠 연결 (#522)",
+        "실게임의 동일 ID 중복·이전 충돌·강탈 판정 단위 확인",
+        "적격 강화 전체 강탈 및 에델바이스 S3·여름 레지나 S2 연결; 아군 재분배는 별도 미지원",
+        "Native/WASM 전체 강탈 동치 (#521) 및 두 스킬의 타이밍·저항 회귀 (#522)",
+    )
 
     rows = []
     for key, e in sorted(entries.items()):
