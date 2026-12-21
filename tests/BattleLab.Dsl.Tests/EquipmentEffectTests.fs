@@ -178,10 +178,13 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             Content.configure definition cfg |> ok
                         let signature (x: ConfiguredUnit) =
                             // The canonical gear documents and legacy fallbacks use different route markers.
-                            // SummerEmberTests and SantaSweetheartLunaTests verify equivalent damage and simultaneous input.
+                            // SummerEmberTests, SantaSweetheartLunaTests and DianneTests replay the
+                            // damage and simultaneous-input equivalence of their respective routes.
                             let existingTrigger (trigger: EffectAst.Trigger) =
-                                (definition.Id <> "summer-knights-dream-ember" && definition.Id <> "santa-sweetheart-luna")
-                                || (trigger.Id <> "ee-main-canonical" && trigger.Id <> "ee-main-legacy")
+                                match definition.Id, trigger.Id with
+                                | ("summer-knights-dream-ember" | "santa-sweetheart-luna"), ("ee-main-canonical" | "ee-main-legacy")
+                                | "dianne", ("dianne-ee-dark-equipped" | "dianne-ee-dark-legacy") -> false
+                                | _ -> true
                             // These two exact operations are idempotent when repeated
                             // adjacently. Each also has a dedicated damage/response replay.
                             let normalize skillId (skill: Skill) =
