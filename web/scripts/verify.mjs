@@ -77,6 +77,7 @@ try {
     const wasm = request => page.evaluate(request => testClient.request(request), request);
     console.log(await verifyDomineTransfer(native, async request => (await wasm(request)).response));
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
+    await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
     await verifyInverse(native, async request => (await wasm(request)).response);
     console.log('C25 policy search', await (await import('./verify-policy-search.mjs'))
         .verifyPolicySearch(native, async request => (await wasm(request)).response));

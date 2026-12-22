@@ -37,7 +37,7 @@ module internal GearProtocol =
 
     let private slotKey = function "ooparts" -> "talisman" | slot -> slot
 
-    let private reconfigure (stats: BattleStatInput) growth equipment ranks (unit: ConfiguredUnit) =
+    let reconfigure (stats: BattleStatInput) growth equipment ranks levels (unit: ConfiguredUnit) =
         let input = unit.Input
         let participant = input.Participant
         let ratio = Rational.ofDecimal
@@ -56,7 +56,8 @@ module internal GearProtocol =
                 Application = { input.Application with Effectiveness = Rational.ofInt stats.Effectiveness
                                                        Resilience = Rational.ofInt stats.Resistance }
                 BreakDamageBonusPermille = stats.BreakDamageBonusPermille
-                Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks }
+                Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks
+                Levels = levels }
 
     // Capture the configuration actually passed to joint evaluation, not the score or import snapshot.
     let private evaluationInput (unit: ConfiguredUnit) =
@@ -204,7 +205,7 @@ module internal GearProtocol =
                         match shared |> List.tryFind (fun id -> not (Map.containsKey id original.EquipmentDefinitions)) with
                         | Some id -> Error $"Include the combat equipment definition {id} in the documents."
                         | None ->
-                            reconfigure stats built.Progress.DisplayStars (exclusive @ shared) ranks original
+                            reconfigure stats built.Progress.DisplayStars (exclusive @ shared) ranks original.Input.Levels original
                             |> Result.map (fun unit ->
                                 Map.add actor unit configured, Map.add actor stats statInputs,
                                 Map.add actor (built.DeferredEffects |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))

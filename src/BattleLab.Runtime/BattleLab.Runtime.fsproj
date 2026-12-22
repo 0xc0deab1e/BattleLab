@@ -16,6 +16,7 @@
     <Compile Include="MultiPartyProtocol.fs" />
     <Compile Include="BoundaryProtocol.fs" />
     <Compile Include="HypothesisProtocol.fs" />
+    <Compile Include="OpponentSpecProtocol.fs" />
     <Compile Include="C05Protocol.fs" Condition="'$(BattleLabC05)' == 'true'" />
     <Compile Include="../../benchmarks/C09Preparation.fs" Condition="'$(BattleLabC09)' == 'true'" />
     <Compile Include="Runtime.fs" />
