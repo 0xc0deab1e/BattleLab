@@ -13,7 +13,11 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-petrify",
         "outerplane/outerplane-silence",
-        "outerplane/outerplane-speed-down"
+        "outerplane/outerplane-speed-down",
+        "outerplane/monad-iota-golden-curse",
+        "outerplane/core-fusion-notia-poison",
+        "outerplane/laine-poison",
+        "outerplane/gnosis-viella-acid-poison"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -21,7 +25,7 @@
         "https://outerpedia.com/guides/special-request/glicys"
       ],
       "baseline": "Outerpedia GV 1.11.802, Stage 13 · 2026-12-13 guide",
-      "scope": "생태 조사 13단계 보스. 턴 시작 속성 필터, 기본 공격 범위, 하수인 생존 중 단일 피격 WG 회복.",
+      "scope": "생태 조사 13단계 보스. 턴 시작 속성 필터, 기본 공격 범위, 명시된 상태 면역과 적 반응 억제, 하수인 생존 중 단일 피격 WG 회복.",
       "evidence": [
         {
           "rule": "화속성·수속성 적에게 턴 시작 시 1턴 속도 감소·빙결",
@@ -29,6 +33,14 @@
         },
         {
           "rule": "살아 있는 하수인이 있을 때 단일 대상 공격에 피격되면 WG 3 회복",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "황금의 저주·기절·빙결·석화·침묵·중독·맹독 면역",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "글리시스 공격에 대한 적의 반격·복수·신속 대응 억제",
           "level": "SourceDerived"
         }
       ],
