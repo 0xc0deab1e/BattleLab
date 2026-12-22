@@ -95,3 +95,53 @@ export function withTeam(template: Document[], lineup: Lineup, seed: string, tur
             return false;
         })));
 }
+
+
+// Public PvE models provide only opponent/start conditions. Replacing the team
+// never carries scripted attacks or synthetic stats from the reference allies.
+export function publicPveTeam(template: Document[], lineup: Lineup, turns: string, policy: 'free' | 'boss' | 'draft') {
+    if (!validTurns(turns) || +turns < 1) throw new Error('턴 한도는 1~250이어야 합니다.');
+    const { document, form, seed } = scenarioMetadata(template);
+    const raw = (row: Form) => document.source.slice(row.start, row.end);
+    const enemies = form.children.filter(row => row.words[0] === 'fighter' && row.words[3] === 'red');
+    const boss = enemies[0]?.words[1];
+    if (!boss || !validMatrixSeed(seed)) throw new Error('공개 모델의 상대 또는 Seed를 찾을 수 없습니다.');
+    const plain = (value: string) => {
+        if (!/^[^\s();]+$/u.test(value)) throw new Error('행동 식별자를 확인하세요.');
+        return value;
+    };
+    const alliedIds = new Set(lineup.fighters.map(row => row.id));
+    const enemyIds = new Set(enemies.map(row => row.words[1]));
+    if ([...alliedIds].some(id => enemyIds.has(id)))
+        throw new Error('아군 ID와 공개 모델 상대 ID가 같습니다. 빌더에서 아군 ID를 변경하세요.');
+    const allies = lineup.fighters.map(row => {
+        const shape = forms(row.source)[0];
+        return '(' + [...shape.words.slice(0, 3), 'blue', ...shape.children.map(f => row.source.slice(f.start, f.end))].join(' ') + ')';
+    });
+    const originalEnemies = lineup.draft.participants.filter(row => row.team !== lineup.team);
+    // The builder's opponent slots map left-to-right to the visible public model.
+    // No selected target is silently discarded if the public model lacks that slot.
+    const mapActor = (id: string) => {
+        if (alliedIds.has(id)) return plain(id);
+        const slot = originalEnemies.findIndex(row => row.id === id);
+        if (slot >= 0 && enemies[slot]) return plain(enemies[slot].words[1]);
+        throw new Error(id + '의 공개 모델 대상 자리가 없습니다.');
+    };
+    const acts = policy === 'free' ? [] : policy === 'boss'
+        ? form.children.filter(row => row.words[0] === 'act' && enemyIds.has(row.words[1])).map(row => {
+            if (row.words.slice(3).some(id => !enemyIds.has(id)))
+                throw new Error('모델 기록이 예시 아군을 지정합니다. 현재 행동 계획으로 직접 지정하세요.');
+            return raw(row);
+        })
+        : lineup.draft.actions.map(row => {
+            const burst = row.burst === '0' ? [] : ['(burst ' + row.burst + ')'];
+            const targets = row.targets.trim().split(/\s+/).filter(Boolean).map(mapActor);
+            return '(act ' + [mapActor(row.actor), plain(row.skill), ...burst, ...targets].join(' ') + ')';
+        });
+    if (policy !== 'free' && !acts.length) throw new Error('선택한 방식으로 가져올 행동 계획이 없습니다.');
+    const options = form.children.filter(row => !['fighter', 'act', 'max_turns'].includes(row.words[0])).map(raw);
+    const scene = '(scenario\n  ' + [...options, '(max_turns ' + turns + ')', ...allies, ...enemies.map(raw), ...acts].join('\n  ') + '\n)';
+    const replaced = { ...document, source: document.source.slice(0, form.start) + scene + document.source.slice(form.end) };
+    const documents = documentListSchema.parse(mergeDocuments(template.map(doc => doc === document ? replaced : doc), lineup.definitions));
+    return { documents, boss };
+}
