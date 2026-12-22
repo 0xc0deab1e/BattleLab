@@ -68,7 +68,9 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 ### 복수 상대 가설 평가
 
-`evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, 적 팀의 `actors` 우선순위, `fighters` 교체 목록을 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. 각 정책·가설은 자신이 제어하는 참가자들의 우선순위를 명시해야 한다.
+`evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, `fighters` 교체 목록과 `actors` 또는 `legalPolicy`를 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. `actors`는 해당 정책이 제어하는 참가자 전체의 명시 우선순위다.
+
+`legalPolicy: {}`는 상대 편성 전체에 S3→S2→S1, 버스트 미사용, 합법 행동 열거 순서를 적용한다. `skillSlots`로 1–3의 중복 없는 순서를 지정한다. 지정된 슬롯 뒤에는 슬롯 번호가 없는 합법 스킬이 오며, 생략한 번호의 스킬은 고르지 않는다. `burst`의 `highest_available`은 동일 스킬 우선순위에서 가장 높은 합법 버스트를 고른다. `targets`의 `lowest_hp`는 합법 대상 목록의 현재 HP를 목록 순서대로 비교하고, 동률이면 기존 열거 순서를 유지한다. AP, 쿨타임, 상태, 대상 수, 자동 행동 및 추가 턴 처리는 기존 엔진 선택 계약을 따른다. 일치하는 선택이 없으면 정책 거부를 기록한다. 이 정책의 승률은 입력한 우선순위에 대한 조건부 결과이며 실게임 방어 AI는 별도 검증 대상이다.
 
 `policies`에 여러 아군 정책을 입력하면 모든 가설에 같은 정책 목록을 적용한다. 정책은 해당 행동 시점의 공개 합법 선택지와 고정 우선순위로 선택한다. 숨은 스탯과 상대 가설 ID를 정책에 노출하지 않는다. `completeInformation`은 가설 ID를 알고 가설별로 제공된 정책 중 하나를 고르는 기준선이다. 탐색이 잘렸으면 최고 하한의 정책 ID와 정책 집합의 가능한 상한을 함께 반환한다. 가설에 대한 새 정책을 생성하는 방식은 별도 연구 범위다.
 

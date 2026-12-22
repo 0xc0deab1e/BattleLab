@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { nativeRuntime } from './native-runtime.mjs';
+import { startServer } from './http-runtime.mjs';
 
 const choice = (skillId, targets) => ({ skillId, targets, burstLevel: 0 });
 const policy = (id, skillId) => ({ id, actors: [{ actorId: 'a', choices: [choice(skillId, ['b'])] }] });
@@ -12,9 +13,10 @@ export const opponentExample = {
           (effect hit (chance 75% (targets chosen (damage 70)) (targets chosen (damage 0)))))
         (skill safe (input_targets enemies 1)
           (effect hit (chance 50% (targets chosen (damage 120)) (targets chosen (damage 0))))))
-      (unit weak (stats (speed 10) (max_hp 60)) (skill wait (input_targets none)))
+      (unit weak (stats (speed 10) (max_hp 60)) (skill wait (slot 1) (input_targets none)))
       (unit strong (stats (speed 10) (max_hp 120))
-        (skill counter (input_targets enemies 1) (effect hit (targets chosen (damage 100)))))
+        (skill counter (slot 3) (input_targets enemies 1) (effect hit (targets chosen (damage 100))) (burst 1 100 0))
+        (skill spare (slot 1) (input_targets none)))
       (scenario (seed 0) (max_turns 2) (fighter a ally blue (gauge 101)) (fighter b weak red (gauge 100)))
     ` }],
     policies: [policy('risky', 'risky'), policy('safe', 'safe')],
@@ -67,6 +69,43 @@ export async function verifyOpponents(native, wasm) {
         ...row, actors: [{ actorId: 'b', choices: [choice('wait', [])] }]
     })) });
     assert.equal(rejected.error.code, 'invalid_analysis');
+    const withLegal = (hypotheses, legalPolicy) => hypotheses.map(({ actors, ...row }) => ({ ...row, legalPolicy }));
+    const legal = { ...opponentExample, hypotheses: withLegal(opponentExample.hypotheses, {}) };
+    assert.deepEqual(await run(legal), exact);
+    const seedLegal = { ...legal, mode: 'seed', seeds: Array.from({ length: 64 }, (_, i) => String(i)) };
+    assert.deepEqual(await run(seedLegal), seed);
+    const bySlot = await run({ ...legal, hypotheses: withLegal(legal.hypotheses, { skillSlots: [1, 3, 2] }) });
+    assert.deepEqual(bySlot.policies.map(row => row.results.map(item => number(item.victoryRate))), grid);
+    assert.equal(number(bySlot.policies[0].results[1].expectedSurvivors), 1);
+    const noMatch = await run({ ...legal, hypotheses: withLegal(legal.hypotheses, { skillSlots: [2] }) });
+    assert.equal(number(noMatch.policies[0].results[1].evidence.policyRejected), 1);
+    const noMatchSeed = await run({ ...seedLegal, evidenceDetail: 'summary',
+        hypotheses: withLegal(legal.hypotheses, { skillSlots: [2] }) });
+    assert.deepEqual(noMatchSeed.policies[0].results[1].evidence.groups.map(row => [row.status, row.count]), [['policy_rejected', 64]]);
+    const targetRequest = {
+        ...legal, horizon: { maxDepth: 1 },
+        documents: [{ file: 'targets.battle', source: `
+          (unit ally (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+          (unit enemy (stats (speed 100) (max_hp 100))
+            (skill hit (slot 1) (input_targets enemies 1)
+              (effect hit (targets chosen (damage 10)))
+              (burst 1 50 0 (effect hit (targets chosen (damage 50))))))
+          (scenario (seed 0) (max_turns 1)
+            (fighter a ally blue) (fighter c ally blue (hp 50)) (fighter b enemy red (gauge 100) (ap 50)))
+        ` }],
+        policies: [{ id: 'wait', actors: ['a', 'c'].map(actorId => ({ actorId, choices: [choice('wait', [])] })) }],
+        hypotheses: [
+            { id: 'first', fighters: [], legalPolicy: { burst: 'highest_available' } },
+            { id: 'weakest', fighters: [], legalPolicy: { burst: 'highest_available', targets: 'lowest_hp' } },
+            { id: 'no-ap', fighters: [{ actorId: 'b', definitionId: 'enemy', fighter: '(fighter b enemy red (gauge 100))' }],
+                legalPolicy: { burst: 'highest_available', targets: 'lowest_hp' } },
+            { id: 'no-burst', fighters: [], legalPolicy: { targets: 'lowest_hp' } }
+        ],
+        goals: [{ name: 'weaker ally defeated', condition: { kind: 'compare',
+            metric: { kind: 'state', field: 'hp', actorId: 'c' }, operator: 'eq', value: 0 } }]
+    };
+    const targeted = await run(targetRequest);
+    assert.deepEqual(targeted.policies[0].results.map(row => number(row.success.lower)), [0, 1, 0, 0]);
     return { exact: grid, seed: seed.policies.map(row => row.results.map(item => number(item.success.lower))) };
 }
 
@@ -74,7 +113,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (process.argv.includes('--request')) console.log(JSON.stringify(opponentExample, null, 2));
     else {
         const host = nativeRuntime('Release');
-        try { console.log(JSON.stringify(await verifyOpponents(host.request))); }
-        finally { host.close(); }
+        let server;
+        try {
+            if (process.argv.includes('--http')) server = await startServer({}, 'Release');
+            console.log(JSON.stringify(await verifyOpponents(host.request, server?.request)));
+        } finally { host.close(); await server?.close(); }
     }
 }

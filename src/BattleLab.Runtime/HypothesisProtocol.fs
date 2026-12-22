@@ -9,6 +9,53 @@ module internal HypothesisProtocol =
     open Projection
 
     let private invalid message = raise (AnalysisProtocolError message)
+    let private legalPolicy (world: Scenario) (row: JsonObject) =
+        if row |> Seq.exists (fun field -> not (List.contains field.Key ["skillSlots"; "burst"; "targets"]) || isNull field.Value) then
+            invalid "Legal policy accepts skillSlots, burst and targets."
+        let option field fallback = AnalysisProtocol.optional field AnalysisProtocol.text row |> Option.defaultValue fallback
+        let burst = option "burst" "never"
+        if burst <> "never" && burst <> "highest_available" then invalid "Unknown legal policy burst priority."
+        let targets = option "targets" "legal_order"
+        if targets <> "legal_order" && targets <> "lowest_hp" then invalid "Unknown legal policy target priority."
+        let slots =
+            AnalysisProtocol.optional "skillSlots" (fun key row ->
+                AnalysisProtocol.rows key 1 3 row |> List.map (fun node ->
+                    match node with
+                    | :? JsonValue as value ->
+                        match value.TryGetValue<int>() with
+                        | true, slot when slot >= 1 && slot <= 3 -> slot
+                        | _ -> invalid "Legal policy skill slots must be integers from 1 through 3."
+                    | _ -> invalid "Expected an integer skill slot.")) row
+            |> Option.defaultValue [3; 2; 1]
+        if List.distinct slots <> slots then invalid "Legal policy skill slots must be distinct."
+        let skillOrder =
+            world.Units |> List.map (fun unit ->
+                let numbered = unit.Definition.SkillSlots
+                let ranks = slots |> List.mapi (fun rank slot -> Map.tryFind slot numbered |> Option.map (fun id -> id, rank))
+                                  |> List.choose id |> Map.ofList
+                unit.Input.Participant.Combatant.Id, (ranks, numbered |> Map.values |> Set.ofSeq))
+            |> Map.ofList
+        fun (view: PolicyContext) ->
+            let ranks, numbered = skillOrder[view.Turn.ActorId]
+            view.Choices
+            |> Seq.indexed
+            |> Seq.choose (fun (index, choice) ->
+                let skillRank =
+                    match ranks |> Map.tryFind choice.SkillId with
+                    | Some rank -> Some rank
+                    | None when not (numbered.Contains choice.SkillId) -> Some slots.Length
+                    | None -> None
+                skillRank |> Option.bind (fun rank ->
+                    if burst = "never" && choice.BurstLevel <> 0 then None
+                    else
+                        let hp = if targets = "lowest_hp" then choice.Targets |> List.map (fun id -> view.State.Units[id].Hp) else []
+                        Some((rank, -choice.BurstLevel, hp, index), choice)))
+            |> Seq.fold (fun best candidate ->
+                match best with
+                | Some previous when fst previous <= fst candidate -> best
+                | _ -> Some candidate) None
+            |> Option.map snd
+
     let private zero = Rational.ofInt 0
     let private one = Rational.ofInt 1
     let private exact numerator denominator = Rational.tryCreate numerator denominator |> Option.get
@@ -57,7 +104,13 @@ module internal HypothesisProtocol =
                 let world = assemble swaps |> function Ok world -> world | Error e -> invalid e.Message
                 let weight = AnalysisProtocol.optional "weight" (fun key row -> AnalysisProtocol.rational row[key]) row
                 if weight |> Option.exists (fun w -> w.Numerator < 0I) then invalid "Hypothesis weights must be nonnegative."
-                AnalysisProtocol.text "id" row, world, priorities opponents row, weight)
+                let actors, select =
+                    match row["legalPolicy"] with
+                    | null -> priorities opponents row, None
+                    | preset ->
+                        if row.ContainsKey "actors" then invalid "Provide either actors or legalPolicy for each hypothesis."
+                        [], Some(legalPolicy world (AnalysisProtocol.objectValue preset))
+                AnalysisProtocol.text "id" row, world, (actors, select), weight)
         let distinct = List.map (fun (id, _) -> id) policies
         let hypothesisIds = List.map (fun (id, _, _, _) -> id) hypotheses
         if List.distinct distinct <> distinct || List.distinct hypothesisIds <> hypothesisIds then
@@ -70,10 +123,14 @@ module internal HypothesisProtocol =
             else Some (List.map (fun value -> divide value (sum explicit)) explicit)
         let detail = AnalysisProtocol.summarizeEvidence request
         let cases = policies.Length * hypotheses.Length
-        let options world ally rival =
+        let options world ally (rival, selectPreset) =
             let input = request.DeepClone().AsObject()
             input["policy"] <- obj ["kind", str "priorities"; "actors", array (fun (row: JsonObject) -> row.DeepClone()) (ally @ rival)]
-            AnalysisProtocol.readEvaluation world input cases
+            let select explicit (view: PolicyContext) =
+                match selectPreset with
+                | Some preset when opponents.ContainsKey view.Turn.ActorId -> preset view
+                | _ -> explicit view
+            AnalysisProtocol.readEvaluationWith select world input cases
         let measure (history: SearchHistory) =
             let final = history.Path.FinalState
             let units = allies |> Map.keys |> Seq.map (fun id -> final.Units[id])

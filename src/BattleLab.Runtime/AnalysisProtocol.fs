@@ -876,7 +876,7 @@ module internal AnalysisProtocol =
         | SeedEvaluation of SeedRequest * measureDamage: bool
         | ExactEvaluation of ExactRequest
 
-    let readEvaluation scenario (request: JsonObject) combinations =
+    let readEvaluationWith choose scenario (request: JsonObject) combinations =
         let goals, constraints = readConditions request
         let horizon = objectValue request["horizon"]
         let cap = if request["budget"] = null then JsonObject() else objectValue request["budget"]
@@ -888,6 +888,7 @@ module internal AnalysisProtocol =
         if threshold.Numerator <= 0I || threshold.Numerator > threshold.Denominator then
             invalid "minSuccess must be greater than zero and at most one."
         let policies, select = inversePolicy scenario request["policy"]
+        let select = choose select
         let eligible = assessAll constraints
         let goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
         let objective = damageObjective request
@@ -935,6 +936,8 @@ module internal AnalysisProtocol =
                 ExactEvaluation exact
             | _ -> invalid "Inverse search mode must be seed or exact."
         threshold, goals, eligible, evaluation, (objective |> Option.map fst)
+
+    let readEvaluation scenario request combinations = readEvaluationWith id scenario request combinations
 
     let evaluate scenario threshold (goals: DiagnosticCondition list) eligible evaluation =
         let observed = Collections.Generic.Dictionary<string, Set<Verdict>>()
