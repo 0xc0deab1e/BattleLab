@@ -59,13 +59,13 @@
       "id": "shichifuja-very-hard-left-mage",
       "file": "scenarios/shichifuja-very-hard-left-mage.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
-      "description": "시치후샤 기본기 직후 WG 55→55 검산: 같은 두 아군 중 마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 상한 도달): 같은 두 아군 중 마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
     },
     {
       "id": "shichifuja-very-hard-left-non-mage",
       "file": "scenarios/shichifuja-very-hard-left-non-mage.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
-      "description": "시치후샤 기본기 직후 WG 55→60 검산: 같은 두 아군 중 비마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 이미 상한 도달): 같은 두 아군 중 비마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
     },
     {
       "id": "chimera-13-break-opening",
@@ -163,7 +163,8 @@
         "outerplane/outerplane-taunt",
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-speed-down",
-        "outerplane/shichifuja-opener-attack-loss"
+        "outerplane/shichifuja-opener-attack-loss",
+        "outerplane/shichifuja-poison"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -171,7 +172,7 @@
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 기본기 접촉 후 맨 왼쪽 아군의 직업에 따른 WG 회복 및 중독 중인 대상의 S2 약화.",
+      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 일반 적 스킬의 AG +20%p, 최대 WG 60에서 턴 시작 +6, S1의 중독과 왼쪽 직업별 WG 전량 회복, 중독 대상 S2 약화.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
@@ -179,7 +180,7 @@
         }
       ],
       "limitations": [
-        "맨 왼쪽 결원·사망 시 처리, 공격 구분별 WG 배율 및 점수는 재현하지 않음."
+        "맨 왼쪽 결원·사망, 실제 Break 중 WG 회복, 중독 틱 피해·중첩 및 점수는 미확인."
       ],
       "omissions": [
         {
@@ -219,6 +220,40 @@
         "치명 피해 -85%p 평탄 보정, 해제 불가 및 공급자 사망 시 종료는 부분 모델의 가정. 최종 피해 자체를 85% 줄이지 않음."
       ],
       "omissions": []
+    },
+    {
+      "id": "shichifuja-poison",
+      "kind": "status",
+      "name": "Shichifuja Poisoned (unquantified)",
+      "localizedNames": {
+        "ko": "시치후샤 중독 (피해 미산정)"
+      },
+      "statusCategory": "Debuff",
+      "file": "statuses/shichifuja-poison.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia GV 1.11.802 공개 자료",
+      "scope": "S1 접촉 후 3턴 중독 상태 및 S2 약화 조건.",
+      "evidence": [
+        {"rule": "베리 하드 기본기의 중독 3턴과 저항·면역 무시", "level": "SourceDerived"}
+      ],
+      "limitations": [
+        "재적용 시 지속시간 갱신은 합성 가정."
+      ],
+      "omissions": [
+        {
+          "subject": "중독 틱 피해 및 폭발",
+          "specification": "공개 명세가 중독 3턴을 밝힌다.",
+          "missing": "틱 계수·기준 및 중첩 정책 미확인.",
+          "required": "버전이 일치하는 원본 효과 정의 또는 정제된 직접 관측.",
+          "impact": "상태 표지만 부여하고 틱 또는 폭발 피해를 계산하지 않는다.",
+          "observation": "공개 자료 대조 및 합성 검증. 실게임 미관측."
+        }
+      ]
     },
     {
       "id": "shichifuja-opener-attack-loss",

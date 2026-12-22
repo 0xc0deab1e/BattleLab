@@ -35,8 +35,8 @@ try {
         await pane.getByRole('status').filter({ hasText: `목표 충족 ${success} · 실패 ${failure} · 미확정 0` }).waitFor();
     }
     for (const [id, wg, order] of [
-        ['shichifuja-very-hard-wg', 54], ['shichifuja-very-hard-non-mage', 60],
-        ['shichifuja-very-hard-left-mage', 55, ['z-mage', 'attacker']],
+        ['shichifuja-very-hard-wg', 60], ['shichifuja-very-hard-non-mage', 60],
+        ['shichifuja-very-hard-left-mage', 60, ['z-mage', 'attacker']],
         ['shichifuja-very-hard-left-non-mage', 60, ['attacker', 'z-mage']]
     ]) {
         const pane = await open();

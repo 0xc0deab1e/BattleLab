@@ -61,8 +61,8 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         const original = await readDraft();
         await button('보유 편성 PvE 비교 실행', panel).click();
         const result = page.getByRole('region', { name: '보유 편성 PvE 결과' });
-        await result.getByText('보스 WG 55/60', { exact: true }).waitFor();
-        await result.getByText('보스 WG 60/60', { exact: true }).waitFor();
+        await result.getByText('보스 WG 60/60', { exact: true }).nth(1).waitFor();
+        assert.equal(await result.getByText('보스 WG 60/60', { exact: true }).count(), 2);
         assert.deepEqual(await readDraft(), original);
         await button('첫 PvE 후보와 기보 A/B', result).click();
 
@@ -75,7 +75,7 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         const doc = await exported();
         const { runs } = doc;
         for (const [i, [expectWg, openingId, participantOrder]] of [
-            [55, 'shichifuja-very-hard-left-mage', ['mage', 'attacker']],
+            [60, 'shichifuja-very-hard-left-mage', ['mage', 'attacker']],
             [60, 'shichifuja-very-hard-left-non-mage', ['attacker', 'mage']]
         ].entries()) {
             const run = runs[i];
@@ -92,6 +92,21 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
             const baseline = await native({ op: 'batch', documents: opening.documents });
             assert(baseline.ok, JSON.stringify(baseline.error));
             assert.equal(baseline.data.state.units.find(unit => unit.id === 'shichifuja').weaknessGauge.current, expectWg);
+            // The actual registered case stays WG55. As a separate causal control,
+            // WG48 leaves enough room for both +6 and the non-Mage S1 full restore.
+            const control = { op: 'batch', documents: run.documents.map(doc => ({
+                ...doc, source: doc.source.replace('(weakness_gauge 60 55)', '(weakness_gauge 60 48)')
+            })) };
+            const expected = await native(control);
+            assert(expected.ok, JSON.stringify(expected.error));
+            assert.equal(expected.data.state.units.find(unit => unit.id === 'shichifuja').weaknessGauge.current, i === 0 ? 54 : 60);
+            const parity = await page.evaluate(async ({ control, location, expected }) => {
+                const { WasmExecutionClient, ServerExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+                const client = new (location === 'wasm' ? WasmExecutionClient : ServerExecutionClient)();
+                const actual = comparableResponse((await client.request(control)).response);
+                return { actual, native: comparableResponse(expected) };
+            }, { control, location, expected });
+            assert.deepEqual(parity.actual, parity.native);
         }
         await button('작업공간').click();
         const workspace = page.getByRole('region', { name: '저장 작업공간' });
@@ -137,7 +152,7 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
             const normalized = await page.evaluate(async x => (await import('/src/execution/client.ts')).comparableResponse(x), reply);
             assert.deepEqual(response, normalized);
         }
-        console.log('Owned PvE', location, 'Shichifuja WG 55/60; four models match Native; workspace reopens and source draft stays intact.');
+        console.log('Owned PvE', location, 'Shichifuja WG 60/60 in both lineups; four models match Native; workspace reopens and source draft stays intact.');
     } finally { await page.close(); }
 }
 

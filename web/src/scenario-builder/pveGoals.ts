@@ -64,6 +64,6 @@ export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: numbe
     { id: 'shichifuja-very-hard-poison-guard', name: '시치후샤 베리 하드 · 중독 대상 S2', depth: 1, goals: [shichifujaPoisonGuard] },
     { id: 'shichifuja-very-hard-wg', name: '시치후샤 베리 하드 · 마법형', depth: 2, goals: [damage('shichifuja', 1)] },
     { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] },
-    { id: 'shichifuja-very-hard-left-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 마법형 (WG 55 유지)', depth: 1, goals: [shichifujaBasicContact] },
-    { id: 'shichifuja-very-hard-left-non-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 비마법형 (WG 60 회복)', depth: 1, goals: [shichifujaBasicContact] }
+    { id: 'shichifuja-very-hard-left-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 마법형 (WG 60, 턴 시작 회복)', depth: 1, goals: [shichifujaBasicContact] },
+    { id: 'shichifuja-very-hard-left-non-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 비마법형 (WG 60, 턴 시작 회복)', depth: 1, goals: [shichifujaBasicContact] }
 ];
