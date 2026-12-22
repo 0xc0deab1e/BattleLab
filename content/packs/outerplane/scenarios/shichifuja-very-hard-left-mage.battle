@@ -1,0 +1,5 @@
+(scenario (seed 12) (max_turns 1)
+  (fighter z-mage eternal blue (growth 3) (speed 191) (max_hp 10000))
+  (fighter attacker aer blue (growth 3) (speed 240) (max_hp 10000))
+  (fighter shichifuja shichifuja-very-hard red (gauge 100) (weakness_gauge 60 55))
+  (act shichifuja creeping-toxin))

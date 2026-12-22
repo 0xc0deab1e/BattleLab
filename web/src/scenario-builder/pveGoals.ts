@@ -39,6 +39,10 @@ const shichifujaPoisonGuard: GoalRequest['goals'][number] = {
         { kind: 'not' as const, item: { kind: 'occurs' as const, event: { kind: 'status_applied' as const, actorId: 'control', statusId, sourceId: 'boss' } } }
     ]) }
 };
+const shichifujaBasicContact: GoalRequest['goals'][number] = {
+    name: '시치후샤 기본기 사용',
+    condition: { kind: 'occurs', event: action('shichifuja', 'creeping-toxin').event }
+};
 export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: number; goals: GoalRequest['goals'] }> = [
     { id: 'gustav-very-hard-wg-opening', name: '구스타프 베리 하드 1-5 · 선행 공격', depth: 2, goals: [{
         name: '광역기 전에 스노우의 서릿발 사용',
@@ -53,5 +57,7 @@ export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: numbe
     { id: 'glicys-13-turn-start-elements', name: '글리시스 13 · 화·수·지속성 첫 빙결', depth: 1, goals: [glicysElementFilter] },
     { id: 'shichifuja-very-hard-poison-guard', name: '시치후샤 베리 하드 · 중독 대상 S2', depth: 1, goals: [shichifujaPoisonGuard] },
     { id: 'shichifuja-very-hard-wg', name: '시치후샤 베리 하드 · 마법형', depth: 2, goals: [damage('shichifuja', 1)] },
-    { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] }
+    { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] },
+    { id: 'shichifuja-very-hard-left-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 마법형 (WG 55 유지)', depth: 1, goals: [shichifujaBasicContact] },
+    { id: 'shichifuja-very-hard-left-non-mage', name: '시치후샤 베리 하드 · 맨 왼쪽 비마법형 (WG 60 회복)', depth: 1, goals: [shichifujaBasicContact] }
 ];

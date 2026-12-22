@@ -34,7 +34,11 @@ try {
         await pane.getByRole('button', { name: '목표 분석', exact: true }).click();
         await pane.getByRole('status').filter({ hasText: `목표 충족 ${success} · 실패 ${failure} · 미확정 0` }).waitFor();
     }
-    for (const [id, wg] of [['shichifuja-very-hard-wg', 53], ['shichifuja-very-hard-non-mage', 60]]) {
+    for (const [id, wg, order] of [
+        ['shichifuja-very-hard-wg', 53], ['shichifuja-very-hard-non-mage', 60],
+        ['shichifuja-very-hard-left-mage', 55, ['z-mage', 'attacker']],
+        ['shichifuja-very-hard-left-non-mage', 60, ['attacker', 'z-mage']]
+    ]) {
         const pane = await open();
         await pane.getByLabel('PvE 전투 모델').selectOption(id);
         const reply = page.waitForResponse(response => {
@@ -44,29 +48,34 @@ try {
         await pane.getByRole('button', { name: '오프닝 재현' }).click();
         const execution = await reply;
         const payload = await execution.json();
-        const batch = execution.request().postDataJSON();
-        const analysisUrl = new URL(execution.url());
-        analysisUrl.pathname = analysisUrl.pathname.replace(/batch$/, 'analyze_conditions');
-        const evaluated = await page.evaluate(async ({ url, documents }) => {
-            return (await fetch(url, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ op: 'analyze_conditions', mode: 'seed', documents,
-                    horizon: { maxDepth: 2 }, goals: [{ name: 'Ally HP after unquantified hit',
-                        checkpointAfter: { event: { kind: 'unquantified_contact' }, number: 1 },
-                        condition: { kind: 'compare', metric: { kind: 'state', field: 'hp', actorId: 'attacker' },
-                            operator: 'gte', value: 1 }
-                    }] })
-            })).json();
-        }, { url: analysisUrl.href, documents: batch.documents });
-        const analysis = evaluated.response ?? evaluated;
-        assert(analysis.ok, JSON.stringify(analysis.error));
-        assert(analysis.data.statistics.indeterminatePaths > 0);
-        assert.equal(analysis.data.statistics.successPaths, 0);
+        if (!order) {
+            const batch = execution.request().postDataJSON();
+            const analysisUrl = new URL(execution.url());
+            analysisUrl.pathname = analysisUrl.pathname.replace(/batch$/, 'analyze_conditions');
+            const evaluated = await page.evaluate(async ({ url, documents }) => {
+                return (await fetch(url, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'analyze_conditions', mode: 'seed', documents,
+                        horizon: { maxDepth: 2 }, goals: [{ name: 'Ally HP after unquantified hit',
+                            checkpointAfter: { event: { kind: 'unquantified_contact' }, number: 1 },
+                            condition: { kind: 'compare', metric: { kind: 'state', field: 'hp', actorId: 'attacker' },
+                                operator: 'gte', value: 1 }
+                        }] })
+                })).json();
+            }, { url: analysisUrl.href, documents: batch.documents });
+            const analysis = evaluated.response ?? evaluated;
+            assert(analysis.ok, JSON.stringify(analysis.error));
+            assert(analysis.data.statistics.indeterminatePaths > 0);
+            assert.equal(analysis.data.statistics.successPaths, 0);
+        }
         const result = payload.response ?? payload;
         assert(result.ok, JSON.stringify(result.error));
         const state = result.data.state;
         assert.equal(state.units.find(unit => unit.id === 'shichifuja').weaknessGauge.current, wg);
-        assert(result.data.events.some(event => event.kind === 'unquantified_attack_hit' && event.data.sourceId === 'shichifuja'));
+        const contacts = result.data.events.filter(event => event.kind === 'unquantified_attack_hit' &&
+            event.data.sourceId === 'shichifuja');
+        if (order) assert.deepEqual(contacts.map(event => event.data.targetId), order, id);
+        else assert(contacts.length > 0, id);
     }
     // A public model is also a normal Red-team participant, not just a replay.
     await button('시나리오 빌더').click();
@@ -112,7 +121,7 @@ try {
     assert.equal(await field('최대 WG').inputValue(), '63');
     assert.equal(await field('초기 WG').inputValue(), '');
     assert.deepEqual(errors, []);
-    console.log('PvE Builder: two Chimera order outcomes, a Break goal and Mage/non-Mage WG and Red-team default/max/starting WG verified.');
+    console.log('PvE Builder: two Chimera order outcomes, a Break goal and single and paired Mage/non-Mage WG, and Red-team default/max/starting WG verified.');
 } finally {
     try { await browser?.close(); }
     finally { await host.close(); }

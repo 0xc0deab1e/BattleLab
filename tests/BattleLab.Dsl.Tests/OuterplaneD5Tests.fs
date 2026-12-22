@@ -252,6 +252,18 @@ let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level health am
     eq (health > 1) (result.State.Units["a"].Hp > 0)
     eq (250 - [0; 100; 150; 200][burst]) (ap "a" result.State)
 
+[<TestCase("mage", 55)>]
+[<TestCase("non-mage", 60)>]
+let shichifujaBasicUsesFirstDeployedPositionRatherThanIdSpeedOrAnyMage left expectedWg =
+    let _, scenario = document (Path.Combine(outerplane, $"scenarios/shichifuja-very-hard-left-{left}.battle"))
+    let result = run ["shichifuja-very-hard"; "aer"; "eternal"] [] scenario
+    let contacts = result.Events |> List.choose (function
+        | UnquantifiedAttackHit(trace, target, _) when trace.Action.ActorId = "shichifuja" -> Some target
+        | _ -> None)
+    let expectedOrder = if left = "mage" then ["z-mage"; "attacker"] else ["attacker"; "z-mage"]
+    eq expectedOrder contacts
+    eq expectedWg result.State.Units["shichifuja"].WeaknessGauge.Value.Current
+
 [<Test>]
 let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage () =
     let _, scenario = document (Path.Combine(outerplane, "scenarios/shichifuja-very-hard-poison-guard.battle"))

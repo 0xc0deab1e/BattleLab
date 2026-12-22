@@ -47,6 +47,18 @@
       ]
     },
     {
+      "id": "shichifuja-very-hard-left-mage",
+      "file": "scenarios/shichifuja-very-hard-left-mage.battle",
+      "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
+      "description": "시치후샤 기본기 직후 WG 55→55 검산: 같은 두 아군 중 마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+    },
+    {
+      "id": "shichifuja-very-hard-left-non-mage",
+      "file": "scenarios/shichifuja-very-hard-left-non-mage.battle",
+      "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
+      "description": "시치후샤 기본기 직후 WG 55→60 검산: 같은 두 아군 중 비마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+    },
+    {
       "id": "chimera-13-break-opening",
       "file": "scenarios/chimera-13-break-opening.battle",
       "description": "WG 2인 키메라로 시작하여 서두 첫 공격의 Break 진입만 검산하는 가상 중간 상태.",
@@ -122,7 +134,7 @@
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 단일 아군 직업별 WG 회복 및 중독 중인 대상의 S2 약화.",
+      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 기본기 접촉 후 맨 왼쪽 아군의 직업에 따른 WG 회복 및 중독 중인 대상의 S2 약화.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
@@ -130,7 +142,7 @@
         }
       ],
       "limitations": [
-        "일반 파티 위치 판정·공격 구분별 WG 배율·점수는 재현하지 않음."
+        "맨 왼쪽 결원·사망 시 처리, 공격 구분별 WG 배율 및 점수는 재현하지 않음."
       ],
       "omissions": [
         {
