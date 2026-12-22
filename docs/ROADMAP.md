@@ -9,26 +9,38 @@
 | 목표 | 비교할 선택 | 남은 검증 |
 | --- | --- | --- |
 | [PvP](https://github.com/0xc0deab1e/BattleLab/issues/417) | 아레나 상대 선택, 보유 파티·장비 재배분, 행동과 확률 분기 후 대응, 공격 또는 리롤 | 정확한 상대 스탯을 쓰는 실험과 허용된 공개 정보만 쓰는 분석을 분리한다. 후자는 스탯 범위·복수 가설·확률분포를 비교한다. 탐색 중 승리 경로를 찾지 못한 것과 해당 범위의 불가능성 증명을 구분한다. |
-| [PvE](https://github.com/0xc0deab1e/BattleLab/issues/418) | 미클리어 스테이지와 보스의 안정적인 공략, 제한 턴·행동의 누적 피해, 점수, 반복 파밍 효율, 복수 파티의 인원·장비 배분 | 보스 기믹, 실제 점수·시간·자원 비용, 여러 웨이브에 걸친 상태·자원 계승과 공유 제약을 확인한 범위에서만 평가한다. |
+| [PvE](https://github.com/0xc0deab1e/BattleLab/issues/418) | 미클리어 스테이지와 보스의 안정적인 공략, 제한 턴·행동의 누적 피해, 점수, 반복 파밍 효율, 이레귤러 침투전 노드 및 출전 자원 관리 | 보스 기믹, 실제 점수·시간·자원 비용과 웨이브 제약을 확인한 범위에서 평가한다. 이레귤러 침투전은 캐릭터별 침식 게이지·회복·노드 진행이 자원 제약이며 장비 재사용은 허용한다. |
 | [계정 성장](https://github.com/0xc0deab1e/BattleLab/issues/419) | 목표 승률·클리어를 위한 스탯 경계, 성장·스킬 강화·초월·특수장비, 장비 강화·재련·교체, 신규 캐릭터의 전략적 가치와 한정 자원 배분 | 가상 스탯과 실제 조립 가능한 장비를 구분한다. 성장과 획득 비용의 근거를 남기고 서로 다른 PvP·PvE 목표 사이의 절충을 표시한다. |
 
 [통합 목표](https://github.com/0xc0deab1e/BattleLab/issues/416)는 현재의 사용 범위를 넓히는 장기 방향이며 일정이나 알고리즘을 확정하지 않는다. 사용자가 다음 개발 영역을 판단할 수 있도록 확보한 기반, 새로 가능해지는 결정, 미충족 조건을 함께 기록한다. 개선 가능성이 있다는 사실만으로 구현 우선순위가 올라가지는 않는다. 작업 수가 늘거나 일부 PR이 병합되어도 목표의 달성 조건은 자동으로 바뀌지 않는다.
 
-## 현재 기반 (2026-12-10)
+## 현재 기반 (2026-12-22)
 
-기준은 [main ddd0d61](https://github.com/0xc0deab1e/BattleLab/commit/ddd0d61c5aa3bbb3c89b548c167457ca6855d6e9)이다. 구현 존재 여부와 게임 실측 정확성은 구분한다.
+기준은 [main 3adff72](https://github.com/0xc0deab1e/BattleLab/commit/3adff72b1a544fcf8faa2f54bed60e5f9499e920)이다. 구현 존재, 합성 재현, 실제 게임과의 동치는 구분한다. 변경별 상세 근거는 관련 Issue·PR 및 책임 문서에 둔다.
 
 | 영역 | 확보한 기반 | 남은 범위 |
 | --- | --- | --- |
-| 엔진·Effect DSL | 정확 수치 게이지, 단계별 실행, 상태·효과·반응, 선언적 AP·CP, 버스트·체인 비용과 참가 실행, 정수 피해·정산, 명시적 난수 | 실제 게임과의 동치성, 미지원 효과·모드 규칙 |
-| 콘텐츠 | [OUTERPLANE 캐릭터 정의](../content/packs/outerplane/units/) 및 등록 시나리오, 출처·관측 기록, 피해 데이터 변환 | 계수·효과·강화 단계 및 장비/초월의 완전성; 등록 수가 정확성이나 지원 완료를 뜻하지 않음 |
-| 분석 | 조건·측정·최적화, 행동 정책, 종료 경계와 중간 상태 시작, 입력 Sweep 및 후보 극값·구간, Seed 분석, 정확 확률 탐색, Expectimax 및 Expectiminimax | 선언적 조건 모델, 반례 설명, 장비·파티 및 제약 최적화, 대규모 탐색 효율 |
-| 계정 Import | 로컬 JSON 정규화·스탯 조립, 브라우저 편성 연동, 부분 결과 진단 | 실제 계정과 계산의 대조, 매핑·전투 옵션 확대, 수집 및 갱신 |
-| UI·실행 | 브라우저 시나리오 빌더, 콘텐츠 라이브러리, 속도·게이지 비교, Native/WASM 실행, A2.2 [선언적 분석 Runtime 계약](ANALYSIS_RUNTIME_AST.md) | 분석 조건 편집 UI, 장시간 분석 UX, 중앙 저장·서버 운영 |
-| 검증 | NUnit·FsCheck, GitHub Actions의 Native 테스트·웹 빌드·Native/WASM/라이브러리 비교, 선택적 확장 UI 검증 | 게임 관측 회귀, 콘텐츠 의미 검증, 변경별 적정 검증 범위 |
-| 성능 | BenchmarkDotNet, 브라우저 Interpreter/AOT+Trimming 초기 비교, A4 [분석 실행 비용](BENCHMARKS.md#분석-실행-비용-a4) | 분석 상태 복사와 정확 연산의 프로파일, 측정 근거가 있는 최적화 |
+| 엔진·Effect DSL | 공통 일반 공격 정산 경로, 수신자 최종 감소, 광역 대상별 방어 무시, 턴 종료 Break, 수신자별 연계 피해 예산, 장비·스킬 성장 효과, 실행/반응/협공 계약 ([#546](https://github.com/0xc0deab1e/BattleLab/pull/546), [#547](https://github.com/0xc0deab1e/BattleLab/pull/547), [#534](https://github.com/0xc0deab1e/BattleLab/pull/534), [#582](https://github.com/0xc0deab1e/BattleLab/pull/582)) | 게임 규칙 동치 및 미지원 효과. AG 최고값과 동적 후보 재정렬은 채택 개발 규칙이며 미확인 동률 등은 관측과 분리 |
+| 콘텐츠·관측 | 버전별 정의·수치·등록·실행 근거, 수동 관측 입력 및 기보/일괄 결과 비교 ([#513](https://github.com/0xc0deab1e/BattleLab/pull/513)). D7 장부 183건 중 해결 37, 부분 43, 미해결 103 | 개별 효과 누락·원본 충돌·실게임 검증. 장부 수는 전체 효과 또는 플레이어블 완성률이 아님 |
+| 분석·PvP | 조건/역탐색·장비/파티 후보·Seed/Exact·정책 비교, 상대 로비 익명 팀 조립 및 조건부 승률 MVP, 별도 기본 합법 정책 및 4슬롯 팀 가설 ([#580](https://github.com/0xc0deab1e/BattleLab/pull/580), [#581](https://github.com/0xc0deab1e/BattleLab/pull/581), [#583](https://github.com/0xc0deab1e/BattleLab/pull/583)) | 로비와 정책·가설 통합 [#584](https://github.com/0xc0deab1e/BattleLab/issues/584), 동일 평가 기보 [#579](https://github.com/0xc0deab1e/BattleLab/issues/579), 실제 상대 정책·승률 보정·공격/리롤 판단 |
+| PvE | 구스타프·키메라 13·글리시스 13·시치후샤 베리 하드 부분 모델과 오프닝 목표. 보스별 WG·면역·반응·좌측 직업 규칙의 확인 범위 ([#557](https://github.com/0xc0deab1e/BattleLab/pull/557), [#560](https://github.com/0xc0deab1e/BattleLab/pull/560), [#568](https://github.com/0xc0deab1e/BattleLab/pull/568)) | 보유 편성 연결 [#587](https://github.com/0xc0deab1e/BattleLab/issues/587), 전체 전투와 클리어/점수/파밍, 실제 모드 제약; [#566](https://github.com/0xc0deab1e/BattleLab/issues/566)·[#575](https://github.com/0xc0deab1e/BattleLab/issues/575) |
+| 계정·성장 | 로컬 JSON·정적 테이블 조립 및 장비/가상 성장 비교, 공유 재련 예산·옵션 증가 한도, +10/R4·돌파 비교 및 실제 보유 장비 세트 효과 ([#558](https://github.com/0xc0deab1e/BattleLab/pull/558), [#563](https://github.com/0xc0deab1e/BattleLab/pull/563)) | 투자별 목표 효과와 확인된 비용·보유 재료 연결 [#585](https://github.com/0xc0deab1e/BattleLab/issues/585), 최소 장비 교체 [#570](https://github.com/0xc0deab1e/BattleLab/issues/570), 조립과 실게임 표시값 동치 |
+| UI·실행·저장 | 시나리오/기보/조건/비교 UI, Native 콘솔·브라우저 WASM·HTTP Native 서버 실행, 로컬 IndexedDB/SQLite 작업공간. 수동 관측 및 기존 기록 저장·복원 | 특정 PvP 로비·팀 가설 평가의 통합 저장 [#586](https://github.com/0xc0deab1e/BattleLab/issues/586), 실제 플레이 과정 검수 [#374](https://github.com/0xc0deab1e/BattleLab/issues/374), 원격 운영은 실제 필요가 있을 때 |
+| 검증·성능·연구 | Native 회귀·속성 테스트·Chromium Native/WASM/HTTP 비교 및 변경 영향 선택 CI. 탐색 및 데이터 모델링·물리 질의·저장 연구를 별도 기록 | 실제 문제가 드러난 부분만 개선. 미확정 실게임 수치·모드와 병목은 확인이 선행되며 기술 실험의 제품 도입과 구분 |
 
-관련 문서: [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md). [통합 검수](ENGINE_INTEGRATION_AUDIT.md)는 당시 테스트·호스트 비교 결과 및 미산정 피해/이벤트 경계 보정을 기록한다. 이는 현재 모든 게임 규칙이 검증됐다는 뜻이 아니다.
+관련 문서: [Runtime](RUNTIME_PROTOCOL.md), [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md), [콘텐츠 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv). 원본 관측·사용자의 계정 및 장비 식별 정보는 저장소에 공개하지 않는다.
+
+### 개발 의제의 구체화
+
+현재 최우선 제품 흐름은 아레나의 로비 상대를 내 편성으로 비교하는 것이다. 우선순위는 인출 시 평가하며 다른 분야의 독립적인 착수 가능 작업을 제외하지 않는다. 다음은 기존 목표를 실제 판단 흐름으로 구체화한 것이지 신규 기능의 구현 완료나 고정 일정을 뜻하지 않는다.
+
+- **PvP** — 상대별 조건부 결과를 정책·성장 가설과 연결하고, 결과 차이의 원인을 기보에서 설명한다. 예측 당시 입력/가정과 이후 실제 결과의 대조, 공격·리롤 기준 및 편성 대안을 분리한다. 실제 게임 상대의 행동 정책 또는 스탯을 확정하지 않는다.
+- **PvE** — 사용자가 선택한 실제 콘텐츠의 목표를 먼저 정의하고, 기존 공개 부분 모델과 보유 편성의 연결 [#587](https://github.com/0xc0deab1e/BattleLab/issues/587)부터 진행한다. 부분 오프닝과 전체 보스 전투·클리어 가능성을 구분하고, 확인되지 않은 피해·웨이브·점수 공식을 임의 구현하지 않는다. 시치후샤의 실제 목표와 대표 보스/스테이지를 구체화한다. 이레귤러 침투전은 노드 침식률에 따른 캐릭터 출전 게이지 소모(0%에서 출전 불가), 회복 및 제한 쿼터의 노드 완료 문제다. 장비는 재사용한다. 일반화한 장비 재사용 금지·다전투 공동 배정 연구의 확대는 12/18 결정에 따라 중단한다. 이전 #494 등의 결과는 이력으로 보존하되 이 목적의 완료 근거로 보지 않는다.
+- **성장** — 기존 전투 후보와 비용 표시를 조합해 실제 사용하는 교본·골드·확인된 장비 성장 대안을 비교한다. 미확인 비용·실현 가능성은 분리하고 비용 모델이나 획득 경로 연구를 불필요하게 확대하지 않는다.
+- **실사용·작업공간** — 실제 로비 자료와 현재 편성으로 목표 작성→평가→해석→저장/복원 흐름을 검수한다. #584 후 [#586 PvP 비교 기록 저장·복원](https://github.com/0xc0deab1e/BattleLab/issues/586)에서 실제 승패 입력까지 연결한다. 별도 입력·결과를 현재 계정과 혼동하지 않고 확인되지 않은 목표를 성공으로 표시하지 않는다.
+- **콘텐츠 유지보수** — 기존 D35 버전 비교 및 D7 blocker 검수 경로를 실제 공개 패치의 변경 대상에 적용한다. 실패한 증거나 새 규칙은 해당되는 기존 장부·이슈에 반영하고, 변경 없는 데이터의 재구축 및 전체 장부의 일괄 Issue 변환을 피한다.
+
+다음 절 및 기술 후보의 과거 D/C 번호와 수치는 해당 작업 당시의 근거다. 최신 상태 판정은 위의 기준·관련 Issue·책임 문서·장부로 확인한다.
 
 ## 가까운 시일 내 탐색할 문제
 
@@ -132,7 +144,7 @@ C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결�
 | [실행 재개와 분기 공유](https://github.com/0xc0deab1e/BattleLab/issues/422) | [R8](RESEARCH_EXACT_RESUME.md)은 제품 Exact의 구간 재실행을 관측하고 AP 중심 제한 모델을 Native에서 비교했다. Continuation-Passing Style, 명시적 상태 머신, 중단·재개와 체크포인트·접두부 공유, 컴파일 결과·실행 계획 재사용은 제품 채택과 별개다. 상태·사건·난수·질량·예산을 같은 의미로 보존하는지 검증한다. |
 | [기보 기반 역탐색과 관측](https://github.com/0xc0deab1e/BattleLab/issues/423) | 결과 비교와 스탯 역탐색을 바탕으로 가능한 입력·행동 경로, 주요 사건·변곡점을 조사한다. 최초 차이는 인과관계가 아니다. 규칙·계수 보정은 별도 실게임 관측과 기존 피해량 보정 연구로 검증한다. |
 
-기술 탐구는 실사용과 별개의 목적이다. 특정 접근법의 실험 가치가 곧 실제 플레이 지원 기능의 필요성이나 구현 약속을 뜻하지 않는다. 기존 탐색·편성·관측 연구와 연결하되 같은 기술을 여러 곳에서 별도 작업으로 관리하지 않는다.
+기술 탐구는 실사용과 별개의 목적이다. 현재 불필요한 기술 연구의 인출은 유보하며, 구체적인 실제 문제의 해결을 우선한다. 특정 접근법의 실험 가치가 곧 실제 플레이 지원 기능의 필요성이나 구현 약속을 뜻하지 않는다. 기존 탐색·편성·관측 연구와 연결하되 같은 기술을 여러 곳에서 별도 작업으로 관리하지 않는다.
 
 ### 데이터 모델링·저장·분석 연구
 
