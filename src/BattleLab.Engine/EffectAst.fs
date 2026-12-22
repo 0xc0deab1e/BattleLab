@@ -264,6 +264,7 @@ module EffectAst =
         | StealBuff of statusId: string
         | StealAllBuffs
         | StealRandomBuffs of Value
+        | TransferBuffsToAllies of count: Value option
         | CopyBuffs of turns: Value option
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value

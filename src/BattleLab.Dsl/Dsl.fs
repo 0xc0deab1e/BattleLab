@@ -558,6 +558,8 @@ module Dsl =
         | "steal_buff", [id] -> StealBuff(reference statuses id)
         | "steal_all_buffs", [] -> StealAllBuffs
         | "steal_random_buffs", [count] -> StealRandomBuffs(value statuses true count)
+        | "transfer_all_buffs", [] -> TransferBuffsToAllies None
+        | "transfer_buffs", [count] -> TransferBuffsToAllies(Some(value statuses true count))
         | "copy_buffs", [] -> CopyBuffs None
         | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
         | "remove", [ id ] -> ClearStatus(reference statuses id)
