@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../shared/ui';
-import { maxDslDocuments, type Catalog, type Document, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type LegalOpponentPolicy, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result } from '../contracts/protocol';
 import { mergeDocuments } from '../content-library/manifest';
 import { generateFighter, modeDeclarations, type Draft, type Participant } from './draft';
 import type { GearGoal } from './GoalAnalysis';
@@ -10,7 +10,7 @@ import { PublicOpponentSpec } from './PublicOpponentSpec';
 
 type Priorities = Request['policies'][number]['actors'];
 type Choice = Priorities[number]['choices'][number];
-type Hypothesis = { id: string; roster: Participant[]; catalog: Catalog; actors: Priorities; weight: string; context?: string };
+type Hypothesis = { id: string; roster: Participant[]; catalog: Catalog; actors: Priorities; weight: string; context?: string; legalPolicy?: LegalOpponentPolicy };
 type Policy = { id: string; actors: Priorities };
 type Rational = Result['policies'][number]['results'][number]['observedMass'];
 type Bounds = Result['policies'][number]['aggregate']['mean'];
@@ -108,7 +108,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
             const worlds = hypotheses.map(row => {
                 if (JSON.stringify(slots(row.roster)) !== JSON.stringify(slots(opponents)))
                     throw new Error(row.id + ': 상대 참가자 ID와 진영을 현재 편성과 맞춰 주세요.');
-                return { id: row.id, actors: validate(row.actors, row.roster, row.catalog),
+                return { id: row.id, ...(row.legalPolicy ? { legalPolicy: row.legalPolicy } : { actors: validate(row.actors, row.roster, row.catalog) }),
                     fighters: row.roster.map(p => ({ actorId: p.id, definitionId: p.definition, fighter: generateFighter(p, row.catalog, false, draft.mode) })),
                     ...(weighted ? { weight: integer(row.weight, 0, 1000000) } : {}) };
             });
@@ -172,8 +172,18 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
             {weighted && <label>상대 가설 가중치 (정수)<input value={row.weight} onChange={e => {
                 const weight = e.target.value; setAnswer(undefined); setHypotheses(old => old.map(item => item.id === row.id ? { ...item, weight } : item));
             }}/></label>}
-            <PriorityEditor actors={row.roster} roster={[...allies, ...row.roster]} choices={row.actors} catalog={row.catalog}
+            <label>상대 행동 정책<select aria-label="상대 행동 정책" value={row.legalPolicy ? 'legal' : 'explicit'} onChange={e => {
+                const legalPolicy = e.target.value === 'legal' ? {} : undefined;
+                setAnswer(undefined);
+                setHypotheses(old => old.map(item => item.id === row.id ? { ...item, legalPolicy } : item));
+            }}><option value="explicit">명시 우선순위</option><option value="legal">기본 합법 행동</option></select></label>
+            {row.legalPolicy && <LegalPolicyEditor value={row.legalPolicy} set={legalPolicy => {
+                setAnswer(undefined);
+                setHypotheses(old => old.map(item => item.id === row.id ? { ...item, legalPolicy } : item));
+            }}/>}
+            {!row.legalPolicy && <PriorityEditor actors={row.roster} roster={[...allies, ...row.roster]} choices={row.actors} catalog={row.catalog}
                 setChoices={actors => { setAnswer(undefined); setHypotheses(old => old.map(item => item.id === row.id ? { ...item, actors } : item)); }}/>
+            }
             <Button type="button" size="compact" onClick={() => { setAnswer(undefined); setHypotheses(old => old.filter(item => item.id !== row.id)); }}>가설 삭제</Button>
         </details>)}
         <label>가설 평가 방식<select value={mode} onChange={e => setMode(e.target.value as Request['mode'])}>
@@ -212,4 +222,21 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 disabled={busy || running} onClick={() => { const docs = answer?.examples.get(row.id); if (docs) open(docs); }}>{row.id} 시작 상태 열기</Button>)}
         </section>}
     </details>;
+}
+
+function LegalPolicyEditor({ value, set }: { value: LegalOpponentPolicy; set: (value: LegalOpponentPolicy) => void }) {
+    return <>
+        <p className="muted">합법 행동의 우선순위를 가정한 정책입니다. 승률은 선택한 가정에 따릅니다.</p>
+        <label>스킬 우선순위<select aria-label="스킬 우선순위" value={(value.skillSlots ?? [3, 2, 1]).join('')} onChange={e =>
+            set({ ...value, skillSlots: [...e.target.value].map(Number) })}>
+            {['321', '312', '231', '213', '132', '123'].map(order =>
+                <option key={order} value={order}>{[...order].map(slot => 'S' + slot).join(' → ')}</option>)}
+        </select></label>
+        <label>버스트<select aria-label="버스트" value={value.burst ?? 'never'} onChange={e => set({ ...value, burst: e.target.value as LegalOpponentPolicy['burst'] })}>
+            <option value="never">사용 안 함</option><option value="highest_available">같은 스킬의 최고 합법 단계</option>
+        </select></label>
+        <label>대상 우선순위<select aria-label="대상 우선순위" value={value.targets ?? 'legal_order'} onChange={e => set({ ...value, targets: e.target.value as LegalOpponentPolicy['targets'] })}>
+            <option value="legal_order">합법 행동 순서</option><option value="lowest_hp">현재 HP가 낮은 대상</option>
+        </select></label>
+    </>;
 }

@@ -309,14 +309,21 @@ const opponentActor = z.object({
         skillId: z.string().min(1), burstLevel: z.int().min(0).max(3), targets: z.array(z.string()).max(32)
     })).min(1).max(16)
 });
+const legalOpponentPolicy = z.strictObject({
+    skillSlots: z.array(z.int().min(1).max(3)).min(1).max(3).refine(slots => new Set(slots).size === slots.length).optional(),
+    burst: z.enum(['never', 'highest_available']).optional(),
+    targets: z.enum(['legal_order', 'lowest_hp']).optional()
+});
+export type LegalOpponentPolicy = z.infer<typeof legalOpponentPolicy>;
 const opponentFields = {
     op: z.literal('evaluate_opponents'), teamId: z.string().min(1),
     policies: z.array(z.object({ id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32) })).min(1).max(8),
     hypotheses: z.array(z.object({
-        id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32),
+        id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32).optional(),
+        legalPolicy: legalOpponentPolicy.optional(),
         weight: z.union([z.number().nonnegative(), rationalSchema]).optional(),
         fighters: z.array(z.object({ actorId: z.string(), definitionId: z.string(), fighter: z.string().min(1).max(8192) })).max(32)
-    })).min(1).max(12)
+    }).refine(row => (row.actors === undefined) !== (row.legalPolicy === undefined))).min(1).max(12)
 };
 type OpponentFields = z.infer<z.ZodObject<typeof opponentFields>>;
 type OpponentEvaluation<Mode extends 'seed' | 'exact'> =

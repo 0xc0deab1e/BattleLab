@@ -30,7 +30,7 @@ export async function verifyOpponentUi(browser, url, native, init, location = 'w
             if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/execute/evaluate_opponents')
                 responses.push(response);
         });
-        await page.goto(url);
+        await page.goto(url, { timeout: 30000 });
         if (http) {
             await button('설정').click();
             await field('실행 위치').selectOption('server');
@@ -100,6 +100,13 @@ export async function verifyOpponentUi(browser, url, native, init, location = 'w
         await button('상대 가설 평가 실행', panel).click();
         await result.getByText('평균 37.5% · 최악 0% · 가중 56.25%',{exact:true}).waitFor();
         await result.getByText('평균 62.5% · 최악 50% · 가중 68.75%',{exact:true}).waitFor();
+        const controls = field('상대 행동 정책', panel);
+        assert.equal(await controls.count(), 2);
+        for (const control of await controls.all()) await control.selectOption('legal');
+        await field('버스트', panel).last().selectOption('highest_available');
+        await field('대상 우선순위', panel).last().selectOption('lowest_hp');
+        await button('상대 가설 평가 실행', panel).click();
+        await result.getByText('평균 37.5% · 최악 0% · 가중 56.25%',{exact:true}).waitFor();
         await panel.getByText('가설 탐색 한도',{exact:true}).click();
         await field('최대 확률 분기', panel).fill('0');
         await button('상대 가설 평가 실행', panel).click();
@@ -148,7 +155,7 @@ export async function verifyOpponentUi(browser, url, native, init, location = 'w
         await button('가설 1 시작 상태 열기', result).click();
         await page.getByRole('heading',{name:'전투 시뮬레이터'}).waitFor();
         if (http) {
-            assert.equal(responses.length, 4);
+            assert.equal(responses.length, 5);
             const withoutEngine = ({engine,...rest}) => rest;
             for (const response of responses) {
                 assert.equal(response.status(), 200);
