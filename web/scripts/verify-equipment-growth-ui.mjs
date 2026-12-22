@@ -256,7 +256,7 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         const results = comparison.getByRole('region', { name: '성장 전투 비교 결과' });
         const before = results.locator('tbody tr').nth(0), after = results.locator('tbody tr').nth(1);
         await after.getByText(/장비 성장 후보/).waitFor();
-        const hpLost = async row => Number((await row.locator('td').nth(1).innerText()).replaceAll(',', ''));
+        const hpLost = async row => Number((await row.locator('td').nth(1).innerText()).split(' (기준 대비')[0].replaceAll(',', ''));
         const initialDamage = await hpLost(before), grownDamage = await hpLost(after);
         // Settled HP loss from the same recorded S2 and Seed, not an inferred damage gain.
         const breakthroughRow = results.locator('tbody tr').nth(2);
@@ -393,7 +393,20 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         await comparison.getByRole('button', { name: /스킬 강화 변경 대안에 담기/ }).click();
         await button('같은 조건으로 전투 비교', comparison).click();
         const projected = results.locator('tbody tr').nth(4);
-        await projected.getByText(/스킬 강화 변경/).waitFor();
+        await projected.getByText(/스킬 성장 재조립 · 정적 스탯 포함/).waitFor();
+        await comparison.getByText('스킬 강화 투자 대안 만들기', { exact: true }).click();
+        await comparison.getByText(/여기서 만든 후보는 조립 스탯을 고정합니다/).waitFor();
+        const manual = count => ({ item:{ id:'101', name:{ kr:'합성 교본' } }, count });
+        const table = { xpCurve:[], affinityCurve:[], limitBreak:{ 1:[], 2:[], 3:[] },
+            skillUpgrade:{ 1:[], 2:[], 3:[{level:2, gold:100, manuals:[manual(2)]}, {level:3, gold:200, manuals:[manual(4)]}] },
+            specialEquip:{ ee:[], talisman:[] }, fusion:[] };
+        await field('스킬 성장 표 JSON', comparison).setInputFiles({ name:'synthetic-growth.json',
+            mimeType:'application/json', buffer:Buffer.from(JSON.stringify(table)) });
+        await field('확인한 성장 표 버전', comparison).fill('합성 테스트');
+        await field('스킬 비용 표 등급', comparison).selectOption('3');
+        await field('합성 교본 보유량', comparison).fill('1');
+        await projected.getByText(/합성 교본 6 필요 · 부족량 5/).waitFor();
+        await projected.getByText(/골드 300 필요/).waitFor();
         const skillDamage = await hpLost(projected);
         assert(skillDamage > 158 * 2, 'must include authored coefficient above the Lv1 damage');
         for (const row of [before, projected]) await row.getByText('스킬 순서', { exact: true }).click();
@@ -410,6 +423,7 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         await button('같은 조건으로 전투 비교', comparison).click();
         const talisman = results.locator('tbody tr').nth(5);
         await talisman.getByText(/Lv\./).waitFor();
+        await talisman.getByText('스킬 투자 대안 아님', { exact: true }).waitFor();
         const finalAp = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
         assert.equal(await finalAp(talisman) - await finalAp(before), 9, 'existing six-star +10 AoE grant must execute');
         assert.equal(await hpLost(talisman), initialDamage, 'special rank does not invent a static attack change');

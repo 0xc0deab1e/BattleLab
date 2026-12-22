@@ -5,6 +5,7 @@ import { Button } from '../shared/ui';
 import { ownedParticipant, type Participant } from './draft';
 import { assignedInventory } from './gearApply';
 import type { BattleCandidate } from './GrowthBattle';
+import type { SkillInvestment } from './growthCost';
 import type { GearSession } from './GearAnalysis';
 import { GearGrowthSearch } from './GearGrowthSearch';
 
@@ -25,6 +26,9 @@ const axes = [['speed', '속도'], ['attack', '공격력'], ['defense', '방어�
 const skillFields = [['first', 'S1'], ['second', 'S2'], ['ultimate', 'S3']] as const;
 const skillValues = (levels: Participant['levels']) => Object.entries(levels).sort(([a], [b]) => a.localeCompare(b));
 const numberOrUnset = (raw: string) => raw === '' ? undefined : Number(raw);
+const isSkillsOnly = (request: SpecPreviewRequest) =>
+    !!request.projectedSkills && Object.entries(request).every(([key, value]) =>
+        key === 'position' || key === 'projectedSkills' || value === undefined || (key === 'previewAscension' && value === false));
 
 export function SpecEvidence({ actor, session, run, busy, onResult, replace, projectForBattle }: { actor: Participant; session?: GearSession;
     run: (request: ImportRequest) => Promise<OuterplaneImport | undefined>; busy: boolean;
@@ -44,7 +48,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
     const [exclusiveEnhancement, setExclusiveEnhancement] = useState('');
     const [talismanEnhancement, setTalismanEnhancement] = useState('');
     const [skillEdits, setSkillEdits] = useState<Partial<Record<typeof skillFields[number][0], string>>>({});
-    const [report, setReport] = useState<ScopedSpec>();
+    const [report, setReport] = useState<ScopedSpec & { skillOnlySource?: Participant }>();
     const [message, setMessage] = useState('');
     const [pending, setPending] = useState(false);
     const [applied, setApplied] = useState<{ before: Participant; after: Participant }>();
@@ -114,7 +118,22 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             stats: { ...actor.stats, break_damage_bonus: undefined, ...row.stats, hp,
             growth: isGrowth ? String(progress.displayStars) : actor.stats.growth },
             imported: { ...imported, progress, gear: row.gear.map(g => ({ ...g, singularity: g.singularity ?? null })), complete: false } };
-        return { name: isGrowth
+        // Only a verified skill-only projection of the very same snapshot is
+        // eligible for costs. Mixed growth and unrecorded/downgraded skills are not priced.
+        const skillInvestment: SkillInvestment[] = changed.map(([id, to]) => ({
+            id, from: actor.levels[id] ? Number(actor.levels[id]) : undefined, to,
+        }));
+        const pricedSkillProjection = row.kind === 'growth' && preview === present && report?.skillOnlySource === actor &&
+            preview.effectiveDefinitionId === imported.effectiveDefinitionId &&
+            progress.earnedLevel === imported.progress.earnedLevel && progress.effectiveLevel === imported.progress.effectiveLevel &&
+            progress.maximumLevel === imported.progress.maximumLevel && progress.transcendence === imported.progress.transcendence &&
+            progress.displayStars === imported.progress.displayStars && progress.plusSteps === imported.progress.plusSteps &&
+            JSON.stringify(row.gear) === JSON.stringify(baseline?.gear) &&
+            JSON.stringify(projected.equipment) === JSON.stringify(actor.equipment) &&
+            JSON.stringify(projected.equipmentRanks ?? {}) === JSON.stringify(actor.equipmentRanks ?? {}) &&
+            JSON.stringify(projected.sharedEquipment ?? []) === JSON.stringify(actor.sharedEquipment ?? []) &&
+            skillInvestment.length > 0 && skillInvestment.every(({ from, to }) => from !== undefined && to > from);
+        return { ...(pricedSkillProjection && { skillInvestment, skillProjectionBase: actor }), name: isGrowth
             ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps) + (changed.length ? ' · 스킬 강화 변경' : '') + (row.kind === 'growth_reassignment' ? ' + 장비 교체' : '')
             : row.kind === 'equipment_growth' ? (name ?? '장비 성장 후보') : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
     }
@@ -173,7 +192,8 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             } };
             const reply = await run(request);
             if (!reply?.specPreview) { setMessage('스펙 비교를 완료하지 못했습니다. 가져온 자료와 실행 상태를 확인하세요.'); return; }
-            const scoped = { actorId: actor.id, definition: actor.definition, session, preview: reply.specPreview };
+            const scoped = { actorId: actor.id, definition: actor.definition, session, preview: reply.specPreview,
+                ...(isSkillsOnly(request.specPreview) && { skillOnlySource: actor }) };
             setReport(scoped);
             onResult(scoped);
         } catch { setMessage('가져온 계정과 선택한 성장 값을 확인하세요.'); }

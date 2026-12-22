@@ -1,22 +1,19 @@
-import { useRef, useState } from 'react';
-import { growthTable, projectGrowth, remainingCost, type GrowthKind, type GrowthTable } from './growthCost';
+import { useState } from 'react';
+import { projectGrowth, remainingCost, type GrowthKind } from './growthCost';
+import { growthTableSource, useGrowthTable } from './useGrowthTable';
 import type { OwnedCharacter } from '../contracts/protocol';
 
-const source = 'https://raw.githubusercontent.com/Sevih/outerpedia/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/hero-growth.json';
 const labels: Record<GrowthKind, string> = { level:'캐릭터 레벨 경험치', affinity:'애정도 경험치', limit:'레벨 상한 돌파',
     skill:'스킬 한 개 강화', ee:'전용장비 강화', talisman:'탈리스만 강화', fusion:'코어 융합' };
 const starts: Record<GrowthKind, [number,number]> = { level:[1,100], affinity:[1,20], limit:[100,105], skill:[1,5], ee:[0,1], talisman:[0,1], fusion:[0,1] };
 
 export function GrowthCostPanel({ actor }: { actor?: OwnedCharacter }) {
-    const [table, setTable] = useState<GrowthTable>();
-    const [fileName, setFileName] = useState('');
-    const [error, setError] = useState('');
+    const { table, fileName, error, readGrowthTable } = useGrowthTable();
     const [kind, setKind] = useState<GrowthKind>('skill');
     const [range, setRange] = useState(['1','5']);
     const [rarity, setRarity] = useState<'1'|'2'|'3'>('3');
     const [hero, setHero] = useState('');
     const [held, setHeld] = useState<Record<string,string>>({});
-    const load = useRef(0);
     const actorId = actor ? String(actor.definitionId) : '';
     const id = hero || actorId;
     let totals: ReturnType<typeof projectGrowth> | undefined, rangeError = '';
@@ -25,18 +22,8 @@ export function GrowthCostPanel({ actor }: { actor?: OwnedCharacter }) {
     } catch (reason) { rangeError = (reason as Error).message; }
     return <details>
         <summary>성장 재료·골드 계산</summary>
-        <p><a href={source} download>Outerpedia 기준 파일 (GV 1.11.802)</a>을 저장해 아래에 여세요. 파일 버전은 직접 확인해야 하며 파일·수량은 서버에 보내거나 저장하지 않습니다.</p>
-        <label>성장 표 JSON<input type="file" accept=".json,application/json" onChange={async e => {
-            const file = e.currentTarget.files?.[0];
-            if (!file) return;
-            const ticket = ++load.current;
-            setError('');setTable(undefined);setFileName('');
-            try {
-                if (file.size > 512 * 1024) throw new Error();
-                const parsed = growthTable.parse(JSON.parse(await file.text()));
-                if (ticket === load.current) { setTable(parsed); setFileName(file.name); }
-            } catch { if (ticket === load.current) setError('성장 표를 읽지 못했습니다. 파일 형식과 크기를 확인하세요.'); }
-        }}/></label>
+        <p><a href={growthTableSource} download>Outerpedia 기준 파일 (GV 1.11.802)</a>을 저장해 아래에 여세요. 파일 버전은 직접 확인해야 하며 파일·수량은 서버에 보내거나 저장하지 않습니다.</p>
+        <label>성장 표 JSON<input type="file" accept=".json,application/json" onChange={e => void readGrowthTable(e.currentTarget.files?.[0])}/></label>
         {error && <p role="alert">{error}</p>}
         {table && <>
             <p>입력 파일: {fileName}</p>
