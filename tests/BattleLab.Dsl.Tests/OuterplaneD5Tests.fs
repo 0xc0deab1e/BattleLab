@@ -59,6 +59,8 @@ let shichifujaScalesIncomingOrdinaryWgPerTarget skill burst baseWg supplied expe
         (act mage {skill} {burst}))"""
     eq (4 - expectedBoss) result.State.Units["boss"].WeaknessGauge.Value.Current
     eq (10 - expectedOther) result.State.Units["control"].WeaknessGauge.Value.Current
+    let priority = if (skill = "strike" && burst = "") || skill = "call" then 20 else 0
+    eq (Rational.ofInt priority) result.State.Units["boss"].Gauge
     eq (expectedBoss = 4) (result.Events |> List.exists (function BreakEntered "boss" -> true | _ -> false))
 
 [<TestCase("defender", 5)>]
@@ -287,10 +289,13 @@ let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level health am
     eq (health > 1) (result.State.Units["a"].Hp > 0)
     eq (250 - [0; 100; 150; 200][burst]) (ap "a" result.State)
 
-[<TestCase("mage", 55)>]
-[<TestCase("non-mage", 60)>]
-let shichifujaBasicUsesFirstDeployedPositionRatherThanIdSpeedOrAnyMage left expectedWg =
-    let _, scenario = document (Path.Combine(outerplane, $"scenarios/shichifuja-very-hard-left-{left}.battle"))
+[<TestCase("mage", "55", 60)>]
+[<TestCase("non-mage", "55", 60)>]
+[<TestCase("mage", "48", 54)>]
+[<TestCase("non-mage", "48", 60)>]
+let shichifujaBasicUsesFirstDeployedPositionRatherThanIdSpeedOrAnyMage left startWg expectedWg =
+    let _, registered = document (Path.Combine(outerplane, $"scenarios/shichifuja-very-hard-left-{left}.battle"))
+    let scenario = registered.Replace("(weakness_gauge 60 55)", $"(weakness_gauge 60 {startWg})")
     let result = run ["shichifuja-very-hard"; "aer"; "eternal"] [] scenario
     let contacts = result.Events |> List.choose (function
         | UnquantifiedAttackHit(trace, target, _) when trace.Action.ActorId = "shichifuja" -> Some target
@@ -298,6 +303,41 @@ let shichifujaBasicUsesFirstDeployedPositionRatherThanIdSpeedOrAnyMage left expe
     let expectedOrder = if left = "mage" then ["z-mage"; "attacker"] else ["attacker"; "z-mage"]
     eq expectedOrder contacts
     eq expectedWg result.State.Units["shichifuja"].WeaknessGauge.Value.Current
+
+[<Test>]
+let shichifujaOrdinarySkillPriorityComposesBeforeBossTurnStartRecovery () =
+    let scenario limit next = run ["shichifuja-very-hard"] [] $"""
+      (unit mage (battle_type mage) (stats (speed 100) (max_hp 10000))
+        (skill ordinary (input_targets none)))
+      (scenario (seed 12) (max_turns {limit})
+        (fighter a mage blue (gauge 160))
+        (fighter b mage blue (gauge 150))
+        (fighter boss shichifuja-very-hard red (gauge 70) (weakness_gauge 60 40))
+        (act a ordinary) (act b ordinary) {next})"""
+    let prior = scenario 2 ""
+    eq (Rational.ofInt 110) prior.State.Units["boss"].Gauge
+    eq 40 prior.State.Units["boss"].WeaknessGauge.Value.Current
+    let result = scenario 3 "(act boss creeping-toxin)"
+    eq [(40, 46)] (result.Events |> List.choose (function WeaknessGaugeChanged("boss", before, after, _) -> Some(before, after) | _ -> None))
+    eq 46 result.State.Units["boss"].WeaknessGauge.Value.Current
+
+[<Test>]
+let shichifujaFirstSkillPoisonBypassesImmunityAndEnablesSecondSkill () =
+    let result = run ["shichifuja-very-hard"] [] """
+      (unit mage (battle_type mage) (stats (speed 1) (max_hp 10000) (resilience 1000))
+        (innate_immunity shichifuja-poison outerplane-defense-down outerplane-speed-down)
+        (skill wait (input_targets none)))
+      (scenario (seed 12) (max_turns 2)
+        (fighter a mage blue)
+        (fighter boss shichifuja-very-hard red (gauge 100) (weakness_gauge 60 50))
+        (act boss creeping-toxin) (act boss higashiyama-master))"""
+    let statuses = result.Events |> List.choose (function
+        | StatusApplied("a", id, status) when id = "shichifuja-poison" || id = "outerplane-defense-down" || id = "outerplane-speed-down" ->
+            Some(id, status.SourceId, status.RemainingTurns)
+        | _ -> None)
+    eq [("shichifuja-poison", "boss", Some 3); ("outerplane-defense-down", "boss", Some 5); ("outerplane-speed-down", "boss", Some 5)] statuses
+    eq [(50, 56); (56, 60)] (result.Events |> List.choose (function WeaknessGaugeChanged("boss", before, after, _) -> Some(before, after) | _ -> None))
+    eq 10000 result.State.Units["a"].Hp
 
 [<Test>]
 let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage () =
@@ -316,7 +356,7 @@ let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage
         result.Events
         |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
     eq (set ["poisoned"; "control"]) (Set.ofList contacts)
-    eq 55 result.State.Units["boss"].WeaknessGauge.Value.Current
+    eq 60 result.State.Units["boss"].WeaknessGauge.Value.Current
 
 [<Test>]
 let santaSelectedBurstDepletesWgBeforeBreakAndExtraTurnUsesClassApNotPveCp () =

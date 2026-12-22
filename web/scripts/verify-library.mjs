@@ -110,14 +110,14 @@ export async function verifyLibrary(request, compare) {
         assert(bossChecks.slice(0, -1).every(check => check.outcome === 'ImmuneApplication' &&
             !check.checksResistance && !check.ignoresImmunity));
         assert.equal(bossChecks.at(-1).outcome, 'PassedApplication');
-        assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 54);
+        assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 60);
         assert.equal(pveWg('shichifuja-very-hard-non-mage', 'shichifuja'), 60);
         for (const id of ['shichifuja-very-hard-wg', 'shichifuja-very-hard-non-mage'])
             assert(results.get('outerplane/' + id).events.some(event =>
                 event.kind === 'unquantified_attack_hit' && event.data.sourceId === 'shichifuja'));
 
         for (const [suffix, wg, targets] of [
-            ['mage', 55, ['z-mage', 'attacker']],
+            ['mage', 60, ['z-mage', 'attacker']],
             ['non-mage', 60, ['attacker', 'z-mage']]
         ]) {
             const id = 'shichifuja-very-hard-left-' + suffix;
@@ -127,8 +127,30 @@ export async function verifyLibrary(request, compare) {
                 event.data.sourceId === 'shichifuja').map(event => event.data.targetId), targets, id);
             assert.deepEqual(events.filter(event => event.kind === 'weakness_gauge_changed' &&
                 event.data.unitId === 'shichifuja').map(event => [event.data.before, event.data.after]),
-                wg === 60 ? [[55, 60]] : [], id);
+                [[55, 60]], id);
         }
+
+        const newBossModel = await run({ op: 'batch', documents: [...documents(['outerplane/shichifuja-very-hard']),
+            { file: 'shichifuja-turn-start-and-poison.battle', source: `
+              (unit probe (battle_type mage) (stats (speed 1) (max_hp 10000) (resilience 1000))
+                (innate_immunity shichifuja-poison outerplane-defense-down outerplane-speed-down)
+                (skill ordinary (input_targets none)))
+              (scenario (seed 12) (max_turns 4)
+                (fighter first probe blue (gauge 160)) (fighter second probe blue (gauge 150))
+                (fighter boss shichifuja-very-hard red (gauge 70) (weakness_gauge 60 50))
+                (act first ordinary) (act second ordinary) (act boss creeping-toxin) (act boss higashiyama-master))` }
+        ] }, 'Shichifuja ordinary priority, turn-start WG and S1→S2');
+        assert.deepEqual(newBossModel.events.filter(event => event.kind === 'weakness_gauge_changed'
+            && event.data.unitId === 'boss').map(event => [event.data.before, event.data.after]), [[50, 56], [56, 60]]);
+        for (const id of ['first', 'second']) {
+            const target = newBossModel.state.units.find(row => row.id === id);
+            assert.deepEqual(target.statuses.filter(row => row.id === 'shichifuja-poison'
+                || ['outerplane-defense-down', 'outerplane-speed-down'].includes(row.id)).map(row => [row.id, row.remainingTurns]).sort(),
+                [['outerplane-defense-down', 5], ['outerplane-speed-down', 5], ['shichifuja-poison', 3]]);
+            assert.equal(target.hp, 10000);
+        }
+        assert(newBossModel.events.filter(event => event.kind === 'effect_activated'
+            && event.data.triggerId === 'ordinary-priority').length === 2);
 
         // Send the D16 order and state checks through the same Runtime in both hosts.
         const analysisPack = packs.find(pack => pack.id === 'outerplane');

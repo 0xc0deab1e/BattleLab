@@ -1,0 +1,5 @@
+; Very Hard Creeping Toxin inflicts Poisoned for three turns. The public source
+; does not quantify its tick damage. This marker preserves the S2 condition
+; and status interactions without importing another unit's damage coefficient.
+(status shichifuja-poison (category debuff) (duration owner_turn_end 3)
+  (stacking refresh_duration))
