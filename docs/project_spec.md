@@ -6,7 +6,7 @@
 
 ## 현재 제공 범위
 
-현재 구현의 세부 기능은 [시뮬레이션 및 분석](SIMULATION_GUIDE.md), [Runtime 계약](RUNTIME_PROTOCOL.md), [계정 Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md)를 참조한다. 수집기·REST 서버·중앙 영속 저장과 배포는 후속 범위다. 구현 지원 여부와 실제 게임에서 검증한 정확성은 구분한다.
+현재 구현의 세부 기능은 [시뮬레이션 및 분석](SIMULATION_GUIDE.md), [Runtime 계약](RUNTIME_PROTOCOL.md), [계정 Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md)를 참조한다. HTTP Native REST 서버 및 로컬 SQLite 작업공간은 구현되어 있다. 별도 수집기·기기 간 중앙 영속 저장과 배포는 후속 범위다. 구현 지원 여부와 실제 게임에서 검증한 정확성은 구분한다.
 
 ## 목표와 초기 우선순위
 
