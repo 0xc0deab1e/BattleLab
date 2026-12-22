@@ -473,7 +473,9 @@ export function Builder(props: Props) {
             <Button size="compact" variant="outline" disabled={busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
             <Button size="compact" variant="outline" onClick={props.enterAnalysis}>현재 편성 분석</Button>
         </div>
-        {screen === 'builder' && <PveOpenings busy={busy} execute={props.execute} openEditor={props.importGenerated} analyze={props.analyze}/>}
+        {screen === 'builder' && <PveOpenings busy={busy} execute={props.execute} openEditor={props.importGenerated} analyze={props.analyze}
+            owned={{ draft, catalog: canGenerate ? catalog : undefined, analyze: props.compareGoal, simulate: props.compareBatch,
+                openComparison: props.openComparison, restore: setDraft }}/>}
         <ScenarioMatrix draft={draft} catalog={executionSet ? catalog : undefined}
             documents={projection.planProblem ? undefined : planSet ?? executionSet} editorDocuments={props.documents} sheet={props.sheet} busy={busy}
             simulate={props.compareBatch} analyze={props.compareGoal} open={props.openComparison}
