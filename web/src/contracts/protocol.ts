@@ -360,14 +360,14 @@ const teamSpecCandidate = z.object({
 });
 export const opponentTeamSpecResult = z.object({
     kind: z.literal('opponent_team_spec_evaluation'), evaluation: opponentResult.nullable(),
-    coverage: z.object({ total: natural, attempted: natural, unexplored: natural, unassemblable: natural }),
+    coverage: z.object({ total: z.int().nonnegative(), attempted: z.int().nonnegative(), unexplored: z.int().nonnegative(), unassemblable: z.int().nonnegative() }),
     candidates: z.array(z.union([
         teamSpecCandidate.extend({ status: z.literal('unassemblable'), errors: z.array(z.object({ actorId: z.string(), reason: z.string() })) }),
         teamSpecCandidate.extend({ status: z.enum(['evaluated', 'evaluated_unconfirmed']), slots: z.array(z.object({
-            actorId: z.string(), profileId: z.string(), effectiveLevel: natural, transcendence: natural,
-            skillLevels: z.array(natural.nullable()).length(3),
-            confirmed: z.object({ effectiveLevel: natural.nullable(), transcendence: natural.nullable(),
-                skillLevels: z.array(natural.nullable()).length(3) }),
+            actorId: z.string(), profileId: z.string(), effectiveLevel: z.int().nonnegative(), transcendence: z.int().nonnegative(),
+            skillLevels: z.array(z.int().nonnegative().nullable()).length(3),
+            confirmed: z.object({ effectiveLevel: z.int().nonnegative().nullable(), transcendence: z.int().nonnegative().nullable(),
+                skillLevels: z.array(z.int().nonnegative().nullable()).length(3) }),
             assumptions: z.array(z.string()), diagnostics: z.array(z.string()), unsupported: z.array(z.string()),
             stats: z.record(z.string(), z.string())
         })).length(4) })
