@@ -4,10 +4,20 @@ export const importProgressSchema = z.object({ earnedLevel: z.int(), effectiveLe
 const status = z.enum(['SnapshotEquipped', 'SnapshotInventory', 'ConformsToCheckedRules',
     'CheckedGrowthProjection', 'RejectedByCheckedRules', 'Undetermined']);
 export const specEvidence = z.object({ status, diagnostics: z.array(z.string()) });
+const reforgeIncrement = z.object({ row: z.int().positive(), increments: z.int().positive() });
+export const growthLimits = z.object({
+    enhancements: z.array(z.int().nonnegative()),
+    breakthroughs: z.array(z.int().nonnegative()),
+    remainingReforges: z.int().nonnegative().nullable(),
+    reforgeRows: z.array(reforgeIncrement).max(4),
+    activation: z.object({ enhancement: z.int().nonnegative(), reforges: z.int().nonnegative() }).nullable(),
+    unresolved: z.record(z.string(), z.array(z.string()))
+});
+export type GrowthLimits = z.infer<typeof growthLimits>;
 const previewRow = specEvidence.extend({
     kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth', 'growth_reassignment', 'equipment_growth']), complete: z.boolean(),
     growth: z.object({ battleReady: z.boolean(), slot: z.string(), activated: z.boolean(),
-        reforge: z.array(z.object({ row: z.int().positive(), increments: z.int().positive() })).max(4) }).optional(),
+        reforge: z.array(reforgeIncrement).max(4) }).optional(),
     characterGrowth: z.object({
         progress: importProgressSchema,
         levels: z.record(z.string(), z.int().min(1).max(5)).optional(),

@@ -30,6 +30,80 @@ const inventory = fixture.inventory.files.map(doc => {
 const req = { ...fixture.inventory, files: inventory, op: 'import_outerplane', includeInventory: true };
 const payload = docs => docs.map(doc => ({ name: doc.file, mimeType: 'application/json', buffer: Buffer.from(doc.source) }));
 
+async function verifyReforgeLimits(page, native, position) {
+    const reforgeOnly = { enhancement: false, breakthrough: false, reforge: true, activate: false };
+    const read = async input => {
+        const reply = await native(input);
+        assert(reply.ok, JSON.stringify(reply.error));
+        return reply.data.inventory.items.filter(item => ['301', '303'].includes(item.itemId) && item.growthLimits);
+    };
+    const candidates = (items, switches = reforgeOnly, budget = 32) =>
+        page.evaluate(async ({ items, switches, budget }) => {
+            const { boundedGrowthCandidates } = await import('/src/scenario-builder/gearGrowthCandidates.ts');
+            return boundedGrowthCandidates(items, switches, budget);
+        }, { items, switches, budget });
+    const variant = (changes, multi = false) => ({ ...req, files: inventory.map(doc => {
+        if (doc.file === 'user_item.json') {
+            const data = JSON.parse(doc.source);
+            const weapon = data.ItemList.find(item => item.ItemUID === 301);
+            Object.assign(weapon, changes);
+            if (multi) Object.assign(data.ItemList.find(item => item.ItemUID === 303), {
+                SmeltingCount: 5, SubOptionList: weapon.SubOptionList
+            });
+            return { ...doc, source: JSON.stringify(data) };
+        }
+        if (multi && ['equipment.json', 'enhance.json'].includes(doc.file)) {
+            const data = JSON.parse(doc.source);
+            if (doc.file === 'equipment.json') Object.assign(data['202'], { grade: 'unique', star: 6 });
+            else data.expCurves['helmet|unique|6'] = data.expCurves['weapon|unique|6'];
+            return { ...doc, source: JSON.stringify(data) };
+        }
+        return doc;
+    }) });
+    const evaluate = async (input, growthCandidates) => {
+        const reply = await native({ ...input, includeInventory: false, specPreview: { position, growthCandidates } });
+        assert(reply.ok, JSON.stringify(reply.error));
+        return reply.data.specPreview.growthCandidates;
+    };
+    const [weapon] = await read(req);
+    assert.equal(weapon.growthLimits.remainingReforges, 3);
+    assert.deepEqual(weapon.growthLimits.reforgeRows.map(row => row.increments), [1, 3, 3, 3]);
+    const full = await candidates([weapon]);
+    assert.equal(full.total, 29n);
+    assert.equal(full.candidates.length, 29);
+    assert.equal(new Set(full.candidates.map(edits => JSON.stringify(edits))).size, 29);
+    assert((await evaluate(req, full.candidates)).every(row => row.status === 'ConformsToCheckedRules'));
+    const exhausted = variant({ SmeltingCount: 6, Exp: 1000 });
+    const exhaustedItems = await read(exhausted);
+    assert.equal(exhaustedItems[0].growthLimits.remainingReforges, 0);
+    assert.deepEqual(await candidates(exhaustedItems), { total: 0n, candidates: [], unresolved: [] });
+    const activated = variant({ SmeltingCount: 6, Exp: 1000, SingularityStep: 1 });
+    const activatedItems = await read(activated);
+    assert.equal(activatedItems[0].growthLimits.remainingReforges, 3);
+    const after = await candidates(activatedItems, { ...reforgeOnly, activate: true }, 4);
+    assert.equal(after.total, 29n);
+    assert(after.candidates.every(edits => !edits[0].growth.activate));
+    assert((await evaluate(activated, after.candidates)).every(row => row.status === 'ConformsToCheckedRules'));
+
+    const before = await candidates([weapon], { ...reforgeOnly, enhancement: true, activate: true }, 5);
+    const activation = before.candidates[0][0].growth;
+    assert.equal(activation.enhancement, 10);
+    assert.equal(activation.activate, true);
+    assert.equal(activation.reforge.reduce((sum, row) => sum + row.increments, 0), 3);
+    assert((await evaluate(req, before.candidates)).every(row => row.status === 'ConformsToCheckedRules'));
+    const missing = await candidates(await read(variant({ SmeltingCount: undefined })));
+    assert.deepEqual(missing, { total: 0n, candidates: [], unresolved: ['gear-growth-reforge-counter-or-table-missing'] });
+
+    const multiple = variant({}, true);
+    const joint = await candidates(await read(multiple), reforgeOnly, 8);
+    assert.equal(joint.total, 149n);
+    assert.equal(joint.candidates.length, 8);
+    assert.equal(joint.candidates[0].length, 2);
+    for (const edits of joint.candidates) for (const { itemId, growth } of edits)
+        assert(growth.reforge.reduce((sum, row) => sum + row.increments, 0) <= (itemId === '301' ? 3 : 1));
+    assert((await evaluate(multiple, joint.candidates)).every(row => row.status === 'ConformsToCheckedRules'));
+}
+
 export async function verifyEquipmentGrowthUi(browser, url, native, location = 'server', verifyParity = true) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const button = (name, root = page) => root.getByRole('button', { name, exact: true });
@@ -236,6 +310,50 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         assert.equal(await hpLost(automated), 688);
         assert.equal(await dsl(), initialDsl);
         assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
+        await field('강화', search).uncheck();
+        await field('돌파', search).uncheck();
+        await field('기존 부옵션 재련', search).check();
+        await field('목표 스탯', search).selectOption('speed');
+        await field('최소 증가량', search).fill('3');
+        await field('최대 증가량', search).fill('3');
+        await search.getByText(/생성 범위 29개 · 평가 1개 · 미탐색 28개/).waitFor();
+        const sentReforge = location === 'server' ? page.waitForRequest(request => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/execute/import_outerplane') return false;
+            return Boolean(request.postDataJSON()?.specPreview?.growthCandidates);
+        }) : null;
+        sentReforge?.catch(() => {});
+        await button('성장 대안 찾기', search).click();
+        await found.getByText(/목표 범위 1개 · 제약 위반 0개/).waitFor();
+        await found.getByRole('row').filter({ hasText: '무기 1번 재련 +1' }).getByText('230 → 233 (+3)').waitFor();
+        await found.getByText(/전체 최적성이나 획득 가능성을 증명하지 않습니다/).waitFor();
+        if (sentReforge) {
+            const input = (await sentReforge).postDataJSON();
+            assert.deepEqual(input.specPreview.growthCandidates, [[{ itemId: '301', growth: { reforge: [{ row: 1, increments: 1 }] } }]]);
+            const response = await native(input);
+            assert(response.ok, JSON.stringify(response.error));
+            assert.equal(response.data.specPreview.growthCandidates[0].stats.speed, '233');
+            if (verifyParity) {
+                const parity = await page.evaluate(async ({ input, response, inventory, account }) => {
+                    const { WasmExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+                    const wasm = new WasmExecutionClient();
+                    try {
+                        const actual = [];
+                        for (const request of [input, inventory])
+                            actual.push(comparableResponse((await wasm.request(request)).response));
+                        return { actual, expected: [response, account].map(comparableResponse) };
+                    } finally { await wasm.close(); }
+                }, { input, response, inventory: req, account });
+                assert.deepEqual(parity.actual, parity.expected);
+            }
+            await verifyReforgeLimits(page, native, row.position);
+        }
+        await field('평가할 후보 수', search).fill('5');
+        await button('성장 대안 찾기', search).click();
+        await found.getByText(/제약 위반 0개/).waitFor();
+        assert.equal(await found.locator('tbody tr').count(), 5);
+        assert.equal(await dsl(), initialDsl);
+        assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
+        console.log(JSON.stringify({ reforge: { speed: [230, 233], budgets: [1, 5] } }));
         // Unlike a manual skill edit, the projected levels must update both the
         // imported static passive and the real character DSL's skill execution.
         const beforeGrowth = await dsl();
