@@ -3,20 +3,24 @@ import { resolveScenario, type LibraryUse } from '../content-library/library';
 import { maxDslDocuments, type Document } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import type { GoalRequest, GoalResult } from './GoalAnalysis';
+import { PveOwnedLineups } from './PveOwnedLineups';
+import type { ComponentProps } from 'react';
 import { pveOpenings } from './pveGoals';
 
-export function PveOpenings({ busy, execute, openEditor, analyze }: {
+export function PveOpenings({ busy, execute, openEditor, analyze, owned }: {
     busy: boolean;
+    owned: Omit<ComponentProps<typeof PveOwnedLineups>, 'id' | 'depth' | 'busy' | 'openEditor' | 'onRunning'>;
     execute: (documents: Document[], op: 'batch', library: LibraryUse) => void;
-    openEditor: (documents: Document[], library: LibraryUse) => void;
+    openEditor: (documents: Document[], library?: LibraryUse) => void;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
 }) {
     const [id, setId] = useState(pveOpenings[0].id);
     const [loading, setLoading] = useState(false);
+    const [ownedRunning, setOwnedRunning] = useState(false);
     const [error, setError] = useState('');
     const [statistics, setStatistics] = useState<Extract<GoalResult['statistics'], { successPaths: number }>>();
     const selected = pveOpenings.find(item => item.id === id)!;
-    const pending = busy || loading;
+    const pending = busy || loading || ownedRunning;
 
     async function run(operation: 'batch' | 'editor' | 'goal') {
         setLoading(true);
@@ -51,6 +55,7 @@ export function PveOpenings({ busy, execute, openEditor, analyze }: {
             <p>Seed 12 · {selected.depth}행동 · {selected.goals.map(goal => goal.name).join(' + ')}</p>
             {statistics && <p role="status">목표 충족 {statistics.successPaths} · 실패 {statistics.failurePaths} · 미확정 {statistics.indeterminatePaths}</p>}
             {error && <p role="alert">{error}</p>}
+            <PveOwnedLineups {...owned} id={selected.id} depth={selected.depth} busy={busy || loading} openEditor={openEditor} onRunning={setOwnedRunning}/>
         </div>
     </details>;
 }

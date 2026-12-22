@@ -169,6 +169,15 @@ export async function verifyGearUi(browser, url, native, init, location = "wasm"
         await buttons('원래 장비 편성으로 복귀', panel).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));
+        await field('장비 목적함수', panel).selectOption('min_changes');
+        await buttons('장비 배정 탐색', panel).click();
+        await panel.getByText(/점수는 현재 장착 배정에서/).waitFor();
+        const minimum = await download('장비 결과 JSON 내보내기');
+        assert.equal(minimum.result.candidates[minimum.result.bestIndex].objective.numerator, '0');
+        await buttons('선택한 장비 배정 적용', panel).click();
+        await page.waitForFunction(() => document.querySelector('[data-testid=generated-dsl]')?.textContent.includes('(speed 230)'));
+        await buttons('원래 장비 편성으로 복귀', panel).click();
+        assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         await field('장비 목적함수', panel).selectOption('damage');
         await field('피해 출처', panel).selectOption('a:santa');
         await field('피해 대상', panel).selectOption('t:red');

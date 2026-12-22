@@ -165,7 +165,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
             const { files, version, overrides } = session.input;
             const actorId = objectiveActor || actors[0].actorId;
             if (objective === 'damage' && !validDamage(damage.metric, damageActors, draft.teams)) throw new Error('피해 목적함수의 출처·대상과 구간을 확인하세요.');
-            if (objective !== 'damage' && objective !== 'success_probability' && !actors.some(actor => actor.actorId === actorId)) throw new Error('목적함수 참가자를 확인하세요.');
+            if ((objective === 'attack' || objective === 'speed') && !actors.some(actor => actor.actorId === actorId)) throw new Error('목적함수 참가자를 확인하세요.');
             const actionPolicy = policy === 'priorities' ? { kind: policy, actors:
                 [...new Set(draft.actions.map(row => row.actor))].map(actorId => ({ actorId,
                     choices: draft.actions.filter(row => row.actor === actorId).map(row => ({ skillId: row.skill,
@@ -175,7 +175,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
             if (activeConstraints.length > 16) throw new Error('장비 제약은 최대 16개입니다.');
             const common = { ...goal, constraints: activeConstraints, op: 'optimize_gear' as const, documents, actors, slots,
                 inventory: { files, version, overrides }, minSuccess: percentage(minimum), policy: actionPolicy as Request['policy'],
-                objective: objective === 'damage' ? damage : objective === 'success_probability' ? { kind: objective } : { kind: objective, actorId } };
+                objective: objective === 'damage' ? damage : objective === 'attack' || objective === 'speed' ? { kind: objective, actorId } : { kind: objective } };
             const budget = { maxCombinations: parseIntRange(limit, 1, 128), maxNodes: parseIntRange(nodes, 1, 5000) };
             const seeds = (mode === 'seed' ? seedList || draft.seed : '0').trim().split(/[\s,]+/).map(seed => {
                 if (!/^\d+$/.test(seed) || BigInt(seed) > 18446744073709551615n) throw new Error('Seed는 64비트 부호 없는 정수입니다.');
@@ -328,9 +328,10 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                             onClick={() => setExtraConstraints(extraConstraints.filter((_, index) => index !== i))}>장비 제약 {i+1} 제거</Button></li>)}</ul>
                     <label>장비 목적함수<select aria-label="장비 목적함수" value={objective} onChange={event => setObjective(event.target.value as typeof objective)}>
                         <option value="speed">속도 최대화</option><option value="attack">공격력 최대화</option><option value="success_probability">성공 확률 하한 최대화</option>
+                        <option value="min_changes">목표 충족 장비 교체 슬롯 최소화</option>
                         <option value="damage">누적 정산 피해</option></select></label>
                     {objective === 'damage' && <DamageObjectiveEditor value={damage} change={setDamage} actors={damageActors} teams={draft.teams} labels={display}/>}
-                    {objective !== 'damage' && objective !== 'success_probability' && <label>목적함수 참가자<select value={objectiveActor || actors[0]?.actorId || ''}
+                    {(objective === 'attack' || objective === 'speed') && <label>목적함수 참가자<select value={objectiveActor || actors[0]?.actorId || ''}
                         onChange={event => setObjectiveActor(event.target.value)}>{actors.map(actor => <option key={actor.actorId}>{actor.actorId}</option>)}</select></label>}
                     <label>장비 분석 방식<select aria-label="장비 분석 방식" value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
                         <option value="seed">Seed 표본</option><option value="exact">정확 확률</option></select></label>
@@ -355,6 +356,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                 <p>합법 배정 {result.response.legalAssignments} · 평가 {result.response.candidates.length} · 미탐색 {result.response.untested.length}
                     {' · '}중복 배정 제외 {result.response.duplicateAssignmentsExcluded}</p>
                 <DamageObjectiveSummary objective={result.request.objective} labels={result.display}/>
+                {result.request.objective.kind === 'min_changes' && <p>점수는 현재 장착 배정에서 장비가 달라지는 슬롯 수입니다. 장비를 옮기면 출발 슬롯과 도착 슬롯의 변경을 각각 셉니다.</p>}
                 <p>{result.response.isProvenOptimal ? '선택한 후보 범위에서 최적성 증명' : '최적성 미증명'} · {result.response.bestIndex === null ?
                     '목표 충족 추천 없음' : `추천 배정 ${result.response.bestIndex+1}`}</p>
                 <details><summary>계정의 현재 장착 배정 · {verbs[result.response.baseline.verdict]}</summary>

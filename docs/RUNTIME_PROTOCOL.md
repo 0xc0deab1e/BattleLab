@@ -74,6 +74,8 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 `requireBattleEnd: true`는 전투 종료까지 도달하지 못한 경로를 실패로 확정하지 않는다. Exact의 행동 깊이·전투 턴 한도는 미탐색 질량으로 남기며 Seed의 해당 경로는 미확정으로 남긴다. 로비 비교는 이 옵션과 승리 목표를 함께 사용한다.
 
+`evaluate_opponents`의 선택 필드 `witness: { policyId, hypothesisId }`는 지정한 결과 행에 `witnesses.win`과 `witnesses.loss`를 하나씩 반환한다. 각 기보는 같은 예산과 정책으로 관측한 Seed 또는 Exact 분기, 선택 행동, 입장 직후 상태, 최종 상태, 결과와 순서가 보존된 사건을 담는다. 미탐색·정책 거부·미확정 경로, 무승부와 제약 제외는 승패 기보에서 제외한다. 관측되지 않은 방향은 `null`이다. 결과 화면은 실행 시점의 문서·정책·가설 입력을 보존하며 기보를 기존 전투 타임라인에서 연다.
+
 ### 네 자리 상대 스펙 가설
 
 `evaluate_opponent_team_specs`는 같은 아군 정책, 목표, 조건과 Seed/Exact 예산을 받아 기존 상대 평가를 실행한다. `hypotheses` 자리에 `teamSpec`을 사용한다. HTTP 경로는 `/api/v1/execute/evaluate_opponent_team_specs`다.

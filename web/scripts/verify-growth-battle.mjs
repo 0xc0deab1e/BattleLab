@@ -20,7 +20,77 @@ const draft = { version: 1, seed: '77', limit: '3', teams: ['blue', 'red'],
         { actor:'santa', skill:'santas-spree', burst:'0', targets:'' },
         { actor:'santa', skill:'santa-cannon', burst:'0', targets:'foe' },
     ] };
+export async function verifySkillInvestmentUi(browser, url, location = 'server') {
+    const page = await browser.newPage({viewport:{width:1280,height:900}});
+    try {
+        const button = (name, root = page) => root.getByRole('button', {name, exact:true});
+        const field = (name, root = page) => root.getByLabel(name, {exact:true});
+        const manual = count => ({ item:{ id:'101', name:{ kr:'합성 교본' } }, count });
+        const raw = { xpCurve:[], affinityCurve:[], limitBreak:{ 1:[], 2:[], 3:[] },
+            skillUpgrade:{ 1:[], 2:[], 3:[{ level:2, gold:100, manuals:[manual(2)] },
+                { level:3, gold:200, manuals:[manual(4)] }, { level:4, gold:300, manuals:[manual(6)] }] },
+            specialEquip:{ ee:[], talisman:[] }, fusion:[] };
+        await page.goto(url);
+        const batches = [];
+        const recordBatch = request => {
+            if (request.method() === 'POST' && request.url().includes('/execute/')) batches.push(request.postData() ?? '');
+        };
+        page.on('request', recordBatch);
+        await button('설정').click();
+        await field('실행 위치').selectOption(location);
+        await button('시나리오 빌더').click();
+        const dose = { ...draft, limit:'1', actions: draft.actions.slice(0, 1) };
+        await field('초안 파일').setInputFiles({name:'synthetic-skill-investment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dose))});
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        const panel = page.locator('details[aria-label="성장 전투 비교"]');
+        await panel.getByText('성장·장비의 전투 결과 비교', {exact:true}).click();
+        await button('현재 편성을 기준으로 고정',panel).click();
+        await panel.getByText('스킬 강화 투자 대안 만들기', {exact:true}).click();
+        for (const level of ['2','4']) {
+            await field('기프티 홀리데이 투자 목표',panel).selectOption(level);
+            await field('대안 이름',panel).fill('투자 Lv ' + level);
+            await button('스킬 투자 대안 담기',panel).click();
+        }
+        await button('같은 조건으로 전투 비교',panel).click();
+        const results = panel.getByRole('region',{name:'성장 전투 비교 결과'});
+        await results.waitFor();
+        const row = name => results.getByRole('row').filter({hasText:name});
+        const readDamage = async name => Number((await row(name).locator('td').nth(1).innerText()).split(' (')[0].replaceAll(',',''));
+        const [base, two, four] = await Promise.all(['기준 ·','투자 Lv 2','투자 Lv 4'].map(readDamage));
+        assert(base > 0 && two > base && four > two, JSON.stringify({base,two,four}));
+        await row('투자 Lv 4').getByText('전체 비용 미확인',{exact:true}).waitFor();
+        assert.equal(await field('기프티 홀리데이 강화').inputValue(), '');
+        const load = table => field('스킬 성장 표 JSON',panel).setInputFiles({name:'synthetic-costs.json',
+            mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))});
+        await load(raw);
+        await panel.getByText('입력 파일: synthetic-costs.json',{exact:true}).waitFor();
+        await field('스킬 비용 표 등급',panel).selectOption('3');
+        await row('투자 Lv 4').getByText('전체 비용 미확인',{exact:true}).waitFor();
+        await field('확인한 성장 표 버전',panel).fill('합성 테스트');
+        await row('투자 Lv 2').getByText(/골드 100 필요 · 부족량 미확인/).waitFor();
+        await row('투자 Lv 4').getByText(/합성 교본 12 필요 · 부족량 미확인/).waitFor();
+        await field('합성 교본 보유량',panel).fill('3');
+        await field('골드 보유량',panel).fill('250');
+        await row('투자 Lv 2').getByText(/골드 100 필요 · 부족량 0/).waitFor();
+        await row('투자 Lv 4').getByText(/골드 600 필요 · 부족량 350/).waitFor();
+        await row('투자 Lv 4').getByText(/합성 교본 12 필요 · 부족량 9/).waitFor();
+        await button('같은 조건으로 전투 비교',panel).click();
+        await row('투자 Lv 4').getByText(/골드 600 필요 · 부족량 350/).waitFor();
+        assert.equal(await readDamage('투자 Lv 4'), four);
+        await load({ ...raw, skillUpgrade:{ ...raw.skillUpgrade, 3:raw.skillUpgrade[3].filter(x => x.level !== 3) } });
+        await field('확인한 성장 표 버전',panel).fill('합성 테스트 · 누락');
+        await row('투자 Lv 4').getByText('전체 비용 미확인',{exact:true}).waitFor();
+        await row('투자 Lv 4').getByText(/골드 400 확인된 소계/).waitFor();
+        assert.equal(await field('기프티 홀리데이 강화').inputValue(), '');
+        assert(batches.every(payload => !payload.includes('합성 교본') && !payload.includes('synthetic-costs.json')));
+        assert(location === 'server' ? batches.length > 0 : batches.length === 0);
+        return { base, two, four, costMissing:true, originalLevel:1 };
+    } finally { await page.close(); }
+}
+
 export async function verifyGrowthBattleUi(browser, url) {
+    console.log('Skill investment HTTP Native', await verifySkillInvestmentUi(browser, url));
     const page = await browser.newPage({viewport:{width:1280,height:900}});
     try {
         const button = (name, root = page) => root.getByRole('button', {name, exact:true});
@@ -161,6 +231,12 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     try {
         await host.listen();
         browser = await chromium.launch({ executablePath:process.env.BATTLELAB_CHROMIUM });
-        await verifyGrowthBattleUi(browser, host.resolvedUrls.local[0]);
+        const url = host.resolvedUrls.local[0];
+        if (process.argv.includes('--skill-investment-both')) {
+            const native = await verifySkillInvestmentUi(browser, url);
+            const wasm = await verifySkillInvestmentUi(browser, url, 'wasm');
+            assert.deepEqual(wasm, native);
+            console.log('Skill investment HTTP Native = Chromium WASM', native);
+        } else await verifyGrowthBattleUi(browser, url);
     } finally { await browser?.close(); await host.close(); }
 }

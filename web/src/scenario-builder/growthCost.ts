@@ -63,3 +63,27 @@ export function remainingCost(total: number, held: string): number | undefined {
     const count = Number(held);
     return Number.isSafeInteger(count) ? Math.max(0, total - count) : undefined;
 }
+
+export type SkillCostTier = '1' | '2' | '3';
+export type SkillInvestment = { id: string; from?: number; to: number };
+
+/** Count only uniquely documented levels. A subtotal is not an estimate for missing steps. */
+export function skillInvestmentCost(table: GrowthTable | undefined, tier: SkillCostTier | '',
+    skills: readonly SkillInvestment[]): { known: Cost[]; missing: string[] } {
+    const sums = new Map<string, Cost>();
+    const missing: string[] = [];
+    for (const { id, from, to } of skills) {
+        if (from === undefined) { missing.push(id + ' 기준 단계 미확인'); continue; }
+        if (!table || !tier) { missing.push(id + ' 성장 표 버전·등급 미확인'); continue; }
+        for (let step = from + 1; step <= to; step++) {
+            try {
+                for (const cost of projectGrowth(table, 'skill', step - 1, step, tier, '')) {
+                    sums.set(cost.id, { ...cost, count: (sums.get(cost.id)?.count ?? 0) + cost.count });
+                }
+            } catch {
+                missing.push(id + ' Lv ' + step + ' 비용 미확인');
+            }
+        }
+    }
+    return { known: [...sums.values()], missing };
+}

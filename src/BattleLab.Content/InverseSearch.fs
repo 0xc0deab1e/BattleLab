@@ -192,14 +192,21 @@ module InverseSearch =
         exactReport true threshold eligibility assess variables maxCombinations request scenario
 
     let private evaluateSeedEvidence measure threshold eligibility assess request scenario =
-        SeedAnalysis.runWithEligibility eligibility assess request scenario
+        SeedAnalysis.runAssessingSeed eligibility assess request scenario
         |> Result.map (seedEvidence true measure threshold)
 
     let evaluateSeeds threshold eligibility assess request scenario =
-        evaluateSeedEvidence false threshold eligibility assess request scenario
+        evaluateSeedEvidence false threshold eligibility (fun _ -> assess) request scenario
 
     let evaluateSeedsWithMetric threshold eligibility assess request scenario =
-        evaluateSeedEvidence true threshold eligibility assess request scenario
+        evaluateSeedEvidence true threshold eligibility (fun _ -> assess) request scenario
+
+    let evaluateSeedsObserving observe measure threshold eligibility assess request scenario =
+        let inspect seed history =
+            let ((verdict, _) as assessment) = assess history
+            observe seed verdict history
+            assessment
+        evaluateSeedEvidence measure threshold eligibility inspect request scenario
 
     let evaluateExact threshold eligibility assess (request: ExactRequest) scenario =
         match request.Mode with

@@ -152,10 +152,24 @@ export async function verifyOpponentUi(browser, url, native, init, location = 'w
         const publicWorlds = result.locator('tbody').first().locator('tr');
         assert.equal(await publicWorlds.nth(2).locator('td').first().textContent(), '75%');
         assert.equal(await publicWorlds.nth(3).locator('td').first().textContent(), '0%');
+        await load({ ...draft, participants: [draft.participants[0], fighter('b', 'weak', 'red', '100')] });
+        const safeStrong = result.locator('tbody').nth(1).locator('tr').nth(1);
+        await button('대표 승패 기보 찾기', safeStrong).click();
+        await button('패배 기보 열기', safeStrong).click();
+        const timeline = page.getByRole('complementary', { name: '사건 이력' });
+        await timeline.getByText(/counter/).first().waitFor();
+        await button('분석').click();
+        await button('승리 기보 열기', safeStrong).click();
+        await timeline.getByText(/safe/).first().waitFor();
+        assert.equal(await timeline.getByText(/counter/).count(), 0);
+        await button('분석').click();
         await button('가설 1 시작 상태 열기', result).click();
         await page.getByRole('heading',{name:'전투 시뮬레이터'}).waitFor();
         if (http) {
-            assert.equal(responses.length, 5);
+            assert.equal(responses.length, 6);
+            const { witness, ...input } = responses.at(-1).request().postDataJSON();
+            assert.deepEqual(witness, { policyId: '정책 2', hypothesisId: '가설 2' });
+            assert.deepEqual(input, responses.at(-2).request().postDataJSON(), 'A later draft change cannot alter witness input');
             const withoutEngine = ({engine,...rest}) => rest;
             for (const response of responses) {
                 assert.equal(response.status(), 200);

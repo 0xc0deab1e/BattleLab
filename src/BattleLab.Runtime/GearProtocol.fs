@@ -136,8 +136,22 @@ module internal GearProtocol =
                     Some(row.Id, (owner, slotKey definition.Slot))
                 | _ -> None) |> Map.ofSeq
         if (initial |> Map.values |> Set.ofSeq).Count <> initial.Count then invalid "A replaceable slot has multiple equipped items."
+        let before = initial |> Map.toList |> List.map (fun (id, key) -> key, id) |> Map.ofList
+        let baseline = keys |> List.map (fun key -> Map.tryFind key before)
+        let objective =
+            let row = asObject request["objective"]
+            match asText row["kind"] with
+            | "success_probability" -> "success_probability", None
+            | "min_changes" when not joint -> "min_changes", None
+            | ("attack" | "speed") as field ->
+                let actor = asText row["actorId"]
+                if not (byActor.ContainsKey actor) then invalid "Objective actor must be imported."
+                field, Some actor
+            | "damage" -> "damage", None
+            | _ -> invalid "Unknown gear objective."
+        let countChanges choices = List.zip baseline choices |> List.sumBy (fun (old, next) -> if old = next then 0 else 1)
         let movableSlots =
-            slots |> List.map (fun (key, choices) ->
+            slots |> List.map (fun ((_, owner, slot) as key, choices) ->
                 let available = function
                     | None -> true
                     | Some id ->
@@ -145,8 +159,14 @@ module internal GearProtocol =
                         let allowed = not row.EquippedTo.HasValue || initial.ContainsKey id
                         if not allowed && not joint then invalid "A candidate equipped in a fixed slot cannot be moved."
                         allowed
-                key, List.filter available choices)
-        let total = slots |> List.fold (fun count (_, choices) -> count * bigint choices.Length) 1I
+                let availableChoices = List.filter available choices
+                let current = Map.tryFind (owner, slot) before
+                let choices =
+                    if fst objective = "min_changes" then List.distinct (current :: availableChoices)
+                    else availableChoices
+                key, choices)
+        let space = if fst objective = "min_changes" then movableSlots else slots
+        let total = space |> List.fold (fun count (_, choices) -> count * bigint choices.Length) 1I
         if total > 4096I then invalid "The gear slot product exceeds 4,096 combinations."
         let mutable visited = 0
         let rec enumerate used remaining = seq {
@@ -162,18 +182,8 @@ module internal GearProtocol =
                         for tail in enumerate next suffix do yield choice :: tail
         }
         let assignments = enumerate Set.empty movableSlots |> Seq.toList
-        let objective =
-            let row = asObject request["objective"]
-            match asText row["kind"] with
-            | "success_probability" -> "success_probability", None
-            | ("attack" | "speed") as field ->
-                let actor = asText row["actorId"]
-                if not (byActor.ContainsKey actor) then invalid "Objective actor must be imported."
-                field, Some actor
-            | "damage" -> "damage", None
-            | _ -> invalid "Unknown gear objective."
-        let before = initial |> Map.toList |> List.map (fun (id, key) -> key, id) |> Map.ofList
-        let baseline = keys |> List.map (fun key -> Map.tryFind key before)
+        let assignments =
+            if fst objective = "min_changes" then List.sortBy countChanges assignments else assignments
         let placement choices =
             List.zip slots choices |> List.map (fun (((actor, _, slot), _), itemId) -> (actor, slot), itemId)
             |> Map.ofList
@@ -257,7 +267,10 @@ module internal GearProtocol =
                         match result with
                         | Ok data -> data
                         | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty, null
-                    let objectiveValue = if direction.IsSome then AnalysisProtocol.damageScore evidence else score objective stats evidence
+                    let objectiveValue =
+                        if fst objective = "min_changes" then Some(Rational.ofInt (countChanges choices))
+                        elif direction.IsSome then AnalysisProtocol.damageScore evidence
+                        else score objective stats evidence
                     let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
                         actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
                     let changed =
@@ -289,6 +302,7 @@ module internal GearProtocol =
 
     let run engine (scenario: Scenario) (request: JsonObject) =
         let version, total, visited, assignments, baseline, projectAssignment, _, _, evaluate, determinate = prepare false (readInventory request) scenario request["actors"] request
+        let minimizeChanges = asText ((asObject request["objective"])["kind"]) = "min_changes"
         let summary = AnalysisProtocol.summarizeEvidence request
         let maxCombinations =
             match request["budget"] with
@@ -310,14 +324,21 @@ module internal GearProtocol =
         let baselineResult, original = evaluate baseline
         let candidates = selected |> List.map (fun choices ->
             if choices = baseline then (baselineResult, original.DeepClone()) else evaluate choices)
+        let order = if minimizeChanges then OptimizationDirection.Minimize else defaultArg direction OptimizationDirection.Maximize
         let best =
             candidates |> List.indexed |> List.fold (fun best (index, ((verdict, score, _), _)) ->
                 match verdict, score, best with
                 | Verdict.Yes, Some value, None -> Some(index, value)
-                | Verdict.Yes, Some value, Some(_, previous) when AnalysisProtocol.improves (defaultArg direction OptimizationDirection.Maximize) value previous -> Some(index, value)
+                | Verdict.Yes, Some value, Some(_, previous) when AnalysisProtocol.improves order value previous -> Some(index, value)
                 | _ -> best) None
         let complete = selected.Length = assignments.Length
-        let proven = complete && best.IsSome && List.forall (fst >> determinate) candidates
+        let proven =
+            if minimizeChanges then
+                // Cost-ordered traversal guarantees every strictly cheaper assignment was visited.
+                best |> Option.exists (fun (_, cost) ->
+                    candidates |> List.forall (fun (((_, value, _) as candidate), _) ->
+                        not (value |> Option.exists (fun value -> AnalysisProtocol.improves order value cost)) || determinate candidate))
+            else complete && best.IsSome && List.forall (fst >> determinate) candidates
         let analysisInput = request.DeepClone().AsObject()
         analysisInput.Remove("inventory") |> ignore
         obj ["kind",str "gear_optimization"; "engine",str engine; "input",analysisInput
