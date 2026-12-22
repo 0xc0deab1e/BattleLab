@@ -506,10 +506,12 @@ module EffectEvaluator =
                 match scope with
                 | OwnDamageRate -> owner.Id = actor.Id
                 | OtherAlliesDamageRate -> owner.Id <> actor.Id && owner.Team = actor.Team && LifeFilter.matches LivingOnly owner
+                | ReceivedDamageReduction -> owner.Id = target.Id
             let context = { initial action state [] { roles with OwnerId = owner.Id } with CurrentTarget = Some target }
-            modifiers |> List.filter eligible |> traverse (fun (_, (modifier: DamageRateModifier)) ->
+            modifiers |> List.filter eligible |> traverse (fun (scope, (modifier: DamageRateModifier)) ->
+                let contribution = if scope = ReceivedDamageReduction then ReduceDamageRate else IncreaseDamageRate
                 condition context modifier.Condition |> Result.bind (fun applies ->
-                    if applies then readInteger context modifier.Amount else Ok 0I))
+                    if applies then readInteger context modifier.Amount |> Result.map contribution else Ok (contribution 0I)))
 
     let private scaledDamage (runtime: EffectRuntime) context (target: BattleUnit) (skill: SkillDamage) =
         let state = context.State
@@ -538,7 +540,10 @@ module EffectEvaluator =
             |> Result.bind (fun local ->
                 runtime.DamageRatesFor actor
                 |> traverse (fun evaluate -> evaluate context.Roles context.Action state target)
-                |> Result.map (fun contributions -> local @ List.concat contributions))
+                |> Result.map (fun contributions ->
+                    List.concat contributions |> List.fold (fun (increases, reductions) -> function
+                        | IncreaseDamageRate amount -> amount :: increases, reductions
+                        | ReduceDamageRate amount -> increases, amount :: reductions) (local, [])))
         let basis =
             match skill.AttackBasis with
             | UseAttack -> Ok(truncate (attackStat AttackStat))
@@ -558,12 +563,12 @@ module EffectEvaluator =
                 evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         attackStats |> Result.bind (fun stats ->
-                          rateBonuses () |> Result.map (fun bonuses ->
+                          rateBonuses () |> Result.map (fun (bonuses, reductions) ->
                             let rate outcome =
                                 QuantifiedDamage.damageRate false outcome
                                     (toPermille stats.CriticalDamage) (toPermille (defendStat CriticalDamageReductionStat))
                                     (toPermille stats.DamageIncrease :: bigint context.Action.AssistDamageRate :: bonuses)
-                                    [toPermille (defendStat DamageReductionStat)]
+                                    (toPermille (defendStat DamageReductionStat) :: reductions)
                             let input =
                                 { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
                                   Defense = if skill.DefenseBypass = IgnoreDefense then 0I else truncate (defendStat DefenseStat)

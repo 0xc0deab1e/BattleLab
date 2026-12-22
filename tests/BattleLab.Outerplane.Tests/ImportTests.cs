@@ -243,6 +243,72 @@ public sealed class ImportTests
         }
     }
 
+    [TestCase(0, 0, 800)]
+    [TestCase(10, 1000, 730)]
+    public void ImportedAndManualCloudRelicMitigateTheSameAttack(int enhancement, int xp, int expected)
+    {
+        const int saeran = 2000023;
+        const int mainOption = 20023;
+        const string buff = "BID_CEQUIP_MAIN_DMG_REDUCE_EARTH";
+        var files = TalismanImportFiles();
+        var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
+        characters[saeran.ToString()] = characters["1"]!.DeepClone();
+        files["characters.json"] = characters.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[saeran.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 6 });
+        files["equipment.json"] = gear.ToJsonString();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        curves["exclusive|test|6"] = curves["talisman|test|6"]!.DeepClone();
+        files["enhance.json"] = enhance.ToJsonString();
+        var options = JsonNode.Parse(files["options.json"])!.AsObject();
+        options[mainOption.ToString()] = JsonSerializer.SerializeToNode(new { st = "ST_HIT_AP", ap = "OAT_ADD", f = 1, max = 10, buffId = buff });
+        files["options.json"] = options.ToJsonString();
+        var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
+        buffs[buff] = JsonSerializer.SerializeToNode(Enumerable.Range(0, 11)
+            .Select(rank => new { st = "ST_DMG_REDUCE_RATE", ap = "OAT_RATE", v = 200 + 7 * rank, combatOnly = true }));
+        files["buffs.json"] = buffs.ToJsonString();
+        files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
+        {
+            new { CharUID = 101, CharID = saeran, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+        } });
+        files["user_item.json"] = """{"ItemList":[]}""";
+        var baseline = ImportRows(files)[saeran];
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[] { Fixture.Item(301, saeran, 0, xp, [mainOption]) } });
+        var imported = ImportRows(files)[saeran];
+        Assert.That(imported.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()));
+        Assert.That(imported.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()), Does.Not.Contain("ST_DMG_REDUCE_RATE"));
+        var rank = imported.GetProperty("equipmentRanks").GetProperty("saeran-ee").GetProperty("enhancement").GetInt32();
+        Assert.That(rank, Is.EqualTo(enhancement));
+        var equipped = string.Join(" ", Equipment(imported).Select(id =>
+            id == "saeran-ee" ? $"(saeran-ee (enhancement {rank}))" : id));
+
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "content", "packs"))) directory = directory.Parent;
+        Assert.That(directory, Is.Not.Null);
+        var root = Path.Combine(directory!.FullName, "content", "packs", "outerplane", "equipment");
+        var equipment = new[] { "saeran-ee.battle", "saeran-ee-plus10.battle" }
+            .Select(file => new { file, source = File.ReadAllText(Path.Combine(root, file)) }).ToArray();
+        int Damage(string equip, bool assembled)
+        {
+            const string fields = "(speed 1) (max_hp 5000) (attack 0) (defense 0) (effectiveness 0) (resilience 0) "
+                + "(critical_rate 0) (critical_damage 0) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0)";
+            var documents = equipment.Append(new { file = "relic-probe.battle", source = $$"""
+                (unit probe (element water) (stats (speed 100) (max_hp 5000) (attack 1000))
+                  (skill strike (input_targets enemies 1)
+                    (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse))))))
+                (scenario (seed 7) (max_turns 1)
+                  (fighter a probe red (gauge 100))
+                  (fighter d probe blue {{fields}} {{(assembled ? "(stat_source assembled)" : "")}} (equipment {{equip}}))
+                  (act a strike d))
+                """ });
+            var units = RuntimeData(new { op = "batch", documents }).GetProperty("state").GetProperty("units").EnumerateArray();
+            return 5000 - units.Single(unit => unit.GetProperty("id").GetString() == "d").GetProperty("hp").GetInt32();
+        }
+        Assert.That(Damage(equipped, true), Is.EqualTo(expected));
+        Assert.That(Damage($"(saeran-ee (enhancement {enhancement}))", false), Is.EqualTo(expected));
+    }
+
     private static JsonObject ItemRow(object row) => JsonSerializer.SerializeToNode(row)!.AsObject();
 
     private static Dictionary<string, string> TalismanImportFiles(string prophetSlot = "talisman", int prophetStars = 6)

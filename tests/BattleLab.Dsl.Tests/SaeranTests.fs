@@ -10,6 +10,8 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ yield "saeran.battle", File.ReadAllText(Path.Combine(root, "units/saeran.battle"))
+      yield "saeran-ee.battle", File.ReadAllText(Path.Combine(root, "equipment/saeran-ee.battle"))
+      yield "saeran-ee-plus10.battle", File.ReadAllText(Path.Combine(root, "equipment/saeran-ee-plus10.battle"))
       for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
           yield file, File.ReadAllText file ]
 let private run source = BattleLab.Dsl.ChainPackFixtures.load (("saeran-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -130,6 +132,8 @@ let burstsReplaceHealingAndOnlyGrantApToOtherAllies growth burst cost cleanseAll
 
 [<TestCase("saeran-ee",10)>]
 [<TestCase("saeran-ee saeran-ee-plus10",20)>]
+[<TestCase("(saeran-ee (enhancement 10))",20)>]
+[<TestCase("saeran-ee-plus10",20)>]
 let equipmentGaugeDoesNotStack equipment points =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
@@ -172,3 +176,46 @@ let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
          (levels (power-of-light {level})))
       (fighter d coefficient-dummy red) (act a power-of-light d))"""
     eq (10000-damage) result.State.Units["d"].Hp
+
+let private relicDamage gear element mitigation =
+    let result = run $"""
+    (unit attacker (stats (speed 100) (max_hp 1000) (attack 1000))
+      (skill strike (input_targets enemies 1)
+        (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse))))
+        (effect fixed (targets chosen (damage 50)))
+        (effect dot (targets chosen (dot_damage 100 1000 0)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter e attacker red (element {element}) (gauge 100))
+      (fighter s saeran blue (element neutral) (defense 0) (max_hp 5000) {mitigation} {gear})
+      (act e strike s))"""
+    5000 - result.State.Units["s"].Hp
+
+[<TestCase(0, 800)>]
+[<TestCase(1, 793)>]
+[<TestCase(2, 786)>]
+[<TestCase(3, 779)>]
+[<TestCase(4, 772)>]
+[<TestCase(5, 765)>]
+[<TestCase(6, 758)>]
+[<TestCase(7, 751)>]
+[<TestCase(8, 744)>]
+[<TestCase(9, 737)>]
+[<TestCase(10, 730)>]
+let cloudRelicEveryEnhancement (rank: int) (expected: int) =
+    let gear = $"(equipment (saeran-ee (enhancement {rank})))"
+    eq (expected + 150) (relicDamage gear "water" "(damage_reduction 0%)")
+
+[<TestCase("", "water", 1000)>]
+[<TestCase("(equipment saeran-ee)", "water", 800)>]
+[<TestCase("(equipment saeran-ee saeran-ee-plus10)", "water", 730)>]
+[<TestCase("(equipment saeran-ee-plus10)", "water", 730)>]
+[<TestCase("(equipment saeran-ee saeran-ee-plus10)", "fire", 1000)>]
+let cloudRelicRecipientControls gear element expected =
+    eq (expected + 150) (relicDamage gear element "(damage_reduction 0%)")
+
+[<Test>]
+let cloudRelicAddsToGeneralReductionBeforeFinalReduction () =
+    // Attack: 1000 × (1 - 0.10 - 0.27) × (1 - 0.20) = 504.
+    // Fixed: 50. DoT: 100 × (1 - 0.10) = 90.
+    eq 644 (relicDamage "(equipment (saeran-ee (enhancement 10)))" "water"
+                "(damage_reduction 10%) (final_damage_reduction 20%)")

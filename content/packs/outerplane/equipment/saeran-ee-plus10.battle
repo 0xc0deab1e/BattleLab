@@ -1,0 +1,2 @@
+(equipment saeran-ee-plus10
+ (damage_rate_modifier water-attacker recipient (when (element_is actor water)) 270))

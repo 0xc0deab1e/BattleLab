@@ -191,7 +191,7 @@ module EffectAst =
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
 
-    type DamageRateScope = OwnDamageRate | OtherAlliesDamageRate
+    type DamageRateScope = OwnDamageRate | OtherAlliesDamageRate | ReceivedDamageReduction
     type DamageRateModifier = { Condition: Condition; Amount: Value }
 
     type DamageRateBonus =
