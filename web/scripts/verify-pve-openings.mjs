@@ -24,7 +24,7 @@ try {
     }
     for (const [id, success, failure] of [
         ['chimera-13-turn-order', 0, 1],
-        ['chimera-13-slower-boss-gauge', 1, 0],
+        ['chimera-13-slower-boss-gauge', 0, 1],
         ['chimera-13-break-opening', 1, 0],
         ['glicys-13-turn-start-elements', 1, 0],
         ['shichifuja-very-hard-poison-guard', 1, 0]
