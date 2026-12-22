@@ -391,7 +391,7 @@ const gearBase = inverseBase.omit({ op: true, variables: true }).extend({
     op: z.literal('optimize_gear'),
     actors: z.array(z.object({ actorId: z.string(), characterId: natural })).min(1).max(8),
     slots: z.array(z.object({ actorId: z.string(), slot: z.string(), candidates: z.array(natural.nullable()).min(1).max(32) })).min(1).max(12),
-    objective: gearObjective
+    objective: z.union([gearObjective, z.object({ kind: z.literal('min_changes') })])
 });
 const gearBudget = inverseBudget.extend({ maxCombinations: z.int().min(1).max(128).optional() });
 const gearModes = {
