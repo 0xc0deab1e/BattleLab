@@ -149,6 +149,33 @@ let teamTalismanRendersTheNineStatsInTheirExistingLayers () =
     eq (Rational.ofInt 218) (read ResilienceStat)
     eq [732] (result.Events |> List.choose (function DamageResolved row -> Some row.HpLost | _ -> None))
 
+[<TestCase("earth", false, 4, 100, 5)>]
+[<TestCase("fire", false, 4, 100, 0)>]
+[<TestCase("fire", true, 4, 100, 5)>]
+[<TestCase("fire", true, 5, 100, 7)>]
+[<TestCase("earth", false, 6, 100, 10)>]
+[<TestCase("earth", false, 6, 93, 3)>]
+[<TestCase("earth", false, 0, 100, 0)>]
+let sagePaysOnceForResolvedSingleTargetAdvantage element forced stars limit award =
+    let gear = if stars = 0 then "" else $"(equipment (talisman-sages-charm (stars {stars}) (enhancement 10)))"
+    let apply = if forced then "(effect affinity (targets self (apply forced)))" else ""
+    let result =
+        sources ["sages-charm"] [] $"""
+        (status forced (category unique) (duration permanent) (attack_element_advantage all))
+        (unit striker (element fire) (stats (speed 100) (max_hp 1000))
+          (skill strike (input_targets enemies 1) {apply}
+            (effect hit (targets chosen (integer_damage 100 normal (hit 500 2 reuse))))))
+        (unit target (element {element}) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (team_cp blue 90 {limit})
+          (fighter a striker blue (gauge 100) (ap 5) {gear})
+          (fighter x target red)
+          (act a strike x))"""
+        |> Scenario.run |> ok
+    eqCp (90 + award) result.State
+    eq (if award = 0 then [] else [90, 90 + award]) (cpChanges result.Events)
+    eq 5 (ap "a" result.State)
+    eq [] (apChanges "a" result.Events)
+
 [<TestCase("", 0)>]
 [<TestCase("(equipment (talisman-mages-charm (enhancement 10)))", 0)>]
 [<TestCase("(equipment (talisman-mages-charm (stars 4) (enhancement 10)))", 15)>]

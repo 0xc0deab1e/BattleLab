@@ -7,7 +7,7 @@ export interface WorkspaceRepository {
     list(): Promise<WorkspaceRow[]>;
     read(id: string): Promise<StoredEntry>;
     write(entry: Entry): Promise<StoredEntry>;
-    edit(current: StoredEntry, info: Info): Promise<StoredEntry>;
+    edit(current: StoredEntry, info: Info, payload?: Payload): Promise<StoredEntry>;
     remove(current: StoredEntry): Promise<void>;
 }
 let database: Promise<IDBDatabase> | undefined;
@@ -64,17 +64,22 @@ export const localWorkspace: WorkspaceRepository = {
         await committed;
         return { info: metadata, payload: content };
     },
-    async edit(current, info) {
+    async edit(current, info, payload) {
         const db = await connect();
-        const tx = db.transaction('index', 'readwrite');
+        const content = payload && safePayload(payload);
+        if (content) encoded({ info, payload: content });
+        const tx = db.transaction(['index', 'payloads'], 'readwrite');
         const committed = done(tx);
         const metadata = infoSchema.parse(info);
         const index = tx.objectStore('index');
         const existing = await read(index.get(current.info.id));
-        if (existing) index.put(metadata);
+        if (existing) {
+            index.put(metadata);
+            if (content) tx.objectStore('payloads').put(content, metadata.id);
+        }
         await committed;
         if (!existing) throw new Error('다른 탭에서 이미 삭제한 작업입니다.');
-        return { ...current, info: metadata };
+        return { ...current, info: metadata, payload: content ?? current.payload };
     },
     async remove(current) {
         const db = await connect();

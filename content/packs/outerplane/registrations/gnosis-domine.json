@@ -14,6 +14,7 @@
         "outerplane/gnosis-domine-growth-effectiveness",
         "outerplane/gnosis-domine-growth-gauge-efficiency",
         "outerplane/gnosis-domine-spatial-distortion-enemy",
+        "outerplane/gnosis-domine-spatial-distortion-self",
         "outerplane/gnosis-domine-speed-target-damage",
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-chain-transcendent-wg"
@@ -60,22 +61,6 @@
           "missing": "WG·CP·체인·연계 실행",
           "required": "범용 엔진 기능 또는 인게임 관측",
           "impact": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
-          "observation": "observations/gnosis-domine.md"
-        },
-        {
-          "subject": "행동 게이지 증가량 역전",
-          "specification": "적 공간 왜곡의 관통 감소 부분만 반영한다. 게이지 증가 반전은 일반 양수 배율 수정자에 음수를 넣어 재현할 수 없다.",
-          "missing": "행동 게이지 증가량 역전",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "적 공간 왜곡의 관통 감소 부분만 반영한다. 게이지 증가 반전은 일반 양수 배율 수정자에 음수를 넣어 재현할 수 없다.",
-          "observation": "observations/gnosis-domine.md"
-        },
-        {
-          "subject": "공격 문맥 조건부 피해 절감",
-          "specification": "자기 공간 왜곡은 기본기를 제외하고 제한된 적중 횟수만 피해를 줄여야 하므로 즉시 정밀히 재현하지 못한다.",
-          "missing": "공격 문맥 조건부 피해 절감",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "자기 공간 왜곡은 기본기를 제외하고 제한된 적중 횟수만 피해를 줄여야 하므로 즉시 정밀히 재현하지 못한다.",
           "observation": "observations/gnosis-domine.md"
         },
         {
@@ -226,13 +211,39 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
         "https://kr.outerpedia.com/characters/gnosis-domine",
-        "https://annoucements.outerplane.major7.kr/2026/08/25/steampack/"
+        "https://annoucements.outerplane.major7.kr/2026/08/25/steampack/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/06/260407_update_kr/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
       "scope": "캐릭터 스킬 스코프의 상태 정의",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/gnosis-domine.md"
+      ]
+    },
+    {
+      "id": "gnosis-domine-spatial-distortion-self",
+      "kind": "status",
+      "name": "gnosis-domine-spatial-distortion-self",
+      "file": "statuses/gnosis-domine-spatial-distortion-self.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/06/260407_update_kr/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "Conditional final damage reduction and enemy skill contact charges",
+      "evidence": [
+        {
+          "rule": "Official April 7 patch note; synthetic action-level charge boundary",
           "level": "SourceDerived"
         }
       ],

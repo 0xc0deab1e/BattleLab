@@ -9,7 +9,8 @@ module EffectEvaluator =
           ApplicationBonus: Value option
           WeaknessBonuses: Value list
           WeaknessModifiers: (string * (WeaknessScope * WeaknessAmount)) list
-          PendingAdvantageAp: int option
+          PendingAdvantageRewards: BattleOperation list
+          IsChainOpener: bool
           IsArea: bool
           State: BattleState
           Roles: EffectRoles
@@ -23,7 +24,8 @@ module EffectEvaluator =
           ApplicationBonus = None
           WeaknessBonuses = []
           WeaknessModifiers = []
-          PendingAdvantageAp = None
+          PendingAdvantageRewards = []
+          IsChainOpener = false
           IsArea = false
           State = state
           Roles = roles
@@ -576,7 +578,9 @@ module EffectEvaluator =
                                   FlatPiercePower = if skill.DefenseBypass = IgnoreDefense then 0I else truncate flat
                                   DamageRate = rate NormalHit
                                   ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
-                                  FinalReductions = EffectiveStats.finalReductionCandidates state target |> List.map toPermille
+                                  FinalReductions = EffectiveStats.finalReductionCandidates state target
+                                      (PendingAction.usesSkill context.Action && not runtime.IsBasicSkill)
+                                      |> List.map toPermille
                                   Marked = skill.Marked; Outcome = NormalHit }
                             let plan =
                                 { Input = input; CriticalDamageRate = rate CriticalHit
@@ -606,10 +610,10 @@ module EffectEvaluator =
     let private adjustedWeakness context amount =
         let baseAmount = Rational.ofInt amount
         let actor = context.State.Units[context.Action.ActorId]
-        let contribution = function
+        let contribution basis = function
             | AddWeakness value -> value
             | ScaleWeakness(rounding, rate) ->
-                let scaled = Rational.multiply baseAmount rate
+                let scaled = Rational.multiply basis rate
                 let whole = scaled.Numerator / scaled.Denominator
                 let remainder = scaled.Numerator % scaled.Denominator
                 let increment =
@@ -618,23 +622,31 @@ module EffectEvaluator =
                     | RoundUp when remainder > 0I -> 1I
                     | _ -> 0I
                 Rational.ofBigInt (whole + increment)
-        let evaluateModifier (id, (scope, modifier)) =
+        let evaluateModifier basis (id, (scope, modifier)) =
             let owner = context.State.Units[id]
             let applies =
                 match scope with
                 | OwnWeakness -> id = actor.Id
                 | OtherAlliesWeakness -> owner.Team = actor.Team && id <> actor.Id && owner.Hp > 0 && not owner.IsDead
+                | ReceivedOrdinaryWeakness ->
+                    context.CurrentTarget |> Option.exists (fun target -> target.Id = id && target.Team <> actor.Team)
+                    && context.Action.Choice.BurstLevel = 0
+                    && context.Action.Kind <> Assist && context.Action.Kind <> ChainMember && not context.IsChainOpener
             if applies then
                 weaknessAdjustment { context with Roles = { context.Roles with OwnerId = id } } modifier
-                |> Result.map (contribution >> Some)
+                |> Result.map (contribution basis >> Some)
             else Ok None
+        let incoming, supplied =
+            context.WeaknessModifiers |> List.partition (fun (_, (scope, _)) -> scope = ReceivedOrdinaryWeakness)
         let legacy = List.fold (fun total bonus -> Add(total, bonus)) (number amount) context.WeaknessBonuses
         evaluate context legacy
         |> Result.bind (fun initial ->
-            context.WeaknessModifiers |> traverse evaluateModifier
-            |> Result.map (fun live ->
-                let extras = List.choose id live @ List.map contribution context.Roles.QueuedWeakness
-                List.fold Rational.add initial extras))
+            supplied |> traverse (evaluateModifier baseAmount)
+            |> Result.bind (fun live ->
+                let extras = List.choose id live @ List.map (contribution baseAmount) context.Roles.QueuedWeakness
+                let subtotal = List.fold Rational.add initial extras
+                incoming |> traverse (evaluateModifier subtotal)
+                |> Result.map (fun adjustments -> List.fold Rational.add subtotal (List.choose id adjustments))))
 
     let rec private operation runtime context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
@@ -978,7 +990,7 @@ module EffectEvaluator =
         | DealDamageWith(profile, _) -> profile.Kind = AttackDamageKind
         | _ -> false
 
-    let stepsWithAttackStartAp advantageAp weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
+    let stepsWithAttackStartRewards isChainOpener advantageRewards weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
         let withDamagePolicy explicit policy operation =
             if not explicit && policy = DamagePolicy.standard then operation
             else
@@ -1048,17 +1060,17 @@ module EffectEvaluator =
                         continueWith next rest))
 
             let startAttack current ids command random traces rest =
-                match current.PendingAdvantageAp with
-                | Some ap when not (List.isEmpty ids) && isAttack (unwrappedOperation command) ->
-                    let started = { current with PendingAdvantageAp = None }
+                match current.PendingAdvantageRewards with
+                | rewards when not (List.isEmpty rewards) && not (List.isEmpty ids) && isAttack (unwrappedOperation command) ->
+                    let started = { current with PendingAdvantageRewards = [] }
                     let attacker = current.State.Units[action.ActorId]
                     match ids with
                     | [id] ->
                         let defender = current.State.Units[id]
                         if attacker.Team <> defender.Team &&
                            EffectiveStats.attackElementMultiplier attacker defender = DamageFormula.advantageMultiplier then
-                            // Keep the selected target and resume with the updated AP before building damage.
-                            Ok(batch random traces [ModifyActionPoints(attacker.Id, ap)] (fun _ ->
+                            // Keep the selected target and resume with the updated resources before building damage.
+                            Ok(batch random traces rewards (fun _ ->
                                 continueWith started (OnResolvedTargets(ids, command) :: rest)))
                         else execute started ids command random traces rest
                     | _ -> execute started ids command random traces rest
@@ -1085,10 +1097,10 @@ module EffectEvaluator =
                     |> Result.map (fun selection ->
                         let branches = selection.TargetIds |> List.map (fun id -> OnTarget(id, effect))
                         let next =
-                            // A multi-target attack has no AP eligibility rule in this contract.
-                            if current.PendingAdvantageAp.IsSome && selection.TargetIds.Length > 1
+                            // A multi-target attack has no resource eligibility rule in this contract.
+                            if not (List.isEmpty current.PendingAdvantageRewards) && selection.TargetIds.Length > 1
                                && List.exists isAttack (allTargetOperations effect) then
-                                { current with PendingAdvantageAp = None }
+                                { current with PendingAdvantageRewards = [] }
                             else current
                         batch selection.Random selection.Traces [] (fun _ -> continueWith next (branches @ rest)))
                 | ForTargets(target, command) ->
@@ -1121,12 +1133,12 @@ module EffectEvaluator =
                 { initial action state events roles with
                     ApplicationBonus = applicationBonus; WeaknessBonuses = weaknessBonuses
                     WeaknessModifiers = weaknessModifiers; IsArea = damagePolicy.IsArea
-                    PendingAdvantageAp = advantageAp }
+                    PendingAdvantageRewards = advantageRewards; IsChainOpener = isChainOpener }
             [ RunEffectProgram(program context [ Whole effect ]) ] ]
 
     /// Adapt a data-only skill to the engine's existing action callback.
     let stepsWithWeakness weaknessBonuses weaknessModifiers applicationBonus damagePolicy action effect =
-        stepsWithAttackStartAp None weaknessBonuses weaknessModifiers applicationBonus damagePolicy action effect
+        stepsWithAttackStartRewards false [] weaknessBonuses weaknessModifiers applicationBonus damagePolicy action effect
 
     let stepsWithBonuses weaknessBonuses = stepsWithWeakness weaknessBonuses []
 

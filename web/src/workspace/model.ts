@@ -8,10 +8,12 @@ import { kifuSchema } from '../simulator/kifu';
 import { snapshotSchema } from '../simulator/model';
 import { exportObservation, observationSchema, sharedObservationFormat } from '../manual-observation/model';
 
+import { canonicalPvp, pvpRecordSchema } from '../scenario-builder/pvpRecord';
+
 export const maxBytes = 20_000_000;
 export const workspaceFormat = 'battlelab-local-workspace';
 export const labels = { lineup: '편성 및 문서', goal: '목표·제약', analysis: '목표 분석', inverse: '스탯 역탐색',
-    gear: '장비 최적화 요약', party: '파티 최적화', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교', observation: '수동 전투 관측' } as const;
+    gear: '장비 최적화 요약', party: '파티 최적화', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교', observation: '수동 전투 관측', pvp: 'PvP 로비 예측' } as const;
 const kind = z.enum(Object.keys(labels) as [keyof typeof labels, ...(keyof typeof labels)[]]);
 const versions = z.object({ workspace: z.literal(1), protocol: z.literal(1), engine: z.string().optional(), content: z.string().optional() });
 export const infoSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(100),
@@ -36,6 +38,7 @@ const payload = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('kifu'), record: kifuSchema }),
     z.object({ kind: z.literal('batch'), run: batchRun }),
     comparison,
+    z.object({ kind: z.literal('pvp'), record: pvpRecordSchema }),
     z.object({ kind: z.literal('observation'), observation: observationSchema })
 ]);
 export type Payload = z.infer<typeof payload>;
@@ -99,6 +102,7 @@ export function safePayload(value: unknown): Payload {
     const checked = payload.safeParse(value);
     if (!checked.success) fail('지원하는 작업 자료 형식이 아니거나 필수 필드가 손상되었습니다.');
     const parsed = checked.data!;
+    if (parsed.kind === 'pvp') return { ...parsed, record: canonicalPvp(parsed.record) };
     if (parsed.kind === 'party') return { ...parsed, result: redactParty(parsed.result) };
     if (parsed.kind === 'gear') return { ...parsed, result: redactGear(parsed.result) };
     if (parsed.kind === 'comparison') return { ...parsed, runs: parsed.runs.map(canonicalRun) as [Run, Run] };
@@ -107,13 +111,15 @@ export function safePayload(value: unknown): Payload {
 }
 
 export function versionInfo(value: Payload): Info['versions'] {
-    const engine = value.kind === 'observation' ? value.observation.model?.engine : 'result' in value ? value.result.engine : value.kind === 'kifu' ? value.record.engine
+    const engine = value.kind === 'pvp' ? value.record.runs.find(run => run.result?.evaluation)?.result?.evaluation?.engine
+        : value.kind === 'observation' ? value.observation.model?.engine : 'result' in value ? value.result.engine : value.kind === 'kifu' ? value.record.engine
         : value.kind === 'comparison' ? [...new Set(value.runs.flatMap(r => r.kind === 'kifu' ? [r.record.engine]
             : r.snapshot.provenance?.engine ? [r.snapshot.provenance.engine] : []))].join(' / ')
             : value.kind === 'batch' ? value.run.snapshot.provenance?.engine : undefined;
     const packs = (r: { entries: { pack: string; version: string }[] } | undefined) =>
         [...new Set(r?.entries.map(e => e.pack + ' ' + e.version) ?? [])].join(' / ');
-    const content = value.kind === 'gear' ? value.result.inventoryVersion.resource + ' / ' + value.result.inventoryVersion.hash
+    const content = value.kind === 'pvp' ? value.record.inventory.version.resource + ' / ' + value.record.inventory.version.hash
+        : value.kind === 'gear' ? value.result.inventoryVersion.resource + ' / ' + value.result.inventoryVersion.hash
         : value.kind === 'kifu' ? packs(value.record.library) : value.kind === 'batch' ? packs(value.run.snapshot.provenance?.library)
         : value.kind === 'lineup' ? [...new Set(value.draft?.participants.flatMap(p => p.imported
             ? [p.imported.version.resource + ' / ' + p.imported.version.hash] : []) ?? [])].join(' / ') : undefined;

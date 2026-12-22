@@ -11,6 +11,8 @@
     francesca-burst-bleed guizam-bleed resonance-eliza-bleed resonance-eliza-bleed-six
     core-fusion-notia-poison laine-poison gnosis-viella-acid-poison philia-shocked-marker
     sigma-shock edelweiss-unbuffable resonance-hanbyul-unbuffable)
+  (passive (trigger starving-devil-critical-environment entered_battle owner 1
+    (each enemies (apply chimera-13-critical-environment))))
   (passive (trigger priority-on-hit attack_hit enemy (per_action 1) (target owner)
     (targets self (gauge 10%p))))
   (skill where-am-i (slot 1) (display_name 여기는 어디?)

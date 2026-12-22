@@ -24,7 +24,7 @@ try {
     }
     for (const [id, success, failure] of [
         ['chimera-13-turn-order', 0, 1],
-        ['chimera-13-slower-boss-gauge', 1, 0],
+        ['chimera-13-slower-boss-gauge', 0, 1],
         ['chimera-13-break-opening', 1, 0],
         ['glicys-13-turn-start-elements', 1, 0],
         ['shichifuja-very-hard-poison-guard', 1, 0]
@@ -35,7 +35,7 @@ try {
         await pane.getByRole('status').filter({ hasText: `목표 충족 ${success} · 실패 ${failure} · 미확정 0` }).waitFor();
     }
     for (const [id, wg, order] of [
-        ['shichifuja-very-hard-wg', 53], ['shichifuja-very-hard-non-mage', 60],
+        ['shichifuja-very-hard-wg', 54], ['shichifuja-very-hard-non-mage', 60],
         ['shichifuja-very-hard-left-mage', 55, ['z-mage', 'attacker']],
         ['shichifuja-very-hard-left-non-mage', 60, ['attacker', 'z-mage']]
     ]) {

@@ -408,7 +408,8 @@ module Dsl =
         let mode =
             match atom scope with
             | "self" -> OwnWeakness | "other_allies" -> OtherAlliesWeakness
-            | _ -> fail scope "Expected WG modifier scope self or other_allies"
+            | "received_ordinary" -> ReceivedOrdinaryWeakness
+            | _ -> fail scope "Expected WG modifier scope self, other_allies or received_ordinary"
         mode, weaknessAmount statuses amount
 
     let rec private operation statuses skills allowInvoke n =
@@ -930,7 +931,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -989,7 +990,8 @@ module Dsl =
             | None -> Replace
             | Some [ tag ] ->
                 match atom tag with
-                | "replace" -> Replace | "refresh_duration" -> RefreshDuration | "independent" -> Independent
+                | "replace" -> Replace | "replace_per_source" -> ReplacePerSource
+                | "refresh_duration" -> RefreshDuration | "independent" -> Independent
                 | _ -> fail tag "Unknown stacking policy"
             | Some [tag; count] when atom tag = "add_stacks" -> AddStacks(integer 1 Int32.MaxValue count)
             | _ -> fail n "Invalid stacking policy"
@@ -1017,6 +1019,7 @@ module Dsl =
                 let condition =
                     match atom predicate with
                     | "always" -> Always | "living_other_ally" -> HasLivingOtherAlly
+                    | "non_basic_skill" when key = FinalDamageReductionStat && atom timing = "dynamic" -> NonBasicSkillAttack
                     | _ -> fail predicate "Unknown modifier condition"
                 let condition =
                     match atom timing with
@@ -1071,6 +1074,7 @@ module Dsl =
                 AttackAdvantageAgainst = attackAdvantage
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 EndsOnSourceDeath = arg n "ends_on_source_death" opts |> Option.map boolean |> Option.defaultValue false
+                UsesAttackContactCharges = arg n "attack_contact_charges" opts |> Option.map boolean |> Option.defaultValue false
                 LethalRecovery =
                     arg n "lethal_recovery" opts
                     |> Option.map (fun value ->
@@ -1418,14 +1422,18 @@ module Dsl =
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
-        let apFields, fields = List.partition (fun item -> fst(parts item) = "advantage_attack_start_ap") fields
-        let advantageAp =
-            apFields |> List.map (fun field ->
-                match snd(parts field) with
-                | [gate; amount] -> unlockCondition gate, integer 1 Int32.MaxValue amount, field
-                | _ -> fail field "Expected advantage_attack_start_ap GATE AP")
-        advantageAp |> List.map (fun (gate, _, node) -> gate, node, ())
-        |> unique "equipment advantage attack start AP declaration" |> ignore
+        let attackStartRewards key fields =
+            let declarations, remaining = List.partition (fun item -> fst(parts item) = key) fields
+            let rewards =
+                declarations |> List.map (fun field ->
+                    match snd(parts field) with
+                    | [gate; amount] -> unlockCondition gate, integer 1 Int32.MaxValue amount, field
+                    | _ -> fail field $"Expected {key} GATE AMOUNT")
+            rewards |> List.map (fun (gate, _, node) -> gate, node, ())
+            |> unique key |> ignore
+            rewards |> List.map (fun (gate, amount, _) -> gate, amount), remaining
+        let advantageAp, fields = attackStartRewards "advantage_attack_start_ap" fields
+        let advantageCp, fields = attackStartRewards "advantage_attack_start_cp" fields
         let rateFields, fields = List.partition (fun item -> fst(parts item) = "damage_rate_modifier") fields
         let rates =
             rateFields |> List.map (fun field ->
@@ -1477,7 +1485,8 @@ module Dsl =
         { Id = id; DisplayName = name
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
-              AdvantageAttackStartAp = advantageAp |> List.map (fun (gate, amount, _) -> gate, amount)
+              AdvantageAttackStartAp = advantageAp
+              AdvantageAttackStartCp = advantageCp
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule)

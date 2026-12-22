@@ -113,6 +113,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상한은 수신자의 최대 HP에 비율을 곱한 뒤 정수 아래로 버린 값이다. 분담 뒤 최종 수신자별로 계산한다. `hp_loss`는 실드 뒤 상한을 적용하고 실제 HP 손실만 차감한다. `hp_and_shield`는 실드 앞에서 상한을 적용하고 실제 실드 흡수 및 HP 손실을 차감한다. `cap`은 상한을 적용하는 피해 종류, `consume`은 예산을 차감하는 피해 종류로 두 목록을 독립 지정한다. `periodic`은 틱과 DSL의 DoT 폭발을 모두 포함한다. `consume`에만 추가하면 해당 피해는 통과하며 이후 타격의 잔여 예산을 줄인다. 막힌 양은 `DamageResolved.Blocked`에 포함된다. 0 피해여도 피해 정산 및 해당 공격의 접촉 사건을 기록한다.
 
+`(attack_contact_charges true)` 상태는 `(apply STATUS COUNT)`의 양의 정수를 초기 스택 수로 저장한다. 적 스킬 한 행동의 직접 공격 접촉을 받을 때 행동 효과 정산 후 1회 소진한다. 0 피해 접촉도 포함하며 다단·추가 접촉은 같은 행동에서 한 번만 차감한다. `(modifier final_damage_reduction flat AMOUNT non_basic_skill dynamic)`은 기본기를 제외한 스킬 정량 피해의 수신자 최댓값 후보를 추가한다. `(stacking replace_per_source)`는 같은 상태의 동일 출처만 교체한다.
+
 산타 걸프렌드 루나의 콘텐츠는 C18을 사용하며 DoT 틱과 상태이상 폭발(저주·중독·화상 등)은 `periodic`으로 분류되며 상한과 예산 차감에서 제외한다. 실드 제외의 `hp_loss`, 내림 및 실제 추가 턴 경계는 미확인이다. [산타 콘텐츠 관측](../content/packs/outerplane/observations/santa-sweetheart-luna.md) · [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
 
 `(only_living_battle_type defender)` 수신 피해 조건은 피해 정산에 사용되는 상태에서 상태 보유자가 자기 진영의 유일한 생존 방어형인지 확인한다. 청운의 꿈 엠버는 이 조건과 산타의 예산 방식을 사용한다. 턴 공유와 조건 재평가 시점은 개발 모델이다. [엠버 콘텐츠 관측](../content/packs/outerplane/observations/summer-knights-dream-ember.md)
@@ -348,7 +350,7 @@ WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 
 
 편성 입력의 `(team_talisman (attack 10201 120))`은 원본 옵션 ID와 강화값(‰)을 전달한다. 가능한 스탯은 `attack`, `defense`, `max_hp`, `critical_rate`, `critical_damage`, `effectiveness`, `resilience`, `damage_increase`, `damage_reduction`이다. 이 옵션은 개인 입력 스탯과 분리하여 생존 팀원 중 효과별 최대값을 팀 전체에 적용한다. [GV802 원본과 개발 규칙](OUTERPLANE_IMPORT.md#탈리스만-팀-주옵션)
 
-`(advantage_attack_start_ap GATE AP)`는 전술가의 부적에 쓰는 시작 AP 선언이다. 장비의 선언 순서에서 마지막으로 조건을 만족한 행이 지급량을 정한다. 선택한 스킬이 첫 공격 대상을 한 명으로 확정하면 현재 유효 속성과 스킬이 부여한 강제 우위를 함께 해석한다. 상대에게 최종 우위가 있으면 명중·피해 처리 전에 장착자에게 AP를 한 번 지급한다. 다중 대상과 자동 행동의 자격은 게임 관측 과제로 남아 있다.
+`(advantage_attack_start_ap GATE AP)`는 전술가의 부적에 쓰는 시작 AP 선언이다. 장비의 선언 순서에서 마지막으로 조건을 만족한 행이 지급량을 정한다. 선택한 스킬이 첫 공격 대상을 한 명으로 확정하면 현재 유효 속성과 스킬이 부여한 강제 우위를 함께 해석한다. 상대에게 최종 우위가 있으면 명중·피해 처리 전에 장착자에게 AP를 한 번 지급한다. 현자의 탈리스만은 같은 판정 경로에 `(advantage_attack_start_cp GATE CP)`를 선언한다. CP는 팀 풀에 지급되며 시나리오의 기존 상한을 적용한다. 다중 대상과 자동 행동의 자격은 게임 관측 과제로 남아 있다.
 
 장비 트리거는 `entered_battle`, `turn_acquired`, `skill_used`, `attack_hit`, `attack_contact` 등의 기존 사건을 사용한다. `(event_area)`와 `(event_critical)`은 원인 사건의 광역·치명 상태를, `(event_action_kind assist)` 등은 원인 행동 종류를 확인한다. `event_burst_level`은 원인 스킬의 버스트 단계다. 참가·반격·추가타 등은 각 행동 종류를 사용하며 체인 개시 스킬은 `selected`, 참가 스킬은 `chain_member`로 구별한다. 다단히트·다중 대상에 대한 `per_action`과 `per_action_target`, 턴·전투별 제한 및 확률 모두 기존 Trigger 규칙을 사용한다. 서로 다른 출처의 지급을 합산할 때는 각 Trigger의 역할을 따로 선언한다. [AP·CP 자원 규칙](#apcp-자원-규칙)
 
@@ -571,5 +573,7 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
   (wg_modifier wet other_allies
     (rate floor (if (and (action_kind assist) (element_is actor water)) 70% 0))))
 ```
+
+`received_ordinary`는 적이 받는 WG 보정을 선언한다. 버스트·협공·체인 개시와 체인 멤버를 제외한다. 제공자·요청 보정을 포함한 차감량을 기준으로 수신자별 배율 보정을 계산한다. 예를 들어 `(wg_modifier received_ordinary (rate floor -50%))`는 WG 4에서 2를, WG 3에서 1을 차감한다.
 
 특정 요청에 붙는 보정은 기존 `assist`, `invoke`, `follow_up`을 감싼다. `(targets other_allies (with_wg_modifier (flat burst_level) (assist)))`는 요청 시점의 버스트 값을 그 협공에 전달한다. 호출자나 다른 자동 행동의 차감에는 붙지 않는다. 가산·비율과 기존 `wg_bonus`의 합성 순서 및 취소 경계는 [엔진 가이드](ENGINE_GUIDE.md#자동-행동과-wg-정산)를 따른다.

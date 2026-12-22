@@ -49,7 +49,7 @@ type StatusEndEvent = HolderDied | SourceDied | HolderRevived | ChainEnded
 type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
 type DurationTickPolicy = TickOnBoundary | SkipHolderGrantTurn
 
-type StackPolicy = Replace | RefreshDuration | AddStacks of maximum: int | Independent
+type StackPolicy = Replace | ReplacePerSource | RefreshDuration | AddStacks of maximum: int | Independent
 
 type ModifierStat =
     | AttackStat | DefenseStat | SpeedStat
@@ -59,7 +59,7 @@ type ModifierStat =
     | EffectivenessStat | ResilienceStat
     | GaugeGainRateStat
 type ModifierAmount = Flat of Rational | Rate of Rational | LostHpBaseSpeedRate of Rational
-type ModifierCondition = Always | HasLivingOtherAlly | OnApplication of ModifierCondition
+type ModifierCondition = Always | HasLivingOtherAlly | NonBasicSkillAttack | OnApplication of ModifierCondition
 type ModifierRefreshPolicy = KeepApplicationConditions | RecheckApplicationConditions
 
 type Modifier =
@@ -209,6 +209,7 @@ type StatusPolicy =
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
       EndsOnSourceDeath: bool
+      UsesAttackContactCharges: bool
       LethalRecovery: Rational option
       StackPolicy: StackPolicy
       Modifiers: Modifier list
@@ -237,6 +238,7 @@ module StatusPolicy =
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
           EndsOnSourceDeath = false
+          UsesAttackContactCharges = false
           LethalRecovery = None
           StackPolicy = Replace
           Modifiers = []
@@ -839,6 +841,7 @@ and EffectProgram =
 and EffectRuntime =
     internal
         { Roles: EffectRoles
+          IsBasicSkill: bool
           StatusPolicyOf: string -> StatusPolicy option
           ResolveSkillSlot: BattleUnit -> SkillSlot -> string option
           DamageRatesFor: BattleUnit -> DamageRateEvaluator list

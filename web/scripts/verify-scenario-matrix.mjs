@@ -88,13 +88,13 @@ try {
     assert.match(await rows[0].locator('td').nth(2).innerText(), /충족 1 · 실패 0/);
     assert.match(await rows[1].locator('td').nth(2).innerText(), /일괄 실행 실패/);
     assert.match(await rows[2].locator('td').nth(1).innerText(), /정산 HP 피해/);
-    assert.match(outputs[1], /정산 HP 피해 1,049/);
+    assert.match(outputs[1], /정산 HP 피해 993/);
     assert.match(outputs[1], /충족 0 · 실패 1/);
-    assert.match(outputs[2], /정산 HP 피해 1,153/);
+    assert.match(outputs[2], /정산 HP 피해 1,091/);
     assert.match(outputs[2], /별도 목표 평가 · Exact 첫 유효 행동/);
-    assert.match(outputs[2], /성공 1~1/);
+    assert.match(outputs[2], /성공 0~0/);
     assert.match(outputs[3], /일괄 실행 실패 · 아군 진영 및 참가자 ID가 전투 조건과 다릅니다/);
-    assert.match(await result.innerText(), /기본 아군 · 2\/4 전투에서 목표 충족 확인/);
+    assert.match(await result.innerText(), /기본 아군 · 1\/4 전투에서 목표 충족 확인/);
     await button('첫 후보와 기보 A/B', result).first().click();
     await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
     await button('시나리오 빌더').click();

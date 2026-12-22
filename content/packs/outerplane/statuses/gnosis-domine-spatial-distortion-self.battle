@@ -1,0 +1,4 @@
+(status gnosis-domine-spatial-distortion-self
+  (category unique) (duration permanent) (dispellable false) (ends_on_source_death true)
+  (attack_contact_charges true)
+  (modifier final_damage_reduction flat 9/10 non_basic_skill dynamic))

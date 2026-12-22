@@ -60,6 +60,7 @@ type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equi
 type EffectContribution =
     { Passives: (Unlock option * Trigger) list
       AdvantageAttackStartAp: (Unlock * int) list
+      AdvantageAttackStartCp: (Unlock * int) list
       WeaknessBonuses: (Unlock option * string * Value) list
       WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
       DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list
@@ -143,6 +144,7 @@ type ConfiguredUnit =
       DamagePolicyRules: DamagePolicyRule list
       DamageRateModifiers: (DamageRateScope * DamageRateModifier) list
       AdvantageAttackStartAp: int option
+      AdvantageAttackStartCp: int option
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
 
@@ -295,14 +297,16 @@ module Content =
                         if input.BreakDamageBonusPermille = 0 then []
                         else [OwnDamageRate, { Condition = IsBreakActive CurrentTarget
                                                Amount = Number (Rational.ofInt input.BreakDamageBonusPermille) }]
+                    let advantageReward select =
+                        equipped |> List.tryPick (fun gear ->
+                            select gear.Contribution
+                            |> List.rev
+                            |> List.tryPick (fun (gate, amount) -> if enabled gate then Some amount else None))
                     Ok { Definition = definition; EquipmentDefinitions = equipmentDefinitions; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
-                         AdvantageAttackStartAp =
-                            equipped |> List.tryPick (fun gear ->
-                                gear.Contribution.AdvantageAttackStartAp
-                                |> List.rev
-                                |> List.tryPick (fun (gate, ap) -> if enabled gate then Some ap else None))
+                         AdvantageAttackStartAp = advantageReward _.AdvantageAttackStartAp
+                         AdvantageAttackStartCp = advantageReward _.AdvantageAttackStartCp
                          WeaknessBonuses = innateBonuses @ equipmentBonuses
                          WeaknessModifiers =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
@@ -559,6 +563,11 @@ module Scenario =
                             EffectEvaluator.resolveTargets state memberAction targets
                             |> Result.map (fun ids -> { TargetIds = ids; Random = state.Random; Traces = [] }))
                     QueueChainMember(actor, skill, [], selector))
+        let isChainOpener actor choice =
+            let skill = variant actor choice
+            Map.containsKey (actor, choice.SkillId) openers
+            || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
+                |> List.exists (function UseChainMember _ -> true | _ -> false))
         let rules =
             { Choices = fun _ actor ->
                 selectableSkills actor |> List.collect (fun (id,skill) ->
@@ -576,11 +585,17 @@ module Scenario =
                     else []
                 let effects = Sequence(spending @ ordered)
                 let unit = units[action.ActorId]
-                let advantageAp =
-                    if action.Kind = Selected && skill.Classification <> Some NonAttackSkill then unit.AdvantageAttackStartAp
-                    else None
+                let advantageRewards =
+                    [ if action.Kind = Selected && skill.Classification <> Some NonAttackSkill then
+                          match unit.AdvantageAttackStartAp with
+                          | Some ap -> yield ModifyActionPoints(action.ActorId, ap)
+                          | None -> ()
+                          match unit.AdvantageAttackStartCp with
+                          | Some cp -> yield ModifyChainPoints(action.ActorId, cp)
+                          | None -> () ]
                 let steps =
-                    EffectEvaluator.stepsWithAttackStartAp advantageAp unit.WeaknessBonuses modifiers
+                    let opensChain = action.Kind = Selected && isChainOpener action.ActorId action.Choice
+                    EffectEvaluator.stepsWithAttackStartRewards opensChain advantageRewards unit.WeaknessBonuses modifiers
                         skill.ApplicationBonus skill.DamagePolicy action effects
                 match Map.tryFind (action.ActorId, action.Choice.SkillId) openers with
                 | Some(enabled, _) -> steps @ [reserveCommonMembers enabled action]
@@ -655,11 +670,7 @@ module Scenario =
         let contract =
             { HasSkill = fun kind actor id ->
                 if kind = Selected then (getSkill actor id).IsSome else (intrinsicSkill actor id).IsSome
-              IsChainOpener = fun actor choice ->
-                let skill = variant actor choice
-                Map.containsKey (actor, choice.SkillId) openers
-                || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
-                    |> List.exists (function UseChainMember _ -> true | _ -> false))
+              IsChainOpener = isChainOpener
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)

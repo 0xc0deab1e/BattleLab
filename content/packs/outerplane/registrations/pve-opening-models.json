@@ -88,6 +88,7 @@
       },
       "file": "units/unidentified-chimera-13.battle",
       "dependencies": [
+        "outerplane/chimera-13-critical-environment",
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-speed-up",
@@ -120,15 +121,20 @@
         "https://outerpedia.com/guides/special-request/chimera"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지, 공격 범위와 지정 상태 면역 검산.",
+      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지, 공격 범위, 지정 상태 면역 및 적 치명 환경 검산.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 등록 상태의 면역",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "Starving Devil: Increases Critical Hit Chance of all enemies by 100% and reduces Critical Damage by 85%.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "웨이브·격노·보호막·방어 스케일 계수, 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인."
+        "웨이브·격노·보호막·방어 스케일 계수, 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인.",
+        "가이드는 치명 피해 감소율만 명시한다. 적의 치명 확률과 함께 설명된 환경 효과를 기존 공격자 치명 피해 스탯의 -85%p로 모델링한다. 치명 피해 배율을 0.15배로 만들거나 최종 피해에 곱하지 않는다. 정확한 정산 계층과 공급자 사망 시 종료는 실게임 미검증."
       ],
       "omissions": [
         {
@@ -185,6 +191,34 @@
           "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
         }
       ]
+    },
+    {
+      "id": "chimera-13-critical-environment",
+      "kind": "status",
+      "name": "Starving Devil critical environment",
+      "localizedNames": {
+        "ko": "키메라 치명 환경"
+      },
+      "statusCategory": "Unique",
+      "file": "statuses/chimera-13-critical-environment.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/special-request/chimera"
+      ],
+      "baseline": "Outerpedia 생태 조사 13단계 굶주린 악마 스킬 표",
+      "scope": "전투 입장 시 적 전체의 치명 확률과 치명 피해 스탯을 보정. 보스 팀과 일반 전투는 영향 없음.",
+      "evidence": [
+        {
+          "rule": "적 치명 확률 +100%p, 치명 피해 감소 85%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "치명 피해 -85%p 평탄 보정, 해제 불가 및 공급자 사망 시 종료는 부분 모델의 가정. 최종 피해 자체를 85% 줄이지 않음."
+      ],
+      "omissions": []
     },
     {
       "id": "shichifuja-opener-attack-loss",

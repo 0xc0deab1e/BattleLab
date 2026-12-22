@@ -182,7 +182,7 @@ module EffectAst =
     type DamagePolicyRule = { Condition: Condition option; Patches: DamagePolicyPatch list }
 
     type WeaknessAmount = FlatWeakness of Value | RelativeWeakness of WeaknessRounding * Value
-    type WeaknessScope = OwnWeakness | OtherAlliesWeakness
+    type WeaknessScope = OwnWeakness | OtherAlliesWeakness | ReceivedOrdinaryWeakness
 
     type SkillDamageBonus =
         | BonusPenetration of Value

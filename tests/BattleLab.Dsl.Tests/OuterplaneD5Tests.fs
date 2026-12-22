@@ -26,6 +26,41 @@ let private run units gear text = compile units gear text |> Scenario.run |> ok
 let private ap (id: string) (state: BattleState) = state.Units[id].ActionPoints
 let private cp team (state: BattleState) = state.TeamChainPoints |> Map.tryFind team |> Option.defaultValue 0
 
+[<TestCase("strike", "", 4, 0, 2, 4)>]
+[<TestCase("strike", "", 3, 0, 1, 3)>]
+[<TestCase("strike", "", 4, 2, 3, 6)>]
+[<TestCase("strike", "(burst 1)", 4, 0, 4, 4)>]
+[<TestCase("call", "boss", 4, 0, 4, 4)>]
+[<TestCase("chain", "", 4, 0, 4, 4)>]
+[<TestCase("open-chain", "", 4, 0, 4, 4)>]
+let shichifujaScalesIncomingOrdinaryWgPerTarget skill burst baseWg supplied expectedBoss expectedOther =
+    let result = run ["shichifuja-very-hard"] [] $"""
+      (unit mage (battle_type mage) (stats (speed 100) (max_hp 10000))
+        (wg_modifier self (flat {supplied}))
+        (skill strike (input_targets none) (damage_policy area allow_revival)
+          (effect wg (targets enemies (wg_damage {baseWg})))
+          (burst 1 10 0))
+        (skill call (input_targets enemies 1) (effect join (targets other_allies (assist))))
+        (skill chain (input_targets none) (effect join (targets other_allies (chain_member join))))
+        (skill open-chain (input_targets none) (effect wg (targets enemies (wg_damage {baseWg})))
+          (effect join (targets other_allies (chain_member wait)))))
+      (unit helper (stats (speed 80) (max_hp 10000)) (assist_skill basic)
+        (skill basic (slot 1) (input_targets enemies 1) (damage_policy area allow_revival)
+          (effect wg (targets enemies (wg_damage 4))))
+        (skill join (input_targets none) (damage_policy area allow_revival)
+          (effect wg (targets enemies (wg_damage 4))))
+        (skill wait (input_targets none)))
+      (unit control (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+      (scenario (seed 2) (max_turns 1)
+        (fighter mage mage blue (gauge 100) (ap 10))
+        (fighter helper helper blue)
+        (fighter boss shichifuja-very-hard red (weakness_gauge 60 4))
+        (fighter control control red (weakness_gauge 60 10))
+        (act mage {skill} {burst}))"""
+    eq (4 - expectedBoss) result.State.Units["boss"].WeaknessGauge.Value.Current
+    eq (10 - expectedOther) result.State.Units["control"].WeaknessGauge.Value.Current
+    eq (expectedBoss = 4) (result.Events |> List.exists (function BreakEntered "boss" -> true | _ -> false))
+
 [<TestCase("defender", 5)>]
 [<TestCase("attacker", 5)>]
 [<TestCase("striker", 5)>]
