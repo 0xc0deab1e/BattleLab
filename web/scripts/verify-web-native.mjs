@@ -31,6 +31,9 @@ try {
     await verifyTrainingUi(browser, url, 'server');
     await verifyGrowthBattleUi(browser, url);
     await verifyWorkbenchUi(browser, url, 'server');
+    const { verifyPvpLobbyUi } = await import('./verify-pvp-lobby.mjs');
+    await verifyPvpLobbyUi(browser, url, native.request, 'server');
+    if (!process.argv.includes('--without-wasm')) await verifyPvpLobbyUi(browser, url, native.request, 'wasm');
 } finally {
     native?.close();
     try { await browser?.close(); }
