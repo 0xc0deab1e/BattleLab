@@ -1216,6 +1216,14 @@ module Battle =
                     else updated
                 | _ -> execution
             | _ -> execution
+        | RecoverWeaknessGauge(id, amount) ->
+            let unit = execution.State.Units[id]
+            match unit.WeaknessGauge with
+            | Some gauge when amount > 0 && alive unit && unit.Hp > 0 && gauge.Current > 0 && gauge.Current < gauge.Maximum ->
+                let after = changeResource (Some gauge.Maximum) gauge.Current amount
+                execution |> updateUnit id (fun target -> { target with WeaknessGauge = Some { gauge with Current = after } })
+                          |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, after, origin |> Option.map _.Id))
+            | _ -> execution
         | RestoreWeaknessGauge id ->
             let unit = execution.State.Units[id]
             match unit.WeaknessGauge with

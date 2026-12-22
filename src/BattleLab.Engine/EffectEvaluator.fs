@@ -674,6 +674,8 @@ module EffectEvaluator =
                             Error(InvalidEffectValue("adjusted WG damage", total))
                         else Ok(ReduceWeaknessGauge(target.Id, int total.Numerator))))
         | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
+        | RecoverWeakness value ->
+            integer current "WG recovery" 0 value |> Result.map (fun amount -> RecoverWeaknessGauge(target.Id, amount))
         | ChangeChainPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue

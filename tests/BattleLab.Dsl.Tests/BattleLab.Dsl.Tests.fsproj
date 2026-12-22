@@ -5,6 +5,7 @@
   <Compile Include="Tests.fs" />
   <Compile Include="ResourceTests.fs" />
   <Compile Include="OuterplaneResourceTests.fs" />
+  <Compile Include="GlicysTests.fs" />
   <Compile Include="ChainExecutionTests.fs" />
   <Compile Include="OuterplaneChainTests.fs" />
   <Compile Include="OuterplaneD6Tests.fs" />

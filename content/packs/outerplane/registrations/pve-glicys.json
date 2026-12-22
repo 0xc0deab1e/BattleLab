@@ -21,15 +21,19 @@
         "https://outerpedia.com/guides/special-request/glicys"
       ],
       "baseline": "Outerpedia GV 1.11.802, Stage 13 · 2026-12-13 guide",
-      "scope": "생태 조사 13단계 보스. 턴 시작 속성별 속도 감소·빙결과 기본 공격 범위.",
+      "scope": "생태 조사 13단계 보스. 턴 시작 속성 필터, 기본 공격 범위, 하수인 생존 중 단일 피격 WG 회복.",
       "evidence": [
         {
           "rule": "화속성·수속성 적에게 턴 시작 시 1턴 속도 감소·빙결",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "살아 있는 하수인이 있을 때 단일 대상 공격에 피격되면 WG 3 회복",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "공격 피해·소환·추가타·WG 보정·격노·클리어는 재현하지 않음."
+        "초기 배치 하수인과 양수 WG로 비교한다. 공격 피해·소환·추가타·기타 WG 보정·격노·클리어는 재현 범위 밖이다."
       ],
       "omissions": [
         {
@@ -37,10 +41,42 @@
           "specification": "보스 행동에 따라 좌우 하수인 배치가 바뀌고 생존 여부가 WG와 피해율에 영향을 줌.",
           "missing": "동적 소환 및 배치 계약과 발동 경계.",
           "required": "새 참가자 배치·회복 경계와 버전별 격노 진입 HP.",
-          "impact": "턴 시작 속성 대상 검증에만 사용.",
+          "impact": "초기 배치 하수인으로 WG 차이를 비교한다. WG가 0에 닿는 피격의 실제 정산 순서는 미확인.",
           "observation": "공개 자료와 합성 입력, 실게임 미사용."
         }
       ]
+    },
+    {
+      "id": "glicys-13-ice-revenant",
+      "kind": "unit",
+      "name": "Ice Revenant (WG fixture)",
+      "localizedNames": { "ko": "얼음 망령 (WG 재현용)" },
+      "file": "units/glicys-13-ice-revenant.battle",
+      "dependencies": [],
+      "implementation": "Draft",
+      "verification": "Tested",
+      "sources": ["https://outerpedia.com/guides/special-request/glicys"],
+      "baseline": "Outerpedia GV 1.11.802, Stage 13 · 2026-12-13 guide",
+      "scope": "글리시스 하수인 분류를 위한 초기 배치 유닛. HP와 속도는 합성 입력.",
+      "evidence": [{ "rule": "얼음 망령은 글리시스의 하수인", "level": "SourceDerived" }],
+      "limitations": ["하수인 스킬과 실측 스탯은 재현 범위 밖이다."],
+      "omissions": []
+    },
+    {
+      "id": "glicys-wg-probe",
+      "kind": "unit",
+      "name": "Glicys WG probe",
+      "localizedNames": { "ko": "글리시스 WG 비교용 공격자" },
+      "file": "units/glicys-wg-probe.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["https://github.com/0xc0deab1e/BattleLab/issues/555"],
+      "baseline": "BattleLab #555 synthetic comparison",
+      "scope": "단일 공격 접촉, WG 4 차감, 재현용 하수인 처치를 위한 합성 공격자.",
+      "evidence": [],
+      "limitations": ["실제 플레이어 캐릭터나 피해량을 나타내지 않는다."],
+      "omissions": []
     }
   ],
   "scenarios": [
@@ -54,6 +90,18 @@
         "outerplane/rhona"
       ],
       "description": "생태 조사 13단계 글리시스: 동일한 저항 합성 입력에서 첫 턴의 화·수·지속성 대상 비교."
+    },
+    {
+      "id": "glicys-13-boss-first",
+      "file": "scenarios/glicys-13-boss-first.battle",
+      "definitions": ["outerplane/glicys-13", "outerplane/glicys-13-ice-revenant", "outerplane/glicys-wg-probe"],
+      "description": "글리시스 13: 하수인 생존 중 보스 단일 피격 후 하수인 처치으로 최종 WG 54 재현."
+    },
+    {
+      "id": "glicys-13-underling-first",
+      "file": "scenarios/glicys-13-underling-first.battle",
+      "definitions": ["outerplane/glicys-13", "outerplane/glicys-13-ice-revenant", "outerplane/glicys-wg-probe"],
+      "description": "글리시스 13: 하수인 처치 후 보스 단일 피격으로 최종 WG 51 재현."
     }
   ]
 }

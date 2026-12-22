@@ -1,0 +1,7 @@
+{
+  "seed": "12",
+  "turns": "2",
+  "outcome": { "kind": "ongoing" },
+  "hp": { "first": 100, "second": 100, "glicys": 236429, "revenant": 0 },
+  "skills": ["strike", "strike"]
+}

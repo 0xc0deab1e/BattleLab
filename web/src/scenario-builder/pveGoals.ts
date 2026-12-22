@@ -39,6 +39,10 @@ const shichifujaPoisonGuard: GoalRequest['goals'][number] = {
         { kind: 'not' as const, item: { kind: 'occurs' as const, event: { kind: 'status_applied' as const, actorId: 'control', statusId, sourceId: 'boss' } } }
     ]) }
 };
+const glicysOpeningComplete: GoalRequest['goals'][number] = {
+    name: '두 번째 단일 공격 실행',
+    condition: { kind: 'occurs', event: action('second', 'strike').event }
+};
 const shichifujaBasicContact: GoalRequest['goals'][number] = {
     name: '시치후샤 기본기 사용',
     condition: { kind: 'occurs', event: action('shichifuja', 'creeping-toxin').event }
@@ -55,6 +59,8 @@ export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: numbe
         condition: { kind: 'occurs', event: { kind: 'break_entered', actorId: 'chimera' } }
     }] },
     { id: 'glicys-13-turn-start-elements', name: '글리시스 13 · 화·수·지속성 첫 빙결', depth: 1, goals: [glicysElementFilter] },
+    { id: 'glicys-13-boss-first', name: '글리시스 13 · 보스 직공', depth: 2, goals: [glicysOpeningComplete] },
+    { id: 'glicys-13-underling-first', name: '글리시스 13 · 하수인 우선 처치', depth: 2, goals: [glicysOpeningComplete] },
     { id: 'shichifuja-very-hard-poison-guard', name: '시치후샤 베리 하드 · 중독 대상 S2', depth: 1, goals: [shichifujaPoisonGuard] },
     { id: 'shichifuja-very-hard-wg', name: '시치후샤 베리 하드 · 마법형', depth: 2, goals: [damage('shichifuja', 1)] },
     { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] },
