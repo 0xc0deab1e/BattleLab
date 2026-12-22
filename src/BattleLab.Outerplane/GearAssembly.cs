@@ -68,7 +68,9 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                     var index = identity.Slot == "ooparts" && rows.Length == 1 ? 0 : level;
                     if (index >= rows.Length || rows[index] is not { } active)
                         Issue("missing-buff-enhancement-level", path + "/" + buff);
-                    else Apply(active, active.Value, Premium, path + "/" + buff);
+                    else if (!(identity.Id == 2000023 && character.EffectiveDefinitionId == 2000023 && id == 20023 &&
+                        buff == "BID_CEQUIP_MAIN_DMG_REDUCE_EARTH" && active is { Stat: "ST_DMG_REDUCE_RATE", CombatOnly: true }))
+                        Apply(active, active.Value, Premium, path + "/" + buff); // Cloud Relic's conditional rate is resolved by its combat equipment definition.
                 }
                 continue;
             }

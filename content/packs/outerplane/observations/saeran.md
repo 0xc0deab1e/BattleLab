@@ -11,9 +11,9 @@
 - S3 대상 최대 HP 55/70/85/100/100% 회복, 대상 CT 1/1/1/1/2턴 감소, AG +50/50/50/50/100%p. 모든 약화를 해제하고 지속성 대상에게 무적·공격력 증가를 각 2턴 준다. 2025-10-23 공식 표는 선언 CT 5→4, GV 1.11.702 원본과 도감은 6→5다. 상충을 해소할 후속 근거가 없어 기존 5/5/5/4/4를 유지한다.
 
 - 초월 4/6성 각각 아군 HP +5%, 6성 입장 AP +25. 공식 표 확인. assembled 제공자 자신에게 초월 HP를 중복 적용하지 않는 기존 ally_growth_max_hp 사용.
-- 전용장비 S2 사용 시 아군 전체 AG +10%p, +10 강화 시 +20%p로 교체(공식 표와 현행 일치). 수속성 대상 받는 피해 감소는 미구현.
+- 전용장비 S2 사용 시 아군 전체 AG +10%p, +10 강화 시 +20%p로 교체(공식 표와 현행 일치). [2025-10-23 공식 한국어 공지](https://annoucements.outerplane.vagames.co.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/)의 클라우드 렐릭 주옵션은 수속성 상대에게 받는 피해 20% 감소다. GV 1.11.801 공개 추출의 [옵션 20023](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json)과 [효과 행](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)을 대조했다. 효과 `BID_CEQUIP_MAIN_DMG_REDUCE_EARTH`는 `BT_DMG_REDUCE / ME / TARGET_ELEMENT=1`이다. 속성 값 1은 수속성으로, 같은 원본의 `BID_CEQUIP_MAIN_DMG_EARTH`와 [산타 루나의 수속성 주옵션](santa-sweetheart-luna.md)에서도 대조할 수 있다. +0부터 +10까지 200/207/214/221/228/235/242/249/256/263/270‰를 일반 공격의 피격자 피해 감소 단계에 합산한다. [한국어 장비 도감](https://kr.outerpedia.com/equipment/cloud-relic)도 +10 27%를 표시한다. 정산 단계는 합성 회귀로 검증한 모델이다.
 - 기본 스탯: 현행 Lv.120 6성 기아스 ON 표시값의 HP 10930에서 자기 초월 10%를 단순 역산한 근사치 9936을 수동 기본 HP로 사용한다. 실제 무장비 3성 스탯이 아니며 나머지 스탯은 표시값을 유지한다. Import 조립값은 별도 입력으로 우선한다. ID 2000023은 Outerpedia 초상화 IMG_2000023.webp로 추론한 값이며 실제 계정 매핑 검증 전이다.
-- 미지원: WG/CP/체인·협공 전용 효과, 전용장비의 속성별 피해 감소. 실제 게임 검증 없음.
+- 미지원: WG/CP/체인·협공 전용 효과. 실제 게임 검증 없음.
 
 회귀 시나리오: S3 Lv5 시전자 최대 HP 1000, 대상 HP 200/2000 → 2000, AG +100%p. 로컬에서 확인했으며 게임 직접 관측은 아니다.
 

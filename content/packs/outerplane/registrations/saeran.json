@@ -24,7 +24,8 @@
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-revival",
         "outerplane/outerplane-sustained-recovery",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/saeran-ee"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,7 +38,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값, HP 자기 초월 근사 역산",
-      "scope": "회복, 약화 해제, 지속 회복, AP, 소생, CT 감소, AG, 무적, 공격력 증가, 초월 HP 및 전용장비 AG; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
+      "scope": "회복, 약화 해제, 지속 회복, AP, 소생, CT 감소, AG, 무적, 공격력 증가, 초월 HP 및 전용장비 AG 및 수속성 피격 피해 감소; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
         "observations/saeran.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -66,14 +67,74 @@
       ],
       "omissions": [
         {
-          "subject": "체인·장비 속성 피해 감소",
-          "specification": "WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
-          "missing": "체인 계약 및 속성별 피해 보정",
+          "subject": "체인·협공",
+          "specification": "WG·CP·체인·협공 전용 효과",
+          "missing": "체인 계약",
           "required": "별도 게임 관측 또는 공용 기능 검증",
-          "impact": "체인·협공 및 속성별 장비 피해 감소 미반영",
+          "impact": "체인·협공 효과 일부 미반영",
           "observation": "observations/saeran.md"
         }
       ]
+    },
+    {
+      "id": "saeran-ee",
+      "kind": "equipment",
+      "name": "Cloud Relic",
+      "file": "equipment/saeran-ee.battle",
+      "dependencies": [
+        "outerplane/saeran-ee-plus10"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801, +0–+10",
+      "scope": "수속성 공격자의 일반 공격 피해 감소",
+      "observations": [
+        "observations/saeran.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공식 주옵션과 원본 단계별 수치",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "일반 공격의 피격자 피해 감소 단계를 사용하며 게임 실측은 없습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "saeran-ee-plus10",
+      "kind": "equipment",
+      "name": "Cloud Relic +10",
+      "file": "equipment/saeran-ee-plus10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801, +0–+10",
+      "scope": "수속성 공격자의 일반 공격 피해 감소",
+      "observations": [
+        "observations/saeran.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공식 주옵션과 원본 단계별 수치",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "일반 공격의 피격자 피해 감소 단계를 사용하며 게임 실측은 없습니다."
+      ],
+      "omissions": []
     }
   ],
   "scenarios": [
