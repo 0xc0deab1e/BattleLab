@@ -8,10 +8,10 @@ import { generateScenario, type Draft, type Participant } from './draft';
 import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
 import { remainingCost, skillInvestmentCost, type SkillCostTier, type SkillInvestment } from './growthCost';
 import { growthTableSource, useGrowthTable } from './useGrowthTable';
-import { patchSkillLevels } from './training';
+import { originalSkillLevels, patchSkillLevels } from './training';
 
 export type BattleCandidate = { name: string; actor: Participant;
-    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[] };
+    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; skillProjectionBase?: Participant };
 type Anchor = { lineup: Draft; content: Document[]; actor: BattleCandidate };
 export type ComparisonBattle = { run?: Run; error?: string };
 type Result = ComparisonBattle & { candidate: BattleCandidate; goal?: GoalResult };
@@ -74,9 +74,17 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
     const startLevel = (id: string) => baseActor?.levels[id] ? Number(baseActor.levels[id])
         : baseActor?.imported ? undefined : 1;
     const changes = skillOptions.flatMap(({ id }) => {
-        const from = startLevel(id), to = Number(skillTargets[id] || 0);
-        return to > (from ?? 1) ? [{ id, from, to }] : [];
+        const displayed = startLevel(id), to = Number(skillTargets[id] || 0);
+        // A scenario override is not an observed starting skill level for the account.
+        const from = baseActor?.imported && originalSkillLevels(baseActor)[id] !== baseActor.levels[id] ? undefined : displayed;
+        return to > (displayed ?? 1) ? [{ id, from, to }] : [];
     });
+    const projectionMismatch = (candidate: BattleCandidate) =>
+        !!candidate.skillProjectionBase && candidate.skillProjectionBase !== baseActor;
+    const skillBasis = (candidate: BattleCandidate) => !candidate.skillInvestment ? undefined
+        : candidate.skillProjectionBase ? '스킬 성장 재조립 · 정적 스탯 포함'
+        : candidate.actor.imported ? '스킬만 실험 변경 · 조립 스탯 고정'
+        : '스킬만 변경 · 편성 스탯 고정';
     function capture() {
         if (!catalog || !contentReady || !versionCompatible) return;
         setFailure(''); setResults(undefined); setCandidates([]); setUseEditedPlan(false); setSkillTargets({});
@@ -86,7 +94,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
     function add(candidate?: BattleCandidate) {
         if (!anchor || !catalog || !validAnchor || candidates.length >= 6) return;
         const next = candidate ?? { name: name.trim() || '대안 ' + (candidates.length + 1), actor, evidence: evidence(actor) };
-        if (!sameSlot(actor, next.actor)) return;
+        if (!sameSlot(actor, next.actor) || projectionMismatch(next)) return;
         try {
             let actions: Draft['actions'] | undefined;
             if (next.actor.definition !== anchor.actor.actor.definition) {
@@ -185,12 +193,18 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             <label>대안 이름<input maxLength={60} value={name} onChange={event => setName(event.target.value)}/></label>
             <Button type="button" size="compact" disabled={candidates.length >= 6}
                 onClick={() => add()}>현재 캐릭터를 대안에 담기</Button>
-            {projected && <Button type="button" size="compact" disabled={candidates.length >= 6}
+            {projected && <Button type="button" size="compact" disabled={candidates.length >= 6 || projectionMismatch(projected)}
                 onClick={() => add(projected)}>{projected.name} 대안에 담기</Button>}
+            {projected && projectionMismatch(projected) && <p className="muted">
+                스킬 재조립 후보는 조립에 사용한 편성을 기준으로 다시 고정해야 비용과 효과를 비교할 수 있습니다.
+            </p>}
             {!!skillOptions.length && baseActor?.definition === actor.definition && <details aria-label="스킬 투자 대안">
                 <summary>스킬 강화 투자 대안 만들기</summary>
                 <p>기준의 편성·장비·행동을 그대로 사용하고 지정한 스킬 단계만 바꿉니다.
                     미기록 스킬은 기준 전투에서 기본 Lv 1이지만, 실제 투자 비용은 미확인으로 남습니다.</p>
+                {baseActor.imported && <p className="notice">여기서 만든 후보는 조립 스탯을 고정합니다.
+                    스킬에 따른 상시 스탯까지 반영하려면 유효 스펙 비교에서 스킬만 가상 강화하고 전투 비교로 보내세요.
+                    계정 원본과 다른 가상 기준 단계의 비용은 미확인으로 표시합니다.</p>}
                 <div className="builder-fields">{skillOptions.map(skill => {
                     const from = startLevel(skill.id);
                     return <label key={skill.id}>{skillName(baseActor.id, skill.id)} 투자 목표
@@ -205,7 +219,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                 <Button type="button" size="compact" disabled={!changes.length || candidates.length >= 6}
                     onClick={addSkillInvestment}>스킬 투자 대안 담기</Button>
             </details>}
-            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{' '}
+            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{skillBasis(candidate) && ' · ' + skillBasis(candidate)}{' '}
                 <Button type="button" size="compact" variant="ghost" aria-label={candidate.name + ' 삭제'} onClick={() => {
                     setCandidates(rows => rows.filter((_, index) => index !== i)); setResults(undefined);
                 }}>삭제</Button></li>)}</ul>}
@@ -253,7 +267,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                     const delta = dealt !== undefined && baseDamage !== undefined ? dealt - baseDamage : undefined;
                     const costs = costRows?.[i];
                     return <tr key={i}><th>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}
-                            {hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}</th>
+                            {hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{skillBasis(candidate) && ' · ' + skillBasis(candidate)}</th>
                         <td>{firstAction ? firstAction.actor + ' · ' + skillName(firstAction.actor, firstAction.skill) : '—'} / {own?.length ?? '—'}
                             {!!own?.length && <details><summary>스킬 순서</summary><ol>{own.map((action, j) =>
                                 <li key={j}>{skillName(action.actor, action.skill)}{action.burstLevel > 0 && ' · 버스트 ' + action.burstLevel}</li>)}</ol>
