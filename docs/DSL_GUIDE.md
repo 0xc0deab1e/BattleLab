@@ -115,6 +115,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 산타 걸프렌드 루나의 콘텐츠는 C18을 사용하며 DoT 틱과 상태이상 폭발(저주·중독·화상 등)은 `periodic`으로 분류되며 상한과 예산 차감에서 제외한다. 실드 제외의 `hp_loss`, 내림 및 실제 추가 턴 경계는 미확인이다. [산타 콘텐츠 관측](../content/packs/outerplane/observations/santa-sweetheart-luna.md) · [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
 
+`(only_living_battle_type defender)` 수신 피해 조건은 피해 정산에 사용되는 상태에서 상태 보유자가 자기 진영의 유일한 생존 방어형인지 확인한다. 청운의 꿈 엠버는 이 조건과 산타의 예산 방식을 사용한다. 턴 공유와 조건 재평가 시점은 개발 모델이다. [엠버 콘텐츠 관측](../content/packs/outerplane/observations/summer-knights-dream-ember.md)
+
 ## 상태 정의와 동일성
 
 ### 공격 상성 우위

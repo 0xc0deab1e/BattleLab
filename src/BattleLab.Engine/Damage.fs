@@ -38,6 +38,11 @@ module internal Damage =
             | DamageTargetElementIs element -> target.EffectiveElement = element
             | DamageDotFamilyIs family -> context.Profile.DotFamily = Some family
             | DamageFromStatusSource -> context.SourceId = instance.SourceId
+            | HolderIsOnlyLivingBattleType kind ->
+                let holder = state.Units[instance.HolderId]
+                holder.BattleType = Some kind
+                && not (state.Units |> Map.exists (fun id ally ->
+                    id <> holder.Id && ally.Team = holder.Team && not ally.IsDead && ally.BattleType = Some kind))
             | DamageFromHolderAlly ->
                 state.Units |> Map.tryFind context.SourceId
                 |> Option.exists (fun source -> source.Team = state.Units[instance.HolderId].Team)

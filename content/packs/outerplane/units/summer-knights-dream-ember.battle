@@ -41,17 +41,20 @@
 
  (skill master-spike (slot 2) (display_name "스승님, 스파이크!") (input_targets none)
    (damage_policy area allow_revival) (cooldown 4)
+   (trigger ember-damage-cap entered_battle owner 1 (targets self (apply summer-ember-cap-45)))
    (effect support (each allies
      (when (not (has_status target outerplane-defense-up)) (apply summer-ember-defense-short))
      (when (not (has_status target outerplane-penetration-up)) (apply summer-ember-penetration-short))))
    (effect contact (targets enemies (integer_damage 800 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect momentum (targets self (gauge 20%p)))
    (level 2 (effect contact (targets enemies (integer_damage 900 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))) (effect source-wg (targets (contacts action) (wg_damage 2))))
-   (level 3 (cooldown 3))
+   (level 3 (cooldown 3)
+     (trigger ember-damage-cap entered_battle owner 1 (targets self (apply summer-ember-cap-35))))
    (level 4 (effect contact (targets enemies (integer_damage 1000 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))) (effect support (each allies
      (remove summer-ember-defense-short) (remove summer-ember-penetration-short)
      (apply outerplane-defense-up) (apply outerplane-penetration-up))))
-   (level 5)
+   (level 5
+     (trigger ember-damage-cap entered_battle owner 1 (targets self (apply summer-ember-cap-25))))
    (effect source-wg (targets (contacts action) (wg_damage 1))))
 
  (skill sudden-strike (slot 3) (display_name "예상치 못한 일격!") (input_targets none)

@@ -896,6 +896,7 @@ module Dsl =
                     | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
                     | "shared" -> DamageBasisIs SharedAllocation | _ -> fail basis "Unknown damage basis"
                 | "kind", [kind] -> DamageKindIs(damageKind kind)
+                | "only_living_battle_type", [kind] -> HolderIsOnlyLivingBattleType(atom kind)
                 | _ -> fail x "Unsupported damage condition"
             { Scope = scope; Priority = integer Int32.MinValue Int32.MaxValue priority
               Condition = if conditions.IsEmpty then AnyDamage else AllDamageConditions(List.map condition conditions)
