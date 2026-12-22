@@ -752,7 +752,9 @@ type EffectEvaluationError =
     | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational
 
-type DamageRateEvaluator = EffectRoles -> PendingAction -> BattleState -> BattleUnit -> Result<bigint list, EffectEvaluationError>
+type DamageRateContribution = IncreaseDamageRate of bigint | ReduceDamageRate of bigint
+
+type DamageRateEvaluator = EffectRoles -> PendingAction -> BattleState -> BattleUnit -> Result<DamageRateContribution list, EffectEvaluationError>
 
 type TargetResolution =
     { TargetIds: string list

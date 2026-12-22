@@ -587,6 +587,22 @@ def ledger(directory):
             add(key, 38, current_ref + ":C18·C19·D38 재검수", target, scope, "", status,
                 cause, contract, resolution, verification, remaining)
 
+        reaction_review = "#554 아카리·벨 반응 억제 재검수"
+        if reaction_review in (directory / current_ref).read_text(encoding="utf-8"):
+            for key, contract, resolution, verification, remaining in [
+                ("akari-reaction-chance", "대상별 chance / with_damage_policy (#537)",
+                 "S3 Lv.1–4는 적별 80% 추첨을 다단 타격에 공유; Lv.5는 확정 억제",
+                 "ProtectedContentTests: 두 대상의 성공·실패, 다단 타격 및 Lv.1–5 합성 회귀",
+                 "실게임 대상별 추첨과 다단 타격 적용 경계 관측"),
+                ("bell-nonattack-suppression", "자동 비공격 행동 suppress_responses (#537)",
+                 "Lv.5 자동 S2의 반격·복수·신속 대응만 억제; 선행 S1/S3 및 일반 반응은 유지",
+                 "ProtectedContentTests: 선행 S1/S3와 자동 S2, Lv.1–4 및 Lv.5 합성 회귀",
+                 "실게임 비공격 반응 분류와 자동 S2·선행 공격 사건 경계 관측"),
+            ]:
+                target, scope, *_ = entries[key].fields
+                add(key, 39, current_ref + ":" + reaction_review, target, scope, "",
+                    "partial", "observation", contract, resolution, verification, remaining)
+
     # Update the current judgment separately from the historical audit locator.
     buff_transfer = entries["buff-transfer-scope"]
     target, scope, *_ = buff_transfer.fields

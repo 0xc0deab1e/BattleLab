@@ -1431,7 +1431,8 @@ module Dsl =
                         match atom scope with
                         | "self" -> OwnDamageRate
                         | "other_allies" -> OtherAlliesDamageRate
-                        | _ -> fail scope "Expected self or other_allies"
+                        | "recipient" -> ReceivedDamageReduction
+                        | _ -> fail scope "Expected self, other_allies or recipient"
                     gate, atom key, (scope, damageRateModifier statuses field options), key
                 match snd(parts field) with
                 | [key; scope; guard; amount] -> modifier key None scope [guard; amount]

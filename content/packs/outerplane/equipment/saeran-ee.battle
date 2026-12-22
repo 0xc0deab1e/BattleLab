@@ -1,0 +1,27 @@
+(equipment saeran-ee
+ (display_name Cloud Relic)
+ (damage_rate_modifier water-attacker recipient
+   (when (element_is actor water)) 200)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 1)) recipient
+   (when (element_is actor water)) 207)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 2)) recipient
+   (when (element_is actor water)) 214)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 3)) recipient
+   (when (element_is actor water)) 221)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 4)) recipient
+   (when (element_is actor water)) 228)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 5)) recipient
+   (when (element_is actor water)) 235)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 6)) recipient
+   (when (element_is actor water)) 242)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 7)) recipient
+   (when (element_is actor water)) 249)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 8)) recipient
+   (when (element_is actor water)) 256)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 9)) recipient
+   (when (element_is actor water)) 263)
+ (damage_rate_modifier water-attacker (equipment saeran-ee (enhancement 10)) recipient
+   (when (element_is actor water)) 270)
+ ; The legacy +10 definition supplies the full rate when the alias is equipped.
+ (damage_rate_modifier water-attacker (equipment saeran-ee-plus10) recipient
+   (when (element_is actor water)) 0))
