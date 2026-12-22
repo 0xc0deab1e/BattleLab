@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { growthTable, projectGrowth, remainingCost } from '../src/scenario-builder/growthCost.ts';
+import { growthTable, projectGrowth, remainingCost, skillInvestmentCost } from '../src/scenario-builder/growthCost.ts';
 
 const manual = count => ({ item:{ id:'101', name:{ kr:'합성 교본' } }, count });
 const skill = [{ level:2, gold:100, manuals:[manual(2)] }, { level:3, gold:200, manuals:[manual(4)] }];
@@ -17,6 +17,15 @@ assert.throws(()=>projectGrowth(table,'limit',100,110,'3',''));
 assert.throws(()=>projectGrowth(table,'ee',0,1,'3',''));
 assert.equal(remainingCost(300,''),undefined);
 assert.equal(remainingCost(300,'90'),210);
+const costs = skillInvestmentCost(table, '3', [
+    { id:'s1', from:1, to:4 }, { id:'s3', from:2, to:3 }, { id:'s2', to:3 },
+]);
+assert.deepEqual(costs.known.map(item => [item.id, item.count]), [['gold',500],['101',10]]);
+assert.deepEqual(costs.missing, ['s1 Lv 4 비용 미확인','s2 기준 단계 미확인']);
+assert.deepEqual(skillInvestmentCost(undefined, '3', [{ id:'s1', from:1, to:2 }]).known, []);
+assert.deepEqual(skillInvestmentCost(table, '', [{ id:'s1', from:1, to:2 }]).known, []);
+const duplicate = growthTable.parse({ ...raw, skillUpgrade:{ ...raw.skillUpgrade, 3:[...skill, skill[0]] } });
+assert.equal(skillInvestmentCost(duplicate, '3', [{ id:'s1', from:1, to:3 }]).missing.length, 1);
 
 if (process.argv.includes('--browser')) {
     const server = await createServer({ publicDir:process.env.BATTLELAB_WEB_PUBLIC, server:{host:'127.0.0.1',port:0,hmr:false,watch:null} });
