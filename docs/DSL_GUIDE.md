@@ -570,4 +570,6 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
     (rate floor (if (and (action_kind assist) (element_is actor water)) 70% 0))))
 ```
 
+`received_ordinary`는 적이 받는 WG 보정을 선언한다. 버스트·협공·체인 개시와 체인 멤버를 제외한다. 제공자·요청 보정을 포함한 차감량을 기준으로 수신자별 배율 보정을 계산한다. 예를 들어 `(wg_modifier received_ordinary (rate floor -50%))`는 WG 4에서 2를, WG 3에서 1을 차감한다.
+
 특정 요청에 붙는 보정은 기존 `assist`, `invoke`, `follow_up`을 감싼다. `(targets other_allies (with_wg_modifier (flat burst_level) (assist)))`는 요청 시점의 버스트 값을 그 협공에 전달한다. 호출자나 다른 자동 행동의 차감에는 붙지 않는다. 가산·비율과 기존 `wg_bonus`의 합성 순서 및 취소 경계는 [엔진 가이드](ENGINE_GUIDE.md#자동-행동과-wg-정산)를 따른다.

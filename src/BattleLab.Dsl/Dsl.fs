@@ -408,7 +408,8 @@ module Dsl =
         let mode =
             match atom scope with
             | "self" -> OwnWeakness | "other_allies" -> OtherAlliesWeakness
-            | _ -> fail scope "Expected WG modifier scope self or other_allies"
+            | "received_ordinary" -> ReceivedOrdinaryWeakness
+            | _ -> fail scope "Expected WG modifier scope self, other_allies or received_ordinary"
         mode, weaknessAmount statuses amount
 
     let rec private operation statuses skills allowInvoke n =

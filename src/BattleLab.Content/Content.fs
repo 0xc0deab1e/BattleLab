@@ -548,6 +548,11 @@ module Scenario =
                             EffectEvaluator.resolveTargets state memberAction targets
                             |> Result.map (fun ids -> { TargetIds = ids; Random = state.Random; Traces = [] }))
                     QueueChainMember(actor, skill, [], selector))
+        let isChainOpener actor choice =
+            let skill = variant actor choice
+            Map.containsKey (actor, choice.SkillId) openers
+            || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
+                |> List.exists (function UseChainMember _ -> true | _ -> false))
         let rules =
             { Choices = fun _ actor ->
                 selectableSkills actor |> List.collect (fun (id,skill) ->
@@ -574,7 +579,8 @@ module Scenario =
                           | Some cp -> yield ModifyChainPoints(action.ActorId, cp)
                           | None -> () ]
                 let steps =
-                    EffectEvaluator.stepsWithAttackStartRewards advantageRewards unit.WeaknessBonuses modifiers
+                    let opensChain = action.Kind = Selected && isChainOpener action.ActorId action.Choice
+                    EffectEvaluator.stepsWithAttackStartRewards opensChain advantageRewards unit.WeaknessBonuses modifiers
                         skill.ApplicationBonus skill.DamagePolicy action effects
                 match Map.tryFind (action.ActorId, action.Choice.SkillId) openers with
                 | Some(enabled, _) -> steps @ [reserveCommonMembers enabled action]
@@ -648,11 +654,7 @@ module Scenario =
         let contract =
             { HasSkill = fun kind actor id ->
                 if kind = Selected then (getSkill actor id).IsSome else (intrinsicSkill actor id).IsSome
-              IsChainOpener = fun actor choice ->
-                let skill = variant actor choice
-                Map.containsKey (actor, choice.SkillId) openers
-                || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
-                    |> List.exists (function UseChainMember _ -> true | _ -> false))
+              IsChainOpener = isChainOpener
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)
