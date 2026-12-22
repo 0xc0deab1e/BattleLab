@@ -269,12 +269,21 @@ let markedCompanionRequiresAnUnambiguousLiveContactAndAppliesAfterAttack (actor:
             eq None (status result "e" markedId)
             if mode = "many" then eq None (status result "f" markedId)
 
-[<TestCase("none", "x", "x", 1250)>]
-[<TestCase("one", "x", "y", 1437)>]
-[<TestCase("many", "x", "x", 1250)>]
-[<TestCase("many", "y", "y", 1437)>]
-[<TestCase("dead", "x", "x", 1250)>]
-let markedPeskethSelectedAttackRedirectsOnlyAUniqueLivingMark (mode:string) (original:string) (actual:string) damage =
+[<TestCase(1, "none", "x", 1250)>]
+[<TestCase(1, "many", "x", 1250)>]
+[<TestCase(1, "many", "y", 1437)>]
+[<TestCase(1, "dead", "x", 1250)>]
+[<TestCase(1, "one", "x", 1250)>]
+[<TestCase(1, "one", "y", 1437)>]
+[<TestCase(2, "one", "x", 1350)>]
+[<TestCase(2, "one", "y", 1552)>]
+[<TestCase(3, "one", "x", 1450)>]
+[<TestCase(3, "one", "y", 1667)>]
+[<TestCase(4, "one", "x", 1550)>]
+[<TestCase(4, "one", "y", 1782)>]
+[<TestCase(5, "one", "x", 1550)>]
+[<TestCase(5, "one", "y", 1782)>]
+let markedPeskethSelectedAttackPreservesManuallyChosenRecipient level (mode:string) (chosen:string) damage =
     let target flag = if flag then "d11-flagged" else "d11-sentinel"
     let y = target (mode <> "none")
     let z = target (mode = "many")
@@ -288,22 +297,41 @@ let markedPeskethSelectedAttackRedirectsOnlyAUniqueLivingMark (mode:string) (ori
  {death}
  (skill wait (input_targets none)))
 (scenario (seed 12) (max_turns 1) (enable_rule d11-witness)
- (fighter a pesketh blue (gauge 100) (growth 2) (attack 1000) (critical_rate 0%%))
+ (fighter a pesketh blue (gauge 100) (growth 2) (attack 1000) (critical_rate 0%%) (levels (wire-bind {level})))
  (fighter x d11-sentinel red (weakness_gauge 20))
  (fighter y {y} red (weakness_gauge 20))
  (fighter z {z} red (weakness_gauge 20))
- (act a wire-bind {original}))
+ (act a wire-bind {chosen}))
 """
     let trace = result.Events |> List.pick (function SkillUsed t -> Some t | _ -> None)
-    eq [original] trace.Action.Choice.Targets
+    eq [chosen] trace.Action.Choice.Targets
     let hits = result.Events |> List.choose (function AttackHit info -> Some info | _ -> None)
-    eq [actual] (hits |> List.map _.TargetId |> List.distinct)
+    eq [chosen] (hits |> List.map _.TargetId |> List.distinct)
     eq damage (hits |> List.sumBy _.HpLost)
     for hit in hits do
         eq (Some trace.Id) (hit.Result.Context.Origin |> Option.map _.Id)
         eq false hit.Result.Context.Profile.Policy.IsArea
-    eq [(actual,20,19,Some trace.Id)]
+    eq [(chosen,20,(if level = 1 then 19 else 18),Some trace.Id)]
         (result.Events |> List.choose (function WeaknessGaugeChanged(id,before,after,action) -> Some(id,before,after,action) | _ -> None))
-    eq 1 result.State.Units[actual].ActionPoints
-    for other in ["x";"y";"z"] |> List.filter ((<>) actual) do
+    eq 1 result.State.Units[chosen].ActionPoints
+    for other in ["x";"y";"z"] |> List.filter ((<>) chosen) do
         eq 0 result.State.Units[other].ActionPoints
+
+[<Test>]
+let markedPeskethAssistStillUsesTheUnmarkedDamagePath () =
+    let result = markedBattle $"""
+(unit d11-caller (stats (speed 500) (max_hp 1000))
+ (skill call (input_targets enemies 1) (effect invite (targets other_allies (assist)))))
+(unit d11-marked-foe (stats (speed 1) (max_hp 10000))
+ (passive (trigger flag entered_battle owner 1 (targets self (apply {markedId}))))
+ (skill wait (input_targets none)))
+(scenario (seed 12) (max_turns 1)
+ (fighter c d11-caller blue (gauge 100))
+ (fighter a pesketh blue (growth 2) (attack 1000) (critical_rate 0%%))
+ (fighter y d11-marked-foe red)
+ (act c call y))
+"""
+    let trace = result.Events |> List.pick (function SkillUsed t when t.Action.ActorId = "a" -> Some t | _ -> None)
+    eq Assist trace.Action.Kind
+    eq "wire-bind" trace.Action.Choice.SkillId
+    eq 1250 (result.Events |> List.sumBy (function AttackHit hit when hit.TargetId = "y" -> hit.HpLost | _ -> 0))
