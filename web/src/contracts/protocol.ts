@@ -316,16 +316,24 @@ const legalOpponentPolicy = z.strictObject({
     targets: z.enum(['legal_order', 'lowest_hp']).optional()
 });
 export type LegalOpponentPolicy = z.infer<typeof legalOpponentPolicy>;
+const sidePolicyFields = {
+    actors: z.array(opponentActor).min(1).max(32).optional(),
+    legalPolicy: legalOpponentPolicy.optional(),
+    firstLegal: z.literal(true).optional()
+};
+const oneSidePolicy = (row: { actors?: unknown; legalPolicy?: unknown; firstLegal?: true }) =>
+    [row.actors, row.legalPolicy, row.firstLegal].filter(value => value !== undefined).length === 1;
+export type OpponentSidePolicy = { actors: z.infer<typeof opponentActor>[] } | { legalPolicy: LegalOpponentPolicy } | { firstLegal: true };
 const opponentFields = {
     op: z.literal('evaluate_opponents'), teamId: z.string().min(1),
+    requireBattleEnd: z.boolean().optional(),
     witness: z.object({ policyId: z.string().min(1), hypothesisId: z.string().min(1) }).optional(),
-    policies: z.array(z.object({ id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32) })).min(1).max(8),
+    policies: z.array(z.object({ id: z.string().min(1), ...sidePolicyFields }).refine(oneSidePolicy)).min(1).max(8),
     hypotheses: z.array(z.object({
-        id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32).optional(),
-        legalPolicy: legalOpponentPolicy.optional(),
+        id: z.string().min(1), ...sidePolicyFields,
         weight: z.union([z.number().nonnegative(), rationalSchema]).optional(),
         fighters: z.array(z.object({ actorId: z.string(), definitionId: z.string(), fighter: z.string().min(1).max(8192) })).max(32)
-    }).refine(row => (row.actors === undefined) !== (row.legalPolicy === undefined))).min(1).max(12)
+    }).refine(oneSidePolicy)).min(1).max(12)
 };
 type OpponentFields = z.infer<z.ZodObject<typeof opponentFields>>;
 type OpponentEvaluation<Mode extends 'seed' | 'exact'> =
@@ -355,18 +363,17 @@ export const opponentResult = z.object({
 });
 export type OpponentEvaluationResult = z.infer<typeof opponentResult>;
 
-type SlotSpecProfile = { id: string; effectiveLevel?: number; transcendence?: number;
+export type SlotSpecProfile = { id: string; effectiveLevel?: number; transcendence?: number;
     skills?: Partial<Record<'first' | 'second' | 'ultimate', number>> };
 type OpponentTeamSpec<Mode extends 'seed' | 'exact'> =
     Omit<OpponentEvaluation<Mode>, 'op' | 'hypotheses'> & {
         op: 'evaluate_opponent_team_specs';
         teamSpec: {
             inventory: Omit<ImportRequest, 'op' | 'includeInventory'>;
-            actors: z.infer<typeof opponentActor>[];
             slots: { actorId: string; position: number; profiles: SlotSpecProfile[] }[];
             accountProfiles: { id: string; archiveLevel?: number; gifts?: Record<string, number> }[];
             budget: number;
-        };
+        } & OpponentSidePolicy;
     };
 export type OpponentTeamSpecRequest = OpponentTeamSpec<'seed'> | OpponentTeamSpec<'exact'>;
 const teamSpecCandidate = z.object({
@@ -381,6 +388,7 @@ export const opponentTeamSpecResult = z.object({
         teamSpecCandidate.extend({ status: z.enum(['evaluated', 'evaluated_unconfirmed']), slots: z.array(z.object({
             actorId: z.string(), profileId: z.string(), effectiveLevel: z.int().nonnegative(), transcendence: z.int().nonnegative(),
             skillLevels: z.array(z.int().nonnegative().nullable()).length(3),
+            levels: z.record(z.string(),z.int().positive()).optional(),
             confirmed: z.object({ effectiveLevel: z.int().nonnegative().nullable(), transcendence: z.int().nonnegative().nullable(),
                 skillLevels: z.array(z.int().nonnegative().nullable()).length(3) }),
             assumptions: z.array(z.string()), diagnostics: z.array(z.string()), unsupported: z.array(z.string()),

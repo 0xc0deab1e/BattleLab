@@ -114,6 +114,7 @@ module internal OpponentSpecProtocol =
                             obj ["actorId",str (actorId unit); "profileId",str profile.Id
                                  "effectiveLevel",intNode built.Progress.EffectiveLevel; "transcendence",intNode built.Progress.Transcendence
                                  "skillLevels",array (optional intNode) skills
+                                 "levels",obj (configuredLevels |> List.map (fun (id, level) -> id,intNode level))
                                  "confirmed",obj ["effectiveLevel",optional intNode observedLevel
                                                   "transcendence",optional intNode observedRank; "skillLevels",array (optional intNode) observedSkills]
                                  "assumptions",array str (assumptions @ List.ofSeq built.Assumptions)
@@ -123,7 +124,7 @@ module internal OpponentSpecProtocol =
 
     let run engine validateDepth (baseline: Scenario) assemble (request: JsonObject) =
         if request.ContainsKey "hypotheses" then invalid "Provide teamSpec or hypotheses."
-        let row = objectValue request["teamSpec"] |> fields ["inventory"; "actors"; "slots"; "accountProfiles"; "budget"]
+        let row = objectValue request["teamSpec"] |> fields ["inventory"; "actors"; "legalPolicy"; "firstLegal"; "slots"; "accountProfiles"; "budget"]
         let _, tables, account, overrides = GearProtocol.readInventory row
         let team = text "teamId" request
         let allies, opponents = baseline.Units |> List.partition (fun unit -> unit.Input.Participant.Team = team)
@@ -149,9 +150,7 @@ module internal OpponentSpecProtocol =
         let profiles = rows "accountProfiles" 1 12 row |> List.map accountProfile
         distinctIds (profiles |> List.map _.Id)
         let budget = integer 1 12 "budget" row
-        let actors = rows "actors" 4 4 row
-        if (actors |> List.map (objectValue >> text "actorId") |> Set.ofList) <> (opposing |> Map.keys |> Set.ofSeq) then
-            invalid "Provide an explicit policy for all four opposing actors."
+        let policy = HypothesisProtocol.readPolicy (opposing |> Map.keys |> Set.ofSeq) row
         let total = choices |> List.fold (fun count (_, _, axis) -> count * axis.Length) profiles.Length
         let rec product = function
             | [] -> Seq.singleton []
@@ -205,7 +204,7 @@ module internal OpponentSpecProtocol =
                 let input = request.DeepClone().AsObject()
                 input.Remove "teamSpec" |> ignore
                 input["hypotheses"] <- attempted |> List.choose fst |> array (fun (id, _) ->
-                    obj ["id",str id; "actors",array (fun (row: JsonNode) -> row.DeepClone()) actors; "fighters",JsonArray()])
+                    obj ["id",str id; HypothesisProtocol.policyField policy; "fighters",JsonArray()])
                 HypothesisProtocol.runPrepared engine validateDepth baseline worlds assemble input
         obj ["kind",str "opponent_team_spec_evaluation"; "evaluation",evaluation
              "coverage",obj ["total",intNode total; "attempted",intNode attempted.Length

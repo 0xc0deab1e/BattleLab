@@ -23,6 +23,9 @@ test('three team order, synthetic identities, explicit assumptions and no accoun
         const chars=JSON.parse(request.files.find(f=>f.file==='user_character.json').source).CharList;
         assert(chars.every(c=>c.First===5&&c.Second===5&&c.Ultimate===5&&!('TrustExp' in c)));
         assert.equal(request.includeInventory,false);
+        const partial=lobbyImport(team,tables);
+        const unassumed=JSON.parse(partial.files.find(f=>f.file==='user_character.json').source).CharList;
+        assert(unassumed.every(c=>!('First' in c)&&!('Second' in c)&&!('Ultimate' in c)));
     }
 });
 
