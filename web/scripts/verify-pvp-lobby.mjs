@@ -103,6 +103,70 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         await button('첫 조립 후보 시작 상태 열기',opponent(1)).click();
         await page.getByTestId('unit-pvp-lobby-slot-1').waitFor();
         assert.equal(await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1')),originalDraft);
+        await button('분석').click();
+        const archiveResult = opponent(2);
+        await button('작업공간에 보관',archiveResult).click();
+        const workspace=page.getByRole('region',{name:'저장 작업공간'});
+        const saving=field('저장할 자료',workspace);
+        assert.equal(await saving.inputValue(),'pvp');
+        if(loc==='server') await field('저장 위치',workspace).selectOption('server');
+        await field('새 작업 이름',workspace).fill('PvP archive test');
+        await button('현재 작업 저장',workspace).click();
+        const saved=workspace.getByRole('region',{name:'저장한 PvP 평가'});
+        await saved.getByText(/로비 상대 2번/).waitFor();
+        assert.equal(await field('실제 경기 결과',saved).inputValue(),'unknown');
+        assert.equal(await saved.getByText(/아군 첫 합법 행동 · 조건부 승률 0% ~ 0%/).count(),2);
+        assert.equal(await saved.getByText(/조립 미탐색 1/).count(),2);
+        await field('실제 경기 결과',saved).selectOption('win');
+        await field('실제 결과 메모',saved).fill('synthetic actual outcome');
+        await button('실제 결과 저장',saved).click();
+        await workspace.getByText('실제 결과를 저장했습니다.').waitFor();
+
+        const archived=page.waitForEvent('download');
+        await button('작업 JSON 내보내기',workspace).click();
+        const bytes=await readFile(await (await archived).path(),'utf8');
+        for(const secret of ['synthetic-private-name','9007199254741000','not a combat field','user_character.json',
+            'user_item.json','PVPMatchInfo']) assert(!bytes.includes(secret),secret);
+        const record=JSON.parse(bytes).payload.record;
+        assert.deepEqual(record.actual,{outcome:'win',note:'synthetic actual outcome'});
+        assert.equal(record.runs.length,2);
+        assert.equal(record.slot,2);
+
+        // Change the live lineup, reload, then recover the separate saved prediction.
+        await button('시나리오 빌더').click();
+        const changed=structuredClone(draft);
+        changed.participants[0].stats.gauge='42';
+        await field('초안 파일').setInputFiles(file('changed.json',JSON.stringify(changed)));
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        const changedDraft=await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1'));
+        assert.notEqual(changedDraft,originalDraft);
+        await page.reload();
+        if(loc==='server'){
+            await button('설정').click();
+            await field('실행 위치').selectOption('server');
+        }
+        await button('작업공간').click();
+        if(loc==='server') await field('저장 위치',workspace).selectOption('server');
+        await button('PvP archive test',workspace).click();
+        await saved.getByText(/로비 상대 2번/).waitFor();
+        assert.equal(await field('실제 경기 결과',saved).inputValue(),'win');
+        if(loc==='server') await field('정제된 PvP 입력을 실행 서버로 보내기 허용',saved).check();
+        await button('저장 입력으로 재실행',saved).click();
+        const rerun=saved.getByRole('region',{name:'PvP 재실행 결과'});
+        await rerun.getByText(/아군 첫 합법 행동 · 조건부 승률 0% ~ 0%/).first().waitFor();
+        assert.equal(await rerun.getByText(/아군 합법 행동 우선순위 · 조건부 승률 100% ~ 100%/).count(),2);
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1')),changedDraft);
+        await field('작업 JSON 가져오기',workspace).setInputFiles(file('restored-workspace.json',bytes));
+        await button('PvP archive test',workspace).nth(1).waitFor();
+        await workspace.getByRole('region',{name:'선택한 저장 작업'}).getByText(/실제 결과 승리/).waitFor();
+        assert.equal(await button('PvP archive test',workspace).count(),2);
+        const malformed=JSON.parse(bytes);
+        const table=malformed.payload.record.inventory.tables.find(doc=>doc.file==='version.json');
+        table.source=JSON.stringify({...JSON.parse(table.source), accessToken:'not-for-storage'});
+        await field('작업 JSON 가져오기',workspace).setInputFiles(file('unsafe-workspace.json',JSON.stringify(malformed)));
+        await workspace.getByRole('alert').filter({hasText:/계정·인증 필드/}).waitFor();
+        assert.equal(await button('PvP archive test',workspace).count(),2);
+        console.log('PvP workspace',loc,'archived, actual result updated, exported/imported and re-executed after changing lineup');
         console.log('PvP lobby UI',loc,'100% favorable, 0% → 100% by policy, unassemblable, and unexplored; Native parity and draft preservation');
     }finally{await page.close();}
 }

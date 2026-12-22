@@ -20,6 +20,7 @@ import type { Comparison, Payload } from '../workspace/model';
 import { openDraft, saveDraft, type Draft } from '../scenario-builder/draft';
 import type { GoalSheet } from '../scenario-builder/GoalAnalysis';
 import { fromBatch } from './compare';
+import type { PvpRecord } from '../scenario-builder/pvpRecord';
 import { newObservation } from '../manual-observation/model';
 
 function sessionStorageOrNone() {
@@ -57,6 +58,7 @@ export function Simulator() {
     const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
     const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
     const [workspacePlace, setWorkspacePlace] = useState<WorkspacePlace>('local');
+    const [pvpSave, setPvpSave] = useState<PvpRecord>();
     const [currentParty, setCurrentParty] = useState<Extract<Payload, { kind: 'party' }>>();
     const [currentGear, setCurrentGear] = useState<Extract<Payload, { kind: 'gear' }>>();
     const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
@@ -80,7 +82,7 @@ export function Simulator() {
             setView('battle'); setSmallPane('battle');
             await store.openArchivedBatch(value.run.snapshot); return;
         }
-        if (value.kind === 'gear' || value.kind === 'party') return;
+        if (value.kind === 'gear' || value.kind === 'party' || value.kind === 'pvp') return;
         const documents = value.kind === 'lineup' ? value.documents : value.kind === 'goal' ? value.request.documents : value.result.input.documents;
         if (!window.confirm('현재 탭의 편집 문서를 저장된 작업의 문서로 바꾸시겠습니까? 저장 목록은 변경하지 않습니다.')) return;
         await store.loadWorkspace('', documents);
@@ -234,6 +236,7 @@ export function Simulator() {
                         const result = await store.query(request);
                         return result?.kind === 'opponent_team_spec_evaluation' ? result : undefined;
                     }}
+                    recordLobby={record => { setPvpSave(record); setView('workspace'); }}
                     openOpponentWitness={witness => {
                         setView('battle'); setSmallPane('battle');
                         void store.openArchivedBatch({ kind: 'simulation_ended', state: witness.state,
@@ -303,7 +306,14 @@ export function Simulator() {
                     }}/>
             </div>
             {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy} place={workspacePlace} setPlace={setWorkspacePlace}
+                pvpSave={pvpSave}
+                pvpConsent={browser ? undefined : { allowed: s.allowAccountTransfer, change: value => store.setAccountTransfer(value) }}
+                evaluatePvp={async request => {
+                    const result = await store.query(request);
+                    return result?.kind === 'opponent_team_spec_evaluation' ? result : undefined;
+                }}
                 active={{
+                    pvp: pvpSave ? { kind: 'pvp', record: pvpSave } : undefined,
                     lineup: { kind: 'lineup', draft, documents: s.documents },
                     goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, gear: currentGear, party: currentParty, comparison,
                     kifu: s.record ? { kind: 'kifu', record: s.record } : undefined,

@@ -6,7 +6,7 @@ import type { StoredEntry, WorkspaceRepository, WorkspaceRow } from './repositor
 const resourcePath = '/api/v1/resources';
 const resourceKinds = {
     lineup: 'lineup', goal: 'analysis-definition', analysis: 'analysis', inverse: 'inverse-search',
-    kifu: 'kifu', batch: 'scenario', gear: 'content', party: 'content', comparison: 'content'
+    kifu: 'kifu', batch: 'scenario', gear: 'content', party: 'content', comparison: 'content', pvp: 'content'
 } as const;
 const browserKinds: Record<string, WorkspaceRow['kind']> = {
     lineup: 'lineup', 'analysis-definition': 'goal', analysis: 'analysis', 'inverse-search': 'inverse',
@@ -109,8 +109,8 @@ export const serverWorkspace: WorkspaceRepository = {
     },
     async read(id) { return unpack(await call(itemPath(id))); },
     async write(entry) { return unpack(await call('', 'POST', wire(entry))); },
-    async edit(current, info) {
-        return unpack(await call(itemPath(current.info.id), 'PUT', wire({ info, payload: current.payload }), expected(current)));
+    async edit(current, info, payload = current.payload) {
+        return unpack(await call(itemPath(current.info.id), 'PUT', wire({ info, payload }), expected(current)));
     },
     async remove(current) { await call(itemPath(current.info.id), 'DELETE', undefined, expected(current)); }
 };

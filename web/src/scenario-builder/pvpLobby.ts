@@ -8,7 +8,7 @@ const staticFiles = new Set(['version','archive-bonus','buffs','char-level-max',
 export const lobbyMaxBytes = 4 * 1024 * 1024;
 type Json = Record<string, unknown>;
 type Character = { CharUID:string; CharID:number; Exp:number; TransStar:number; FusionCharID:number; FusionLevel:number; LevelMaxStep:number };
-type Item = Record<string, number | string | number[] | Record<string,number>[]>;
+type Item = { CharUID: string; ItemUID: string } & Record<string, number | string | number[] | Record<string,number>[]>;
 export type LobbyTeam = { slot:number; characters:Character[]; items:Item[]; displayedPower:number | null; problem?:string };
 const object = (value: unknown): Json => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('PvP JSON 객체 구조를 확인하세요.');
