@@ -230,6 +230,10 @@ export function Simulator() {
                         const result = await store.query(request);
                         return result?.kind === 'opponent_hypothesis_evaluation' ? result : undefined;
                     }}
+                    evaluateLobby={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'opponent_team_spec_evaluation' ? result : undefined;
+                    }}
                     compareBatch={documents => store.comparisonBatch(documents)}
                     compareGoal={async request => {
                         const result = await store.query(request);

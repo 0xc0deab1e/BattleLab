@@ -157,7 +157,8 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
     }
     async function send(request: Request, token: number) {
         if (current().location === 'server' && !current().allowAccountTransfer &&
-            (request.op === 'import_outerplane' || request.op === 'optimize_gear' || request.op === 'optimize_joint' || request.op === 'optimize_multi_party'))
+            (request.op === 'import_outerplane' || request.op === 'optimize_gear' || request.op === 'optimize_joint' ||
+                request.op === 'optimize_multi_party' || request.op === 'evaluate_opponent_team_specs'))
             throw new ExecutionFailure('account_transfer_required', '서버로 계정 파일과 인벤토리를 보내려면 실행 위치 설정에서 전송을 허용하거나 브라우저 WASM을 선택하세요.', false);
         const reply = await requestOnHost(request, token);
         if (token !== epoch) return;
@@ -506,7 +507,7 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 } finally { await Promise.allSettled(clients.map(host => host.close())); }
             });
         },
-        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'analyze_conditions' | 'inverse_search' | 'import_outerplane' | 'optimize_joint' | 'optimize_multi_party' | 'evaluate_opponents' | 'find_battle_boundaries' | 'optimize_gear' | 'optimize_party' }> | { op: 'catalog'; documents: Document[] }) {
+        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'analyze_conditions' | 'inverse_search' | 'import_outerplane' | 'optimize_joint' | 'optimize_multi_party' | 'evaluate_opponents' | 'evaluate_opponent_team_specs' | 'find_battle_boundaries' | 'optimize_gear' | 'optimize_party' }> | { op: 'catalog'; documents: Document[] }) {
             let result: Data | undefined;
             return perform(request.op === 'catalog' ? '콘텐츠 검증' :
                 request.op === 'import_outerplane' ? 'OUTERPLANE 스탯 조립' :
@@ -514,6 +515,7 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 request.op === 'optimize_multi_party' ? '복수 전투 공동 배정' :
                 request.op === 'optimize_joint' ? '파티·장비 통합 최적화' :
                 request.op === 'evaluate_opponents' ? '복수 상대 가설 평가' :
+                request.op === 'evaluate_opponent_team_specs' ? 'PvP 팀 스펙 가설 평가' :
                 request.op === 'find_battle_boundaries' ? '전투 결과 변곡점 탐색' :
                 request.op === 'optimize_gear' ? '장비 배정 최적화' :
                 request.op === 'optimize_party' ? '파티 구성 최적화' :

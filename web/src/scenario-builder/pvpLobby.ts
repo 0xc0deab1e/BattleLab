@@ -83,13 +83,14 @@ export function lobbyStaticTables(documents:Document[]):Document[] {
     return documents.filter(doc=>isLobbyStaticTable(doc.file));
 }
 
-export function lobbyImport(team:LobbyTeam, kit:Document[], assumption:1|5):ImportRequest{
+export function lobbyImport(team:LobbyTeam, kit:Document[], assumption?:1|5):ImportRequest{
     if(team.problem || team.characters.length!==4) throw new Error('유효한 4자리 상대 편성이 필요합니다.');
     const files=lobbyStaticTables(kit);
     const version=object(JSON.parse(files.find(doc=>doc.file==='version.json')?.source??'null'));
     if(typeof version.resVersion!=='string'||typeof version.hash!=='string')throw new Error('정적 테이블의 버전 정보가 없습니다.');
     return {op:'import_outerplane',version:{schema:integer(version.schema),resource:version.resVersion,hash:version.hash},
         includeInventory:false,files:[...files,
-            {file:'user_character.json',source:JSON.stringify({CharList:team.characters.map(row=>({...row,First:assumption,Second:assumption,Ultimate:assumption}))})},
+            {file:'user_character.json',source:JSON.stringify({CharList:team.characters.map(row=>assumption === undefined ? row :
+                {...row,First:assumption,Second:assumption,Ultimate:assumption})})},
             {file:'user_item.json',source:JSON.stringify({ItemList:team.items})}]};
 }

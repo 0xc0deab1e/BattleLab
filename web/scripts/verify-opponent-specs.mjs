@@ -80,6 +80,10 @@ export async function verifyOpponentSpecs(native, other) {
         report.candidates.filter(row => row.status !== 'unassemblable').map(row => row.id));
     assert(report.evaluation.policies[0].results.every(row => row.evidence.complete && row.victoryRate?.numerator === '0'));
     assert.deepEqual(report.evaluation.policies[0].results.map(row => row.goalObservations[0].observed), [['No'], ['Yes'], ['No'], ['Yes']]);
+    const { actors: _, ...teamSpec } = input.teamSpec;
+    const ranked = await run({ ...input, policies: [{ id: 'wait', firstLegal: true }],
+        teamSpec: { ...teamSpec, legalPolicy: { skillSlots: [2] } } });
+    assert.deepEqual(ranked, report);
     const seed = await run({ ...input, mode: 'seed', seeds: ['17'] });
     assert.deepEqual(seed.coverage, report.coverage);
     assert(seed.evaluation.policies[0].results.every(row => row.victoryRate?.numerator === '0'));

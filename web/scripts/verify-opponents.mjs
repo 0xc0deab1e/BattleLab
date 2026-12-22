@@ -9,9 +9,9 @@ export const opponentExample = {
     op: 'evaluate_opponents', mode: 'exact', teamId: 'blue',
     documents: [{ file: 'opponents.battle', source: `
       (unit ally (stats (speed 100) (max_hp 100))
-        (skill risky (input_targets enemies 1)
+        (skill risky (slot 1) (input_targets enemies 1)
           (effect hit (chance 75% (targets chosen (damage 70)) (targets chosen (damage 0)))))
-        (skill safe (input_targets enemies 1)
+        (skill safe (slot 3) (input_targets enemies 1)
           (effect hit (chance 50% (targets chosen (damage 120)) (targets chosen (damage 0))))))
       (unit weak (stats (speed 10) (max_hp 60)) (skill wait (slot 1) (input_targets none)))
       (unit strong (stats (speed 10) (max_hp 120))
@@ -72,6 +72,19 @@ export async function verifyOpponents(native, wasm) {
     const withLegal = (hypotheses, legalPolicy) => hypotheses.map(({ actors, ...row }) => ({ ...row, legalPolicy }));
     const legal = { ...opponentExample, hypotheses: withLegal(opponentExample.hypotheses, {}) };
     assert.deepEqual(await run(legal), exact);
+    const twoSides = { ...legal, policies: [
+        { id: 'risky', firstLegal: true },
+        { id: 'safe', legalPolicy: { skillSlots: [3, 1] } }
+    ] };
+    assert.deepEqual(await run(twoSides), exact);
+    const ambiguous = await native({ ...twoSides, policies: [{ id: 'ambiguous', firstLegal: true, legalPolicy: {} }] });
+    assert.equal(ambiguous.error.code, 'invalid_analysis');
+    const throughBattleEnd = await run({ ...twoSides, requireBattleEnd: true, horizon: { maxDepth: 1 },
+        goals: [{ name: 'blue victory', condition: { kind: 'victory', teamId: 'blue' } }] });
+    const depthCutoff = throughBattleEnd.policies[1].results[1];
+    assert.equal(number(depthCutoff.success.lower), 0.5);
+    assert.equal(number(depthCutoff.success.upper), 1);
+    assert.equal(number(depthCutoff.evidence.unexplored), 0.5);
     const seedLegal = { ...legal, mode: 'seed', seeds: Array.from({ length: 64 }, (_, i) => String(i)) };
     assert.deepEqual(await run(seedLegal), seed);
     const bySlot = await run({ ...legal, hypotheses: withLegal(legal.hypotheses, { skillSlots: [1, 3, 2] }) });

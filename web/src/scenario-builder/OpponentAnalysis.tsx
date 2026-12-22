@@ -8,7 +8,7 @@ import { actionPolicy, integer, parseSeeds, probability } from './partyModel';
 
 import { PublicOpponentSpec } from './PublicOpponentSpec';
 
-type Priorities = Request['policies'][number]['actors'];
+type Priorities = NonNullable<Request['policies'][number]['actors']>;
 type Choice = Priorities[number]['choices'][number];
 type Hypothesis = { id: string; roster: Participant[]; catalog: Catalog; actors: Priorities; weight: string; context?: string; legalPolicy?: LegalOpponentPolicy };
 type Policy = { id: string; actors: Priorities };
@@ -224,7 +224,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
     </details>;
 }
 
-function LegalPolicyEditor({ value, set }: { value: LegalOpponentPolicy; set: (value: LegalOpponentPolicy) => void }) {
+export function LegalPolicyEditor({ value, set }: { value: LegalOpponentPolicy; set: (value: LegalOpponentPolicy) => void }) {
     return <>
         <p className="muted">합법 행동의 우선순위를 가정한 정책입니다. 승률은 선택한 가정에 따릅니다.</p>
         <label>스킬 우선순위<select aria-label="스킬 우선순위" value={(value.skillSlots ?? [3, 2, 1]).join('')} onChange={e =>

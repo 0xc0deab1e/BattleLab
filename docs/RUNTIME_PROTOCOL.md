@@ -68,9 +68,11 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 ### 복수 상대 가설 평가
 
-`evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, `fighters` 교체 목록과 `actors` 또는 `legalPolicy`를 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. `actors`는 해당 정책이 제어하는 참가자 전체의 명시 우선순위다.
+`evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, `fighters` 교체 목록과 상대 정책을 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. `actors`는 해당 정책이 제어하는 참가자 전체의 명시 우선순위다.
 
-`legalPolicy: {}`는 상대 편성 전체에 S3→S2→S1, 버스트 미사용, 합법 행동 열거 순서를 적용한다. `skillSlots`로 1–3의 중복 없는 순서를 지정한다. 지정된 슬롯 뒤에는 슬롯 번호가 없는 합법 스킬이 오며, 생략한 번호의 스킬은 고르지 않는다. `burst`의 `highest_available`은 동일 스킬 우선순위에서 가장 높은 합법 버스트를 고른다. `targets`의 `lowest_hp`는 합법 대상 목록의 현재 HP를 목록 순서대로 비교하고, 동률이면 기존 열거 순서를 유지한다. AP, 쿨타임, 상태, 대상 수, 자동 행동 및 추가 턴 처리는 기존 엔진 선택 계약을 따른다. 일치하는 선택이 없으면 정책 거부를 기록한다. 이 정책의 승률은 입력한 우선순위에 대한 조건부 결과이며 실게임 방어 AI는 별도 검증 대상이다.
+`policies`의 아군 정책과 `hypotheses`의 상대 정책은 각각 `actors`, `legalPolicy`, `firstLegal: true` 중 하나를 받는다. `firstLegal`은 기존 합법 행동 열거 순서의 첫 선택이다. `legalPolicy: {}`는 해당 진영에 S3→S2→S1, 버스트 미사용, 합법 행동 열거 순서를 적용한다. `skillSlots`로 1–3의 중복 없는 순서를 지정한다. 지정된 슬롯 뒤에는 슬롯 번호가 없는 합법 스킬이 오며, 생략한 번호의 스킬은 고르지 않는다. `burst`의 `highest_available`은 동일 스킬 우선순위에서 가장 높은 합법 버스트를 고른다. `targets`의 `lowest_hp`는 합법 대상 목록의 현재 HP를 목록 순서대로 비교하고, 동률이면 기존 열거 순서를 유지한다. AP, 쿨타임, 상태, 대상 수, 자동 행동 및 추가 턴 처리는 기존 엔진 선택 계약을 따른다. 일치하는 선택이 없으면 정책 거부를 기록한다.
+
+`requireBattleEnd: true`는 전투 종료까지 도달하지 못한 경로를 실패로 확정하지 않는다. Exact의 행동 깊이·전투 턴 한도는 미탐색 질량으로 남기며 Seed의 해당 경로는 미확정으로 남긴다. 로비 비교는 이 옵션과 승리 목표를 함께 사용한다.
 
 ### 네 자리 상대 스펙 가설
 
@@ -79,7 +81,7 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 - `inventory`는 기존 장비 배정과 같은 Import 입력이다. 정규화 결과의 `position`으로 상대 슬롯을 연결한다. 지정한 상대 캐릭터의 정의와 편성 정의가 일치해야 한다. 조립은 연결된 캐릭터에 장착된 장비와 전투 효과를 사용한다.
 - `slots`는 정확히 네 개의 `{ actorId, position, profiles }` 행이다. 각 행에 최대 12개의 `{ id, effectiveLevel?, transcendence?, skills? }`를 지정한다. `transcendence`는 내부 랭크, `skills`는 `first`, `second`, `ultimate`의 1–5단계 맵이다. 조립 입력에서 확인된 랭크와 스킬, `inventory.overrides`로 지정한 유효 레벨은 고정한다. 입력·프로필을 합쳐 스킬 세 단계와 랭크가 정해져야 전투에 사용할 수 있다.
 - `accountProfiles`는 최대 12개의 `{ id, archiveLevel?, gifts? }` 행이다. 팀당 하나를 네 슬롯에 같이 적용한다. `gifts`는 기아스 노드 ID와 단계의 완전한 가정이고, 빈 객체는 명시적인 기아스 미적용 가정이다. `{ id }`는 입력에 있는 보정을 사용하며 누락된 보정은 미확인으로 유지한다. 도감·기아스가 확인된 입력에 프로필을 덮어쓰면 조립 불가다.
-- `actors`는 네 상대의 기존 명시 우선순위다. 계정 프로필 순서와 슬롯별 프로필 순서의 곱을 `budget`에 지정한 최대 12개까지 시도한다. 조립 불가도 시도 횟수에 포함된다.
+- 상대 팀 정책은 네 상대의 `actors`, `legalPolicy`, `firstLegal: true` 중 하나다. 계정 프로필 순서와 슬롯별 프로필 순서의 곱을 `budget`에 지정한 최대 12개까지 시도한다. 조립 불가도 시도 횟수에 포함된다. 조립된 슬롯의 `levels`는 설정된 스킬 ID와 강화 단계다.
 
 응답은 `coverage`의 총 후보 수, 시도 수, 미탐색 수, 조립 불가 수와 후보별 확인된 단계·가정·진단을 돌려준다. `evaluated_unconfirmed`는 조립 가능한 조건부 입력이다. 계산하지 못한 계정 보정은 그 상태로 표시한다. `evaluation`의 같은 ID에서 승률과 기존 Seed/Exact 근거를 읽을 수 있고, 모든 시도가 조립 불가면 `evaluation`은 `null`이다. 평균과 최악값의 범위는 조립한 후보 집합이다. 표시 전투력을 검증할 근거가 필요한 경우에도 이 경로의 후보 집합은 장비와 성장 프로필로 정해진다. 합성 실행 예제는 [팀 스펙 평가 검증 스크립트](../web/scripts/verify-opponent-specs.mjs)에 있다.
 

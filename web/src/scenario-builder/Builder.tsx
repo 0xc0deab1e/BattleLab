@@ -33,7 +33,7 @@ import { GrowthBattle, type BattleCandidate, type ComparisonBattle } from './Gro
 import type { Comparison } from '../workspace/model';
 import { OpponentAnalysis } from './OpponentAnalysis';
 import { PvpLobbyAnalysis } from './PvpLobbyAnalysis';
-import type { OpponentEvaluationRequest, OpponentEvaluationResult } from '../contracts/protocol';
+import type { OpponentEvaluationRequest, OpponentEvaluationResult, OpponentTeamSpecRequest, OpponentTeamSpecResult } from '../contracts/protocol';
 import { OpponentLineup } from './OpponentLineup';
 import { PveOpenings } from './PveOpenings';
 import { effectiveWeaknessGauge } from './draft';
@@ -50,6 +50,7 @@ type Props = {
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
     evaluateOpponents: (request: OpponentEvaluationRequest) => Promise<OpponentEvaluationResult | undefined>;
+    evaluateLobby: (request: OpponentTeamSpecRequest) => Promise<OpponentTeamSpecResult | undefined>;
     compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
     openComparison: (value: Comparison) => void;
@@ -744,7 +745,7 @@ export function Builder(props: Props) {
         </nav>
         <div hidden={tool !== 'goal'}><PvpLobbyAnalysis draft={draft} catalog={stale ? undefined : catalog} busy={busy} session={gearSession}
             accountConsent={props.accountConsent} account={props.accountRequest} catalogRequest={props.catalogRequest}
-            analyze={props.analyze} open={docs=>props.execute(docs,'prepare')}
+            run={props.evaluateLobby} open={docs=>props.execute(docs,'prepare')}
             save={(file,source)=>setWarning(download(file,source))}/></div>
         <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={goalActors} statuses={catalog?.statuses ?? []} statusNames={statusNames} display={goalLabels}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem

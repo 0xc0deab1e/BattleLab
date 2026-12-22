@@ -9,6 +9,31 @@ module internal HypothesisProtocol =
     open Projection
 
     let private invalid message = raise (AnalysisProtocolError message)
+    type SidePolicy =
+        | Explicit of JsonObject list
+        | Legal of JsonObject
+        | FirstLegal
+
+    let readPolicy (permitted: Set<string>) (row: JsonObject) =
+        match row.ContainsKey "actors", row.ContainsKey "legalPolicy", row.ContainsKey "firstLegal" with
+        | true, false, false ->
+            let actors = AnalysisProtocol.rows "actors" 1 32 row |> List.map AnalysisProtocol.objectValue
+            let ids = actors |> List.map (AnalysisProtocol.text "actorId")
+            if List.distinct ids <> ids || Set.ofList ids <> permitted then
+                invalid "Provide priorities for exactly the participants controlled by the policy."
+            Explicit actors
+        | false, true, false -> Legal (AnalysisProtocol.objectValue row["legalPolicy"])
+        | false, false, true ->
+            match row["firstLegal"] with
+            | :? JsonValue as value when value.TryGetValue<bool>() = (true, true) -> FirstLegal
+            | _ -> invalid "firstLegal must be true."
+        | _ -> invalid "Provide exactly one of actors, legalPolicy, or firstLegal."
+
+    let policyField = function
+        | Explicit rows -> "actors", array (fun (row: JsonObject) -> row.DeepClone()) rows
+        | Legal row -> "legalPolicy", row.DeepClone()
+        | FirstLegal -> "firstLegal", flag true
+
     let private legalPolicy (world: Scenario) (row: JsonObject) =
         if row |> Seq.exists (fun field -> not (List.contains field.Key ["skillSlots"; "burst"; "targets"]) || isNull field.Value) then
             invalid "Legal policy accepts skillSlots, burst and targets."
@@ -77,16 +102,11 @@ module internal HypothesisProtocol =
         if allies.IsEmpty || opponents.IsEmpty then invalid "teamId must have allies and opponents."
         let damageTeam = DamageParticipant.Team team
         let damage = MetricExpr.Damage(Some damageTeam, None, EventRange.ThroughCheckpoint)
-        let priorities permitted row =
-            let actors = AnalysisProtocol.rows "actors" 1 32 row |> List.map AnalysisProtocol.objectValue
-            let ids = actors |> List.map (AnalysisProtocol.text "actorId")
-            if List.distinct ids <> ids || Set.ofList ids <> (permitted |> Map.keys |> Set.ofSeq) then
-                invalid "Provide priorities for exactly the participants controlled by the policy."
-            actors
+        let forSide actors = readPolicy (actors |> Map.keys |> Set.ofSeq)
         let policies =
             AnalysisProtocol.rows "policies" 1 8 request |> List.map (fun node ->
                 let row = AnalysisProtocol.objectValue node
-                AnalysisProtocol.text "id" row, priorities allies row)
+                AnalysisProtocol.text "id" row, forSide allies row)
         let hypotheses =
             AnalysisProtocol.rows "hypotheses" 1 12 request |> List.map (fun node ->
                 let row = AnalysisProtocol.objectValue node
@@ -108,13 +128,7 @@ module internal HypothesisProtocol =
                     | None -> assemble swaps |> function Ok world -> world | Error e -> invalid e.Message
                 let weight = AnalysisProtocol.optional "weight" (fun key row -> AnalysisProtocol.rational row[key]) row
                 if weight |> Option.exists (fun w -> w.Numerator < 0I) then invalid "Hypothesis weights must be nonnegative."
-                let actors, select =
-                    match row["legalPolicy"] with
-                    | null -> priorities opponents row, None
-                    | preset ->
-                        if row.ContainsKey "actors" then invalid "Provide either actors or legalPolicy for each hypothesis."
-                        [], Some(legalPolicy world (AnalysisProtocol.objectValue preset))
-                AnalysisProtocol.text "id" row, world, (actors, select), weight)
+                id, world, forSide opponents row, weight)
         let distinct = List.map (fun (id, _) -> id) policies
         let hypothesisIds = List.map (fun (id, _, _, _) -> id) hypotheses
         if List.distinct distinct <> distinct || List.distinct hypothesisIds <> hypothesisIds then
@@ -127,13 +141,29 @@ module internal HypothesisProtocol =
             else Some (List.map (fun value -> divide value (sum explicit)) explicit)
         let detail = AnalysisProtocol.summarizeEvidence request
         let cases = policies.Length * hypotheses.Length
-        let options world ally (rival, selectPreset) =
+        let terminalOnly =
+            match request["requireBattleEnd"] with
+            | null -> false
+            | :? JsonValue as value ->
+                match value.TryGetValue<bool>() with
+                | true, enabled -> enabled
+                | _ -> invalid "requireBattleEnd must be a boolean."
+            | _ -> invalid "requireBattleEnd must be a boolean."
+        let options world ally rival =
             let input = request.DeepClone().AsObject()
-            input["policy"] <- obj ["kind", str "priorities"; "actors", array (fun (row: JsonObject) -> row.DeepClone()) (ally @ rival)]
+            let resolve = function
+                | Explicit actors -> actors, None
+                | Legal row -> [], Some(legalPolicy world row)
+                | FirstLegal -> [], Some(fun (view: PolicyContext) -> Seq.tryHead view.Choices)
+            let allyActors, selectAlly = resolve ally
+            let rivalActors, selectRival = resolve rival
+            let explicitActors = allyActors @ rivalActors
+            input["policy"] <-
+                if explicitActors.IsEmpty then obj ["kind", str "first_legal"]
+                else obj ["kind", str "priorities"; "actors", array (fun (row: JsonObject) -> row.DeepClone()) explicitActors]
             let select explicit (view: PolicyContext) =
-                match selectPreset with
-                | Some preset when opponents.ContainsKey view.Turn.ActorId -> preset view
-                | _ -> explicit view
+                let selection = if allies.ContainsKey view.Turn.ActorId then selectAlly else selectRival
+                (defaultArg selection explicit) view
             AnalysisProtocol.readEvaluationWith select world input cases
         let measure (history: SearchHistory) =
             let final = history.Path.FinalState
@@ -152,10 +182,17 @@ module internal HypothesisProtocol =
                 match requested with
                 | AnalysisProtocol.SeedEvaluation _ -> observations.Add(measure history)
                 | _ -> ()
-                eligible history
+                let verdict = eligible history
+                match terminalOnly, verdict, history.Path.End with
+                | true, Verdict.Yes, (PathEnd.ScenarioTurnLimit | PathEnd.DepthLimit) -> Verdict.Unknown
+                | _ -> verdict
             let evaluation =
                 match requested with
-                | AnalysisProtocol.ExactEvaluation exact -> AnalysisProtocol.ExactEvaluation { exact with RetainLeaves = true }
+                | AnalysisProtocol.ExactEvaluation exact ->
+                    let settings =
+                        if terminalOnly then { exact.Settings with Window = Some { ThroughTime = None; StopAt = [WindowBoundary.BattleEnd] } }
+                        else exact.Settings
+                    AnalysisProtocol.ExactEvaluation { exact with Settings = settings; RetainLeaves = true }
                 | value -> value
             let verdict, evidence, goals =
                 AnalysisProtocol.evaluate world threshold goals evaluateEligibility evaluation
