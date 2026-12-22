@@ -386,7 +386,7 @@ type RuntimeSession() =
                 if isNull json || json.Length > OuterplaneImport.maxRequestChars then fail "request_limit" "Request exceeds the JSON limit."
                 let request = JsonNode.Parse(json) |> asObject
                 let operation = text "op" request
-                if not (List.contains operation ["import_outerplane"; "optimize_gear"; "optimize_joint"; "optimize_multi_party"]) && json.Length > 2000000 then
+                if not (List.contains operation ["import_outerplane"; "optimize_gear"; "optimize_joint"; "optimize_multi_party"; "evaluate_opponent_team_specs"]) && json.Length > 2000000 then
                     fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
@@ -425,12 +425,17 @@ type RuntimeSession() =
                             | AnalysisProtocolError message -> fail "invalid_analysis" message
                             | :? ArgumentException as error -> fail "import_error" error.Message
                             | :? OverflowException as error -> fail "import_error" error.Message)
-                    | "evaluate_opponents" ->
+                    | "evaluate_opponents" | "evaluate_opponent_team_specs" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario
                         measure "analysisMs" (fun () ->
-                            try HypothesisProtocol.run engineVersion validateDepth scenario assemble request
-                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
+                            try
+                                if operation = "evaluate_opponents" then HypothesisProtocol.run engineVersion validateDepth scenario assemble request
+                                else OpponentSpecProtocol.run engineVersion validateDepth scenario assemble request
+                            with
+                            | AnalysisProtocolError message -> fail "invalid_analysis" message
+                            | :? ArgumentException as error -> fail "import_error" error.Message
+                            | :? OverflowException as error -> fail "import_error" error.Message)
                     | "optimize_party" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario

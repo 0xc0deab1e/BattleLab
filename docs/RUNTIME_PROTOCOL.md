@@ -70,6 +70,17 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 `evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, 적 팀의 `actors` 우선순위, `fighters` 교체 목록을 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. 각 정책·가설은 자신이 제어하는 참가자들의 우선순위를 명시해야 한다.
 
+### 네 자리 상대 스펙 가설
+
+`evaluate_opponent_team_specs`는 같은 아군 정책, 목표, 조건과 Seed/Exact 예산을 받아 기존 상대 평가를 실행한다. `hypotheses` 자리에 `teamSpec`을 사용한다. HTTP 경로는 `/api/v1/execute/evaluate_opponent_team_specs`다.
+
+- `inventory`는 기존 장비 배정과 같은 Import 입력이다. 정규화 결과의 `position`으로 상대 슬롯을 연결한다. 지정한 상대 캐릭터의 정의와 편성 정의가 일치해야 한다. 조립은 연결된 캐릭터에 장착된 장비와 전투 효과를 사용한다.
+- `slots`는 정확히 네 개의 `{ actorId, position, profiles }` 행이다. 각 행에 최대 12개의 `{ id, effectiveLevel?, transcendence?, skills? }`를 지정한다. `transcendence`는 내부 랭크, `skills`는 `first`, `second`, `ultimate`의 1–5단계 맵이다. 조립 입력에서 확인된 랭크와 스킬, `inventory.overrides`로 지정한 유효 레벨은 고정한다. 입력·프로필을 합쳐 스킬 세 단계와 랭크가 정해져야 전투에 사용할 수 있다.
+- `accountProfiles`는 최대 12개의 `{ id, archiveLevel?, gifts? }` 행이다. 팀당 하나를 네 슬롯에 같이 적용한다. `gifts`는 기아스 노드 ID와 단계의 완전한 가정이고, 빈 객체는 명시적인 기아스 미적용 가정이다. `{ id }`는 입력에 있는 보정을 사용하며 누락된 보정은 미확인으로 유지한다. 도감·기아스가 확인된 입력에 프로필을 덮어쓰면 조립 불가다.
+- `actors`는 네 상대의 기존 명시 우선순위다. 계정 프로필 순서와 슬롯별 프로필 순서의 곱을 `budget`에 지정한 최대 12개까지 시도한다. 조립 불가도 시도 횟수에 포함된다.
+
+응답은 `coverage`의 총 후보 수, 시도 수, 미탐색 수, 조립 불가 수와 후보별 확인된 단계·가정·진단을 돌려준다. `evaluated_unconfirmed`는 조립 가능한 조건부 입력이다. 계산하지 못한 계정 보정은 그 상태로 표시한다. `evaluation`의 같은 ID에서 승률과 기존 Seed/Exact 근거를 읽을 수 있고, 모든 시도가 조립 불가면 `evaluation`은 `null`이다. 평균과 최악값의 범위는 조립한 후보 집합이다. 표시 전투력을 검증할 근거가 필요한 경우에도 이 경로의 후보 집합은 장비와 성장 프로필로 정해진다. 합성 실행 예제는 [팀 스펙 평가 검증 스크립트](../web/scripts/verify-opponent-specs.mjs)에 있다.
+
 `policies`에 여러 아군 정책을 입력하면 모든 가설에 같은 정책 목록을 적용한다. 정책은 해당 행동 시점의 공개 합법 선택지와 고정 우선순위로 선택한다. 숨은 스탯과 상대 가설 ID를 정책에 노출하지 않는다. `completeInformation`은 가설 ID를 알고 가설별로 제공된 정책 중 하나를 고르는 기준선이다. 탐색이 잘렸으면 최고 하한의 정책 ID와 정책 집합의 가능한 상한을 함께 반환한다. 가설에 대한 새 정책을 생성하는 방식은 별도 연구 범위다.
 
 결과는 목표 성공 하한·상한, 목표 관측, 각 가설의 승리율·기대 생존 인원·아군 누적 정산 HP 피해를 포함한다. 측정 질량이 1 미만이면 기대값은 null이다. 아군 피해에 미산정 접촉이 포함돼도 기대 피해는 null이다. `aggregate`는 목표 성공률의 산술 평균, 최악값과 가중 평균을 반환한다. 가중치는 모두 생략하거나 모두 명시한다. 총합이 양수인 비음수 가중치는 정규화하며 전투 내부 Exact 확률과 구분한다. 가중치를 생략하면 `weighted`는 null이다.

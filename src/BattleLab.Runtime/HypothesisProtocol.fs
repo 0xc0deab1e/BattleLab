@@ -21,7 +21,7 @@ module internal HypothesisProtocol =
     let private minR a b = if greater a b then b else a
     let private maxR a b = if greater a b then a else b
 
-    let run engine validateDepth (baseline: Scenario)
+    let runPrepared engine validateDepth (baseline: Scenario) (prepared: Map<string, Scenario>)
             (assemble: (string * string * string * string) list -> Result<Scenario, Diagnostic>) (request: JsonObject) =
         let team = AnalysisProtocol.text "teamId" request
         let actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
@@ -54,7 +54,11 @@ module internal HypothesisProtocol =
                         actor, opponent, AnalysisProtocol.text "definitionId" replacement, fighter)
                 if (swaps |> List.distinctBy (fun (actor, _, _, _) -> actor)).Length <> swaps.Length then
                     invalid "Each opponent may be replaced once per hypothesis."
-                let world = assemble swaps |> function Ok world -> world | Error e -> invalid e.Message
+                let id = AnalysisProtocol.text "id" row
+                let world =
+                    match Map.tryFind id prepared with
+                    | Some world -> world
+                    | None -> assemble swaps |> function Ok world -> world | Error e -> invalid e.Message
                 let weight = AnalysisProtocol.optional "weight" (fun key row -> AnalysisProtocol.rational row[key]) row
                 if weight |> Option.exists (fun w -> w.Numerator < 0I) then invalid "Hypothesis weights must be nonnegative."
                 AnalysisProtocol.text "id" row, world, priorities opponents row, weight)
@@ -158,3 +162,6 @@ module internal HypothesisProtocol =
                  obj ["id", str policyId; "information", str "public_legal_choices"
                       "results", array id rows; "aggregate", aggregate values])
              "completeInformation", obj ["information", str "hypothesis_id"; "results", array snd oracle; "aggregate", aggregate (List.map fst oracle)]]
+
+    let run engine validateDepth baseline assemble request =
+        runPrepared engine validateDepth baseline Map.empty assemble request

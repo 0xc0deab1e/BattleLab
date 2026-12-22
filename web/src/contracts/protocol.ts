@@ -340,6 +340,41 @@ export const opponentResult = z.object({
 });
 export type OpponentEvaluationResult = z.infer<typeof opponentResult>;
 
+type SlotSpecProfile = { id: string; effectiveLevel?: number; transcendence?: number;
+    skills?: Partial<Record<'first' | 'second' | 'ultimate', number>> };
+type OpponentTeamSpec<Mode extends 'seed' | 'exact'> =
+    Omit<OpponentEvaluation<Mode>, 'op' | 'hypotheses'> & {
+        op: 'evaluate_opponent_team_specs';
+        teamSpec: {
+            inventory: Omit<ImportRequest, 'op' | 'includeInventory'>;
+            actors: z.infer<typeof opponentActor>[];
+            slots: { actorId: string; position: number; profiles: SlotSpecProfile[] }[];
+            accountProfiles: { id: string; archiveLevel?: number; gifts?: Record<string, number> }[];
+            budget: number;
+        };
+    };
+export type OpponentTeamSpecRequest = OpponentTeamSpec<'seed'> | OpponentTeamSpec<'exact'>;
+const teamSpecCandidate = z.object({
+    id: z.string(), accountProfileId: z.string(), accountUncertainty: z.array(z.string()),
+    slotProfiles: z.array(z.object({ actorId: z.string(), profileId: z.string() })).length(4)
+});
+export const opponentTeamSpecResult = z.object({
+    kind: z.literal('opponent_team_spec_evaluation'), evaluation: opponentResult.nullable(),
+    coverage: z.object({ total: natural, attempted: natural, unexplored: natural, unassemblable: natural }),
+    candidates: z.array(z.union([
+        teamSpecCandidate.extend({ status: z.literal('unassemblable'), errors: z.array(z.object({ actorId: z.string(), reason: z.string() })) }),
+        teamSpecCandidate.extend({ status: z.enum(['evaluated', 'evaluated_unconfirmed']), slots: z.array(z.object({
+            actorId: z.string(), profileId: z.string(), effectiveLevel: natural, transcendence: natural,
+            skillLevels: z.array(natural.nullable()).length(3),
+            confirmed: z.object({ effectiveLevel: natural.nullable(), transcendence: natural.nullable(),
+                skillLevels: z.array(natural.nullable()).length(3) }),
+            assumptions: z.array(z.string()), diagnostics: z.array(z.string()), unsupported: z.array(z.string()),
+            stats: z.record(z.string(), z.string())
+        })).length(4) })
+    ]))
+});
+export type OpponentTeamSpecResult = z.infer<typeof opponentTeamSpecResult>;
+
 const gearObjective = z.discriminatedUnion('kind', [
     damageObjective,
     z.object({ kind: z.literal('success_probability') }),
@@ -590,7 +625,7 @@ const dataSchema = z.discriminatedUnion('kind', [
     catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
-    opponentResult,
+    opponentResult, opponentTeamSpecResult,
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
     boundaryResult, policyResult,
     z.object({ kind: z.literal('released') }),
@@ -627,6 +662,7 @@ export type Request =
     | ImportRequest
     | InverseSearchRequest
     | OpponentEvaluationRequest
+    | OpponentTeamSpecRequest
     | GearOptimizationRequest
     | PartyOptimizationRequest
     | JointOptimizationRequest
