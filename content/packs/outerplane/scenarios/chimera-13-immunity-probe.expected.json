@@ -1,0 +1,15 @@
+{
+  "seed": "37",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "probe": 10000,
+    "chimera": 167393,
+    "control": 10000
+  },
+  "skills": [
+    "apply-probes"
+  ]
+}

@@ -81,6 +81,23 @@ export async function verifyLibrary(request, compare) {
         assert.equal(pveWg('chimera-13-break-opening', 'chimera'), 0);
         assert(results.get('outerplane/chimera-13-break-opening').events.some(event =>
             event.kind === 'break_entered' && event.data.unitId === 'chimera'));
+        const immunity = results.get('outerplane/chimera-13-immunity-probe');
+        const defenseDown = 'outerplane-defense-down';
+        const statuses = id => immunity.state.units.find(unit => unit.id === id).statuses.map(status => status.id);
+        assert.deepEqual(statuses('chimera'), [defenseDown]);
+        assert.equal(statuses('control').length, 24);
+        assert(statuses('control').includes(defenseDown));
+        const attempts = id => immunity.events.filter(event => event.kind === 'effect_application_checked' &&
+            event.data.targetId === id).map(event => event.data);
+        const bossChecks = attempts('chimera');
+        const controlChecks = attempts('control');
+        assert.equal(bossChecks.length, 24);
+        assert.equal(controlChecks.length, 24);
+        assert(controlChecks.every(check => check.outcome === 'PassedApplication' &&
+            !check.checksResistance && !check.ignoresImmunity));
+        assert(bossChecks.slice(0, -1).every(check => check.outcome === 'ImmuneApplication' &&
+            !check.checksResistance && !check.ignoresImmunity));
+        assert.equal(bossChecks.at(-1).outcome, 'PassedApplication');
         assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 53);
         assert.equal(pveWg('shichifuja-very-hard-non-mage', 'shichifuja'), 60);
         for (const id of ['shichifuja-very-hard-wg', 'shichifuja-very-hard-non-mage'])
