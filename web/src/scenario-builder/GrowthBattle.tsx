@@ -6,12 +6,12 @@ import { summarizeContributions } from '../simulator/contributions';
 import type { Comparison } from '../workspace/model';
 import { generateScenario, type Draft, type Participant } from './draft';
 import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
-import { remainingCost, skillInvestmentCost, type SkillCostTier, type SkillInvestment } from './growthCost';
+import { remainingCost, skillInvestmentCost, specialInvestmentCost, specialInvestmentLabel, type SkillCostTier, type SkillInvestment, type SpecialInvestment } from './growthCost';
 import { growthTableSource, useGrowthTable } from './useGrowthTable';
 import { originalSkillLevels, patchSkillLevels } from './training';
 
 export type BattleCandidate = { name: string; actor: Participant;
-    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; skillProjectionBase?: Participant };
+    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; projectionBase?: Participant; specialInvestment?: SpecialInvestment; unpricedSpecial?: boolean };
 type Anchor = { lineup: Draft; content: Document[]; actor: BattleCandidate };
 export type ComparisonBattle = { run?: Run; error?: string };
 type Result = ComparisonBattle & { candidate: BattleCandidate; goal?: GoalResult };
@@ -80,9 +80,13 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         return to > (displayed ?? 1) ? [{ id, from, to }] : [];
     });
     const projectionMismatch = (candidate: BattleCandidate) =>
-        !!candidate.skillProjectionBase && candidate.skillProjectionBase !== baseActor;
-    const skillBasis = (candidate: BattleCandidate) => !candidate.skillInvestment ? undefined
-        : candidate.skillProjectionBase ? '스킬 성장 재조립 · 정적 스탯 포함'
+        !!candidate.projectionBase && candidate.projectionBase !== baseActor;
+    const investmentBasis = (candidate: BattleCandidate) => candidate.specialInvestment
+        ? specialInvestmentLabel[candidate.specialInvestment.kind] + ' 강화 +' + candidate.specialInvestment.from +
+            ' → +' + candidate.specialInvestment.to + ' · 동일 장착품 재조립'
+        : candidate.unpricedSpecial ? '별도 성장 실험 · 특수장비 비용 미산정'
+        : !candidate.skillInvestment ? undefined
+        : candidate.projectionBase ? '스킬 성장 재조립 · 정적 스탯 포함'
         : candidate.actor.imported ? '스킬만 실험 변경 · 조립 스탯 고정'
         : '스킬만 변경 · 편성 스탯 고정';
     function capture() {
@@ -99,7 +103,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             let actions: Draft['actions'] | undefined;
             if (next.actor.definition !== anchor.actor.actor.definition) {
                 actions = replacementPlan(anchor.lineup.actions, draft.actions, actor.id);
-            } else if (!next.skillInvestment && useEditedPlan && !sameActions(anchor.lineup.actions, draft.actions)) {
+            } else if (!next.skillInvestment && !next.specialInvestment && useEditedPlan && !sameActions(anchor.lineup.actions, draft.actions)) {
                 if (!draft.actions.length) throw new Error('대안의 일괄 실행용 행동 계획을 작성하세요.');
                 actions = draft.actions;
             }
@@ -152,10 +156,15 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         finally { setRunning(false); }
     }
     const first = results?.[0];
-    const hasSkillRows = results?.some(row => row.candidate.skillInvestment);
+    const hasSkillCandidates = candidates.some(row => row.skillInvestment);
+    const hasSpecialCandidates = candidates.some(row => row.specialInvestment);
     const tableForCosts = tableVersion.trim() ? table : undefined;
-    const costRows = results?.map(row => row.candidate.skillInvestment &&
-        skillInvestmentCost(tableForCosts, skillTier, row.candidate.skillInvestment));
+    const costRows = results?.map(({candidate}) => candidate.specialInvestment
+        ? specialInvestmentCost(tableForCosts, candidate.specialInvestment)
+        : candidate.skillInvestment && skillInvestmentCost(tableForCosts, skillTier, candidate.skillInvestment));
+    const hasCostRows = costRows?.some(Boolean);
+    const costInputName = hasSpecialCandidates ? '성장 투자 비용 입력' : '스킬 투자 비용 입력';
+    const costFileName = hasSpecialCandidates ? '성장 비용 표 JSON' : '스킬 성장 표 JSON';
     const costMaterials = new Map(costRows?.flatMap(row =>
         row ? row.known.map(item => [item.id, item.name] as const) : []));
     const damageFor = (damage: ReturnType<typeof summarizeContributions> | undefined, id: string) =>
@@ -196,7 +205,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             {projected && <Button type="button" size="compact" disabled={candidates.length >= 6 || projectionMismatch(projected)}
                 onClick={() => add(projected)}>{projected.name} 대안에 담기</Button>}
             {projected && projectionMismatch(projected) && <p className="muted">
-                스킬 재조립 후보는 조립에 사용한 편성을 기준으로 다시 고정해야 비용과 효과를 비교할 수 있습니다.
+                성장 재조립 후보는 조립에 사용한 편성을 기준으로 다시 고정해야 비용과 효과를 비교할 수 있습니다.
             </p>}
             {!!skillOptions.length && baseActor?.definition === actor.definition && <details aria-label="스킬 투자 대안">
                 <summary>스킬 강화 투자 대안 만들기</summary>
@@ -219,7 +228,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                 <Button type="button" size="compact" disabled={!changes.length || candidates.length >= 6}
                     onClick={addSkillInvestment}>스킬 투자 대안 담기</Button>
             </details>}
-            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{skillBasis(candidate) && ' · ' + skillBasis(candidate)}{' '}
+            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{investmentBasis(candidate) && ' · ' + investmentBasis(candidate)}{' '}
                 <Button type="button" size="compact" variant="ghost" aria-label={candidate.name + ' 삭제'} onClick={() => {
                     setCandidates(rows => rows.filter((_, index) => index !== i)); setResults(undefined);
                 }}>삭제</Button></li>)}</ul>}
@@ -229,12 +238,12 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             <Button type="button" size="compact" disabled={!candidates.length} onClick={() => void run()}>같은 조건으로 전투 비교</Button>
         </fieldset>}
         {failure && <p role="alert">{failure}</p>}
-        {(candidates.some(row => row.skillInvestment) || hasSkillRows) && <details open aria-label="스킬 투자 비용 입력">
-            <summary>스킬 투자 비용 입력</summary>
+        {(hasSkillCandidates || hasSpecialCandidates) && <details open aria-label={costInputName}>
+            <summary>{costInputName}</summary>
             <p><a href={growthTableSource} download>Outerpedia 기준 파일 (GV 1.11.802)</a>.
                 적용 표와 비용 등급을 직접 확인하세요. 입력 파일과 보유량은 이 화면에서만 사용하고 전송·저장하지 않습니다.</p>
             <div className="builder-fields">
-                <label>스킬 성장 표 JSON<input type="file" accept=".json,application/json" onChange={event => {
+                <label>{costFileName}<input type="file" accept=".json,application/json" onChange={event => {
                     if (event.currentTarget.files?.[0]) {
                         setTableVersion(''); setHoldings({});
                         void readGrowthTable(event.currentTarget.files[0]);
@@ -242,9 +251,9 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                 }}/></label>
                 <label>확인한 성장 표 버전<input value={tableVersion} onChange={e => setTableVersion(e.target.value)} maxLength={80}
                     placeholder="예: GV 1.11.802" disabled={!table}/></label>
-                <label>스킬 비용 표 등급<select aria-label="스킬 비용 표 등급" value={skillTier} onChange={e => setSkillTier(e.target.value as SkillCostTier | '')}>
+                {hasSkillCandidates && <label>스킬 비용 표 등급<select aria-label="스킬 비용 표 등급" value={skillTier} onChange={e => setSkillTier(e.target.value as SkillCostTier | '')}>
                     <option value="">미확인</option>{['1','2','3'].map(tier => <option key={tier}>{tier}</option>)}
-                </select></label>
+                </select></label>}
                 {[...costMaterials].map(([id, label]) => <label key={id}>{label} 보유량
                     <input type="number" min="0" step="1" value={holdings[id] ?? ''}
                         onChange={e => setHoldings({ ...holdings, [id]: e.target.value })}/>
@@ -255,7 +264,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         </details>}
         {results && <section aria-label="성장 전투 비교 결과" aria-live="polite">
             <table className="run-compare-table"><thead><tr><th>구성</th><th>첫 행동 / 본인 스킬</th><th>가한 HP 피해</th><th>최종 HP · AP / 결과</th>
-                {goalInput && <th>목표 성공 확률 범위</th>}{hasSkillRows && <th>교본 · 골드 / 부족량</th>}<th>상세</th></tr></thead><tbody>
+                {goalInput && <th>목표 성공 확률 범위</th>}{hasCostRows && <th>{hasSpecialCandidates ? '재료 · 골드 / 부족량' : '교본 · 골드 / 부족량'}</th>}<th>상세</th></tr></thead><tbody>
                 {results.map(({ candidate, run: battle, error, goal }, i) => {
                     const actions = battle?.events.filter(event => event.kind === 'action_started').flatMap(event => actionOf(event) ?? []);
                     const own = actions?.filter(action => action.actor === candidate.actor.id);
@@ -267,7 +276,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                     const delta = dealt !== undefined && baseDamage !== undefined ? dealt - baseDamage : undefined;
                     const costs = costRows?.[i];
                     return <tr key={i}><th>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}
-                            {hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{skillBasis(candidate) && ' · ' + skillBasis(candidate)}</th>
+                            {hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{investmentBasis(candidate) && ' · ' + investmentBasis(candidate)}</th>
                         <td>{firstAction ? firstAction.actor + ' · ' + skillName(firstAction.actor, firstAction.skill) : '—'} / {own?.length ?? '—'}
                             {!!own?.length && <details><summary>스킬 순서</summary><ol>{own.map((action, j) =>
                                 <li key={j}>{skillName(action.actor, action.skill)}{action.burstLevel > 0 && ' · 버스트 ' + action.burstLevel}</li>)}</ol>
@@ -276,12 +285,12 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             </details>}</td>
                         <td>{damage ? (damage.totals.dealt[candidate.actor.id] ?? 0).toLocaleString() : '—'}
                             {damage && (damage.unknown.dealt[candidate.actor.id] || damage.unmappedDamage) ? ' + 미확인' : ''}
-                            {candidate.skillInvestment && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
+                            {(candidate.skillInvestment || candidate.specialInvestment) && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
                         <td>{final ? final.hp + '/' + final.maxHp + ' · ' + final.actionPoints + ' AP' : '—'} / {battle?.outcome?.kind === 'victory' ?
                             battle.outcome.team + ' 승리' : battle?.outcome?.kind === 'ongoing' ? '턴 한도' : battle ? '무승부' : '실행 실패'}</td>
                         {goalInput && <td>{stats && 'successLowerBound' in stats ?
                             ratio(stats.successLowerBound) + ' ~ ' + ratio(stats.successUpperBound) : '미확인'}</td>}
-                        {hasSkillRows && <td>{i === 0 ? '강화 없음 · 비용 0' : costs ? <>
+                        {hasCostRows && <td>{i === 0 ? '강화 없음 · 비용 0' : costs ? <>
                             <ul>{costs.known.map(({ id, name, count }) => {
                                 const shortage = remainingCost(count, holdings[id] ?? '');
                                 return <li key={id}>{name} {count.toLocaleString()} {costs.missing.length ? '확인된 소계' : '필요'} ·
@@ -290,7 +299,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             {!!costs.missing.length && <details><summary>전체 비용 미확인</summary><ul>
                                 {costs.missing.map(reason => <li key={reason}>{reason}</li>)}
                             </ul></details>}
-                        </> : '스킬 투자 대안 아님'}</td>}
+                        </> : (hasSpecialCandidates ? '비용 비교 대상 아님' : '스킬 투자 대안 아님')}</td>}
                         <td>{error && <details><summary>실패 원인</summary>{error}</details>}{i > 0 && first?.run && battle && <Button type="button" size="compact" onClick={() =>
                             open({ kind: 'comparison', runs: [first.run!, battle],
                                 basis: hasAlternativePlan(candidate) ? 'growth_and_plan' : undefined,

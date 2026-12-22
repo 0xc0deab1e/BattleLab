@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { growthTable, projectGrowth, remainingCost, skillInvestmentCost } from '../src/scenario-builder/growthCost.ts';
+import { growthTable, projectGrowth, remainingCost, skillInvestmentCost, specialInvestmentCost, confirmedSpecialInvestment } from '../src/scenario-builder/growthCost.ts';
 
 const manual = count => ({ item:{ id:'101', name:{ kr:'합성 교본' } }, count });
 const skill = [{ level:2, gold:100, manuals:[manual(2)] }, { level:3, gold:200, manuals:[manual(4)] }];
@@ -26,6 +26,28 @@ assert.deepEqual(skillInvestmentCost(undefined, '3', [{ id:'s1', from:1, to:2 }]
 assert.deepEqual(skillInvestmentCost(table, '', [{ id:'s1', from:1, to:2 }]).known, []);
 const duplicate = growthTable.parse({ ...raw, skillUpgrade:{ ...raw.skillUpgrade, 3:[...skill, skill[0]] } });
 assert.equal(skillInvestmentCost(duplicate, '3', [{ id:'s1', from:1, to:3 }]).missing.length, 1);
+
+const equipment = growthTable.parse({ ...raw, specialEquip: {
+    ee:[{ level:1, gold:50, materials:[manual(1)] }, { level:3, gold:150, materials:[manual(2)] }],
+    talisman:[{ level:1, gold:75, materials:[manual(3)] }]
+} });
+const special = specialInvestmentCost(equipment, { kind:'ee', from:0, to:3 });
+assert.deepEqual(special.known.map(({id,count}) => [id,count]), [['gold',200],['101',3]]);
+assert.deepEqual(special.missing, ['전용장비 +2 비용 미확인']);
+assert.deepEqual(specialInvestmentCost(equipment, { kind:'talisman', from:0, to:1 }).known.map(x => x.count), [75,3]);
+assert.deepEqual(specialInvestmentCost(undefined, { kind:'ee', from:0, to:1 }).known, []);
+const ee = { definitionId:17, slot:'exclusive', stars:6, enhancement:0, breakthrough:0 };
+const up = { ...ee, enhancement:10 };
+const ranks = { test:{ stars:6, enhancement:0 } }, ranked = { test:{ stars:6, enhancement:10 } };
+const check = (inventory, after = up, newRank = ranked, effects = ['test','test-plus10']) =>
+    confirmedSpecialInvestment('ee', 10, inventory, [ee], [after], ranks, newRank, [], ['test'], effects);
+assert.deepEqual(check([ee]), {kind:'ee',from:0,to:10});
+assert.equal(check([{...ee,enhancement:null}]), undefined);
+assert.equal(check([ee,ee]), undefined);
+assert.equal(check([ee], {...up,definitionId:18}), undefined);
+assert.equal(check([ee], up, {test:{stars:5,enhancement:10}}), undefined);
+assert.equal(check([ee], {...up,breakthrough:1}), undefined);
+assert.equal(check([ee], up, ranked, ['test','test-plus10','other']), undefined);
 
 if (process.argv.includes('--browser')) {
     const server = await createServer({ publicDir:process.env.BATTLELAB_WEB_PUBLIC, server:{host:'127.0.0.1',port:0,hmr:false,watch:null} });
