@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { analyzeConditionsSchema, type Document, type Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
+import { LobbyResults } from '../scenario-builder/PvpLobbyAnalysis';
+import { actualResult, outcomes, recordRuns, type LobbyRun, type PvpRecord } from '../scenario-builder/pvpRecord';
 import type { Run } from '../simulator/compare';
 import { comparableRun, exportEntry, imported, infoSchema, labels, maxBytes, safePayload, versionInfo,
     type Comparison, type Entry, type Payload } from './model';
@@ -20,6 +22,9 @@ type Props = {
     replay: (value: Extract<Payload, { kind: 'batch' }>) => Promise<void>;
     captureBatchEntry: (value: Extract<Payload, { kind: 'batch' }>) => Promise<Payload>;
     analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' | 'optimize_party' }>) => Promise<Payload | undefined>;
+    pvpSave?: PvpRecord;
+    evaluatePvp: (request: LobbyRun['input']) => Promise<LobbyRun['result']>;
+    pvpConsent?: { allowed: boolean; change: (value: boolean) => void };
     repository?: WorkspaceRepository;
     place: WorkspacePlace;
     setPlace: (value: WorkspacePlace) => void;
@@ -36,6 +41,8 @@ function download(entry: Entry) {
 }
 
 function describe(value: Payload) {
+    if (value.kind === 'pvp') return '상대 ' + value.record.slot + ' · ' + value.record.units.join(' / ') +
+        ' · 실제 결과 ' + outcomes[value.record.actual?.outcome ?? 'unknown'];
     if (value.kind === 'lineup') return '참가자 ' + (value.draft?.participants.length ?? 0) + '명 · 문서 ' + value.documents.length + '개';
     if (value.kind === 'goal') return value.request.goals.map(x => x.name).join(', ');
     if (value.kind === 'inverse') return '후보 ' + value.result.candidates.length + '개 · 격자 내 최소 증명 ' +
@@ -51,7 +58,7 @@ function describe(value: Payload) {
     return value.result.input.goals.map(x => x.name).join(', ') + ' · ' + (value.result.statistics.complete ? '탐색 완료' : '탐색 불완전');
 }
 
-export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, repository: local = localWorkspace, place, setPlace }: Props) {
+export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, pvpSave, evaluatePvp, pvpConsent, repository: local = localWorkspace, place, setPlace }: Props) {
     const repository = place === 'local' ? local : serverWorkspace;
     const other = place === 'local' ? 'server' : 'local';
     const [rows, setRows] = useState<WorkspaceRow[]>([]);
@@ -59,7 +66,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     const [conflict, setConflict] = useState(false);
     const [listing, setListing] = useState(true);
     const [refresh, setRefresh] = useState(0);
-    const [source, setSource] = useState<Payload['kind']>('lineup');
+    const [source, setSource] = useState<Payload['kind']>(pvpSave ? 'pvp' : 'lineup');
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [edited, setEdited] = useState({ name: '', description: '' });
@@ -71,6 +78,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     const [pending, setPending] = useState(false);
     const inFlight = useRef(false);
     const [rerun, setRerun] = useState<Payload>();
+    const [actual, setActual] = useState<NonNullable<PvpRecord['actual']>>({ outcome: 'unknown', note: '' });
+    const [pvpRerun, setPvpRerun] = useState<LobbyRun[]>();
     const [goalText, setGoalText] = useState<string>();
     useEffect(() => {
         let cancelled = false;
@@ -96,6 +105,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     }
     function show(value: StoredEntry) {
         setOpened(value); setEdited({ name: value.info.name, description: value.info.description }); setRerun(undefined); setGoalText(undefined);
+        setActual(value.payload.kind === 'pvp' && value.payload.record.actual ? value.payload.record.actual : { outcome: 'unknown', note: '' });
+        setPvpRerun(undefined);
         setConflict(false);
     }
     function selectPlace(value: WorkspacePlace) {
@@ -104,7 +115,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         setNotice(''); setProblem(''); setListing(true);
     }
     function addRow({ info }: StoredEntry) {
-        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'party' || info.kind === 'comparison')
+        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'party' || info.kind === 'comparison' || info.kind === 'pvp')
             ? { ...info, kind: 'archive' } : info;
         setRows(previous => sortRows([...previous.filter(item => item.id !== info.id), row]));
     }
@@ -164,6 +175,18 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 const result = await analyze(value.kind === 'goal' ? value.request : value.result.input);
                 if (!result) throw new Error('저장된 입력을 실행할 수 없습니다. Runtime 오류를 확인하세요.');
                 setRerun(result); setNotice('저장된 원본 문서와 분석 조건으로 실행했습니다. 기존 결과는 변경하지 않았습니다.');
+            } else if (value.kind === 'pvp') {
+                if (pvpConsent && !pvpConsent.allowed) return;
+                const results: LobbyRun[] = [];
+                for (const run of recordRuns(value.record)) {
+                    try {
+                        const result = await evaluatePvp(run.input);
+                        results.push({ ...run, result, error: result ? undefined : '평가를 완료하지 못했습니다.' });
+                    } catch {
+                        results.push({ ...run, result: undefined, error: '평가를 완료하지 못했습니다.' });
+                    }
+                }
+                setPvpRerun(results); setNotice('저장된 입력으로 재실행했습니다. 저장한 예측과 실제 결과는 바꾸지 않았습니다.');
             } else if (value.kind === 'batch') await replay(value);
         });
     }
@@ -209,8 +232,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
             <label>저장 작업 검색<input aria-label="저장 작업 검색" value={search} onChange={event => setSearch(event.target.value)}/></label>
             <label>자료 분류<select aria-label="자료 분류" value={filter}
                 onChange={event => setFilter(event.target.value as WorkspaceRow['kind'] | '')}>
-                <option value="">모든 종류</option>{kindList.filter(([id]) => place === 'local' || !['gear','comparison','observation'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                {place === 'server' && <option value="archive">저장 자료 (장비 요약·실행 비교)</option>}
+                <option value="">모든 종류</option>{kindList.filter(([id]) => place === 'local' || !['gear','party','comparison','observation','pvp'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                {place === 'server' && <option value="archive">저장 자료 (장비 요약·실행 비교·PvP 예측)</option>}
             </select></label>
         </div>
         <ul aria-label="저장 작업 목록">
@@ -242,11 +265,44 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
                     create(opened.payload, (opened.info.name + ' 복제').slice(0, 100), opened.info.description))}>복제</Button>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => download(opened))}>작업 JSON 내보내기</Button>
-                {opened.payload.kind !== 'gear' && opened.payload.kind !== 'party' && <Button variant="outline" size="compact" disabled={locked}
+                {opened.payload.kind !== 'pvp' && opened.payload.kind !== 'gear' && opened.payload.kind !== 'party' && <Button variant="outline" size="compact" disabled={locked}
                     onClick={() => void openSaved(opened)}>원본 작업 열기</Button>}
                 {['goal','analysis','inverse','party','batch'].includes(opened.payload.kind)
                     && <Button size="compact" disabled={locked} onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>}
             </div>
+            {opened.payload.kind === 'pvp' && <section aria-label="저장한 PvP 평가">
+                <p>예측 시점 {new Date(opened.payload.record.capturedAt).toLocaleString('ko-KR')} · 로비 상대 {opened.payload.record.slot}번</p>
+                <p>저장 당시 편성·가설에 대한 모델 예측입니다. 실제 결과는 직접 기록하며 예측에는 반영하지 않습니다.</p>
+                <details><summary>저장한 편성·정책·가설 입력</summary>
+                    <pre>{opened.payload.record.documents.at(-1)?.source}</pre>
+                    <pre>{JSON.stringify(opened.payload.record.runs.map(({ policy, input }) => ({ policy, ...input })), null, 2)}</pre>
+                </details>
+                <LobbyResults runs={recordRuns(opened.payload.record)} />
+                <div className="builder-fields">
+                    <label>실제 경기 결과<select aria-label="실제 경기 결과" disabled={locked || conflict} value={actual.outcome}
+                        onChange={e => setActual({ ...actual, outcome: e.target.value as typeof actual.outcome })}>
+                        {Object.entries(outcomes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    </select></label>
+                    <label>실제 결과 메모<textarea aria-label="실제 결과 메모" disabled={locked || conflict} maxLength={500}
+                        value={actual.note} onChange={e => setActual({ ...actual, note: e.target.value })} /></label>
+                    <Button size="compact" disabled={locked || conflict} onClick={() => void operation(async () => {
+                        if (opened.payload.kind !== 'pvp') return;
+                        const payload: Payload = { kind: 'pvp', record: { ...opened.payload.record, actual: actualResult.parse(actual) } };
+                        const saved = await repository.edit(opened, { ...opened.info, updatedAt: now() }, payload);
+                        addRow(saved); show(saved); setNotice('실제 결과를 저장했습니다.');
+                    })}>실제 결과 저장</Button>
+                </div>
+                {pvpConsent && <label><input type="checkbox" checked={pvpConsent.allowed} disabled={locked}
+                    onChange={e => pvpConsent.change(e.target.checked)} />정제된 PvP 입력을 실행 서버로 보내기 허용</label>}
+                <Button size="compact" disabled={locked || pvpConsent?.allowed === false}
+                    onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>
+                {pvpRerun && <section aria-label="PvP 재실행 결과">
+                    <h4>재실행 결과</h4>
+                    {pvpRerun.find(run => run.result?.evaluation)?.result?.evaluation?.engine !== opened.info.versions.engine &&
+                        <p>저장할 때와 다른 엔진 버전이거나 현재 엔진 버전을 확인하지 못했습니다.</p>}
+                    <LobbyResults runs={pvpRerun} />
+                </section>}
+            </section>}
             {conflict && <div className="builder-fields" aria-label="서버 저장 충돌 해결">
                 <p>편집한 이름과 설명은 아직 저장되지 않았습니다. 최신본을 열면 이 편집은 사라집니다.</p>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => {
