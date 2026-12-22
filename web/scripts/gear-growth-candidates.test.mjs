@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boundedGrowthCandidates } from '../src/scenario-builder/gearGrowthCandidates.ts';
 
-const item = (itemId, slot) => ({ itemId, slot, enhancement: 9, breakthrough: 3, subOptions: [] });
+const item = (itemId, slot) => ({
+    itemId, slot, enhancement: 9,
+    growthLimits: { enhancements: [10], breakthroughs: [4], remainingReforges: 0, reforgeRows: [], unresolved: {} }
+});
 const flags = { enhancement: true, breakthrough: true, reforge: false, activate: false };
 
 test('fully enumerates a small box, including compound and two-slot growth', () => {
@@ -17,14 +20,45 @@ test('fully enumerates a small box, including compound and two-slot growth', () 
 });
 test('bounded, deterministic coverage keeps hypothetical ranks and options as separate candidates', () => {
     const items = Array.from({ length: 6 }, (_, i) => ({
-        ...item(String(i + 1), 'slot' + i), enhancement: 0, breakthrough: 0,
-        subOptions: Array.from({ length: 4 }, (_, j) => ({ id: j + 1, level: 0, baseLevel: 0 }))
+        itemId: String(i + 1), slot: 'slot' + i, enhancement: 0,
+        growthLimits: {
+            enhancements: Array.from({ length: 10 }, (_, j) => j + 1),
+            breakthroughs: [1, 2, 3, 4],
+            remainingReforges: 6,
+            reforgeRows: Array.from({ length: 4 }, (_, j) => ({ row: j + 1, increments: 5 })),
+            activation: { enhancement: 10, reforges: 6 },
+            unresolved: {}
+        }
     }));
     const modes = { ...flags, reforge: true, activate: true };
     const result = boundedGrowthCandidates(items, modes, 12);
-    assert.equal(result.total, 142560n ** 6n - 1n);
+    // Four rows with cap 5: C(10,4) - 4 ways to spend at most 6, and
+    // C(9,3) - 4 ways to spend exactly 6 for activation. Both can pair with ranks.
+    const perSlot = 206n * 11n * 5n + 80n * 5n;
+    assert.equal(result.total, perSlot ** 6n - 1n);
     assert.equal(result.candidates.length, 12);
     assert.equal(new Set(result.candidates.map(row => JSON.stringify(row))).size, 12);
+    for (const edits of result.candidates) for (const { growth } of edits) {
+        const increments = (growth.reforge ?? []).reduce((total, row) => total + row.increments, 0);
+        assert(increments <= 6);
+        if (growth.activate) {
+            assert.equal(increments, 6);
+            assert.equal(growth.enhancement, 10);
+        }
+    }
+    assert(result.candidates.some(edits => edits.some(({ growth }) => growth.activate)));
+    assert(result.candidates.some(edits => edits.some(({ growth }) => !growth.activate)));
     assert.deepEqual(result, boundedGrowthCandidates(items, modes, 12));
     assert.throws(() => boundedGrowthCandidates(items, modes, 33));
+});
+
+test('distinguishes missing Runtime limits from a known exhausted reforge budget', () => {
+    const { growthLimits, ...withoutLimits } = item('1', 'weapon');
+    const modes = { ...flags, enhancement: false, breakthrough: false, reforge: true };
+    assert.deepEqual(boundedGrowthCandidates([withoutLimits], modes, 1), {
+        total: 0n, candidates: [], unresolved: ['gear-growth-limits-unavailable']
+    });
+    assert.deepEqual(boundedGrowthCandidates([{ ...withoutLimits, growthLimits }], modes, 1), {
+        total: 0n, candidates: [], unresolved: []
+    });
 });
