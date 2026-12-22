@@ -30,7 +30,9 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         await button('새 문서 작업').click();
         await page.locator('label[aria-label="DSL 파일 가져오기"] input').setInputFiles(file('lobby-probe.battle',
             `(unit lobby-probe (stats (speed 50) (max_hp 1))
-                (skill a-light (slot 1) (input_targets none) (effect damage (targets enemies (damage 530))))
+                (skill a-light (slot 1) (input_targets none) (effect damage (if (> (stat actor attack) 1000)
+                    (each enemies (when (> (stat target max_hp) 530) (additional_damage 1000000)))
+                    (targets enemies (damage 530)))))
                 (skill z-heavy (slot 3) (input_targets none) (effect damage (targets enemies (damage 1000000)))))`));
         await page.getByRole('button',{name:'lobby-probe.battle'}).waitFor();
         await button('시나리오 빌더').click();
@@ -168,6 +170,81 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         assert.equal(await button('PvP archive test',workspace).count(),2);
         console.log('PvP workspace',loc,'archived, actual result updated, exported/imported and re-executed after changing lineup');
         console.log('PvP lobby UI',loc,'100% favorable, 0% → 100% by policy, unassemblable, and unexplored; Native parity and draft preservation');
+        // Reload cleared the transient lobby. Reopen the original draft and restore
+        // exactly the same public roster, static kit, and comparison settings.
+        await button('시나리오 빌더').click();
+        await field('초안 파일').setInputFiles(file('lobby-draft.json',JSON.stringify(draft)));
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('현재 편성 분석').click();
+        if (!await panel.evaluate(el=>el.open)) await panel.locator('summary').first().click();
+        if(loc==='server')await field('계정 원본 및 인벤토리를 실행 서버로 보내기 허용',panel).check();
+        await field('PvP 로비 JSON',panel).setInputFiles(file('pvp_info.json',JSON.stringify(lobby)));
+        await panel.getByText(/상대 3 · 4자리/).waitFor();
+        await field('PvP 정적 테이블',panel).setInputFiles(tables.map(d=>file(d.file,d.source)));
+        await field('부분 조립 및 위 정책 가정으로 조건부 승률 계산',panel).check();
+        const hypotheses=panel.getByText('자리별 성장·계정 후보',{exact:true});
+        await hypotheses.click();
+        await field('가설 후보 JSON',panel).fill(JSON.stringify({
+            slots:[[{id:'공개 랭크 5',transcendence:5,skills},{id:'추가 강화',skills:{first:5,second:5,ultimate:5}}],
+                ...Array.from({length:3},()=>[{id:'스킬 1',skills}])],
+            accountProfiles:[{id:'공개값 유지'}]
+        }));
+        await field('상대 정책별 가설 한도',panel).fill('1');
+        await field('PvP 최대 행동 깊이',panel).fill('4');
+        await field('로비 편성 이름',panel).fill('기준 편성');
+        await button('현재 로비 편성 담기',panel).click();
+        await button('시나리오 빌더').click();
+        const alternate=structuredClone(draft);
+        alternate.participants[0].stats.attack='1200';
+        await field('초안 파일').setInputFiles(file('lobby-alternate.json',JSON.stringify(alternate)));
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('현재 편성 분석').click();
+        await field('로비 편성 이름',panel).fill('대안 편성');
+        await button('현재 로비 편성 담기',panel).click();
+        await field('아군 정책',panel).selectOption('first');
+        await field('상대 정책',panel).selectOption('first');
+        const beforeCompare=await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1'));
+        await button('같은 로비 편성 비교',panel).click();
+        const cell=(slot,name)=>results.getByRole('region',{name:'상대 '+slot+' · '+name,exact:true});
+        await cell(3,'대안 편성').waitFor({timeout:60000});
+        const expected=[[100,0],[0,100]];
+        for(const [j,label] of ['기준 편성','대안 편성'].entries()){
+            for(let i=1;i<=3;i++){
+                const row=cell(i,label);
+                if(i!==3) assert.equal(await row.getByText(new RegExp('조건부 승률 '+expected[j][i-1]+'% ~ '+expected[j][i-1]+'%')).count(),1,await row.innerText());
+                else {
+                    assert.equal(await row.getByText(/조립 불가 · pvp-lobby-slot-1/).count(),1);
+                    assert.equal(await row.getByText(/조립 미탐색 1/).count(),1);
+                    assert.equal(await row.getByText(/조건부 승률/).count(),0);
+                }
+                const promise=page.waitForEvent('download');
+                await button('분석 내보내기',row).click();
+                const download=await promise;
+                const raw=await readFile(await download.path(),'utf8');
+                assert(!raw.includes('synthetic-private-name')&&!raw.includes('not a combat field')&&!raw.includes('user_item.json'));
+                const {lineup,runs:[{input,result}]}=JSON.parse(raw);
+                assert.equal(lineup,j+1); assert.equal(input.teamSpec.inventory.files,undefined);
+                input.teamSpec.inventory.files=lobbyImport(teams[i-1],tables).files;
+                const reply=await native(input);
+                assert(reply.ok,JSON.stringify(reply.error));
+                assert.deepEqual(stripEngine(result),stripEngine(reply.data));
+            }
+        }
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1')),beforeCompare);
+        await button('이 로비 편성 적용',cell(1,'기준 편성')).click();
+        await page.waitForFunction(()=>!JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants[0].stats.attack);
+        await button('로비 편성 원복',panel).click();
+        await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants[0].stats.attack==='1200');
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1')),beforeCompare);
+        await field('PvP 탐색 노드 한도',panel).fill('1');
+        await button('같은 로비 편성 비교',panel).click();
+        await cell(3,'대안 편성').waitFor({timeout:60000});
+        assert.equal(await cell(2,'기준 편성').getByText(/조건부 승률 0% ~ 100%.*미탐색 100%/).count(),1,
+            await cell(2,'기준 편성').innerText());
+        console.log('Same lobby lineups',loc,'100/0% → 0/100%, unmatched third opponent, draft preserved and apply/undo verified; Native parity');
+
     }finally{await page.close();}
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
