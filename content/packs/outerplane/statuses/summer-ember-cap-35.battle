@@ -1,4 +1,0 @@
-(status summer-ember-cap-35 (category unique) (duration permanent) (dispellable false)
-  (interceptor incoming 0
-    (turn_budget 35% hp_loss (cap attack additional shared) (consume attack additional shared))
-    (only_living_battle_type defender)))

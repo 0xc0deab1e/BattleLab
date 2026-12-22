@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ "units/summer-knights-dream-ember.battle"; "statuses/summer-ember-azure-will.battle"
-      "statuses/summer-ember-cap-45.battle"; "statuses/summer-ember-cap-35.battle"; "statuses/summer-ember-cap-25.battle"
+      "statuses/summer-ember-cap-65.battle"; "statuses/summer-ember-cap-55.battle"; "statuses/summer-ember-cap-45.battle"
       "statuses/summer-ember-team-cover.battle"; "statuses/summer-ember-growth-guard.battle"; "statuses/summer-ember-ee-team-boss-damage.battle"
       "statuses/summer-ember-ee-main-equipped.battle"; "statuses/summer-ember-ee-main-legacy.battle"; "equipment/summer-knights-dream-ember-ee.battle"
       "statuses/summer-ember-defense-short.battle"; "statuses/summer-ember-penetration-short.battle"
@@ -267,11 +267,11 @@ let fireTargetGearUsesOneRankedRateWithoutAmplifyingFixedDamage gear bonus assem
     eq [50] (damage "water" AdditionalDamage)
     eq (950 - hit) result.State.Units["fire"].Hp
 
-[<TestCase(1, 5500)>]
-[<TestCase(2, 5500)>]
-[<TestCase(3, 6500)>]
-[<TestCase(4, 6500)>]
-[<TestCase(5, 7500)>]
+[<TestCase(1, 3500)>]
+[<TestCase(2, 3500)>]
+[<TestCase(3, 4500)>]
+[<TestCase(4, 4500)>]
+[<TestCase(5, 5500)>]
 let soleDefenderSharesBudgetWithAssistAndAdditionalDamage (level: int) expectedHp =
     let result = run $"""
       (unit attacker (stats (speed 100) (max_hp 1000))
@@ -296,7 +296,7 @@ let soleDefenderSharesBudgetWithAssistAndAdditionalDamage (level: int) expectedH
     eq ["help"; "repeat-hit"; "strike"; "strike"] (List.sort skills)
 
 [<TestCase(false, 1000)>]
-[<TestCase(true, 5500)>]
+[<TestCase(true, 3500)>]
 let otherDefenderDisablesCapUntilDefeated defeated expectedHp =
     let firstTarget = if defeated then "d" else "a"
     let result = run (dummy + $"""

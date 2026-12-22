@@ -49,9 +49,9 @@
         "outerplane/summer-knights-dream-ember-ee",
         "outerplane/summer-ember-ee-main-equipped",
         "outerplane/summer-ember-ee-main-legacy",
-        "outerplane/summer-ember-cap-45",
-        "outerplane/summer-ember-cap-35",
-        "outerplane/summer-ember-cap-25"
+        "outerplane/summer-ember-cap-65",
+        "outerplane/summer-ember-cap-55",
+        "outerplane/summer-ember-cap-45"
       ],
       "evidence": [
         {
@@ -71,16 +71,15 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "#574의 개발 모델 상한 45%·35%·25%",
-          "level": "Hypothesis"
+          "rule": "S2의 공개 레벨별 상한 65%·55%·45%",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "버스트 3단계의 원문 multi 범위를 전체 적으로 해석했습니다. S3 CT는 GV1.11.702/801 원본 5/5/5/4/4를 사용합니다.",
         "1턴 지원은 별도 상태이며 다른 제공자의 2턴 상태와 겹치지 않는 조건에서만 검증했습니다.",
         "적 행동 완료와 공격 접촉을 자원·CT 트리거의 모델 경계로 사용했습니다.",
-        "생존 방어형의 피해 시점 판정과 산타의 턴 공유·실드·DoT 경계는 개발 모델입니다.",
-        "공개 레벨별 원본의 상한은 65%·55%·45%입니다. 구현은 #574에 명시된 45%·35%·25%를 사용합니다."
+        "생존 방어형의 피해 시점 판정과 산타의 턴 공유·실드·DoT 경계는 개발 모델입니다."
       ],
       "omissions": [
         {
@@ -347,6 +346,60 @@
       "omissions": []
     },
     {
+      "id": "summer-ember-cap-65",
+      "kind": "status",
+      "name": "summer-ember-cap-65",
+      "file": "statuses/summer-ember-cap-65.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json#L211-L215"
+      ],
+      "baseline": "Outerpedia level-resolved S2",
+      "scope": "단독 생존 방어형의 최대 HP 65% 피해 예산",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S2 강화 단계별 상한",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "생존 및 연계 피해 정산은 기존 턴 예산 개발 모델입니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "summer-ember-cap-55",
+      "kind": "status",
+      "name": "summer-ember-cap-55",
+      "file": "statuses/summer-ember-cap-55.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json#L211-L215"
+      ],
+      "baseline": "Outerpedia level-resolved S2",
+      "scope": "단독 생존 방어형의 최대 HP 55% 피해 예산",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S2 강화 단계별 상한",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "생존 및 연계 피해 정산은 기존 턴 예산 개발 모델입니다."
+      ],
+      "omissions": []
+    },
+    {
       "id": "summer-ember-cap-45",
       "kind": "status",
       "name": "summer-ember-cap-45",
@@ -355,9 +408,9 @@
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
-        "https://github.com/0xc0deab1e/BattleLab/issues/574"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json#L211-L215"
       ],
-      "baseline": "Issue #574",
+      "baseline": "Outerpedia level-resolved S2",
       "scope": "단독 생존 방어형의 최대 HP 45% 피해 예산",
       "observations": [
         "observations/summer-knights-dream-ember.md"
@@ -365,61 +418,7 @@
       "evidence": [
         {
           "rule": "S2 강화 단계별 상한",
-          "level": "Hypothesis"
-        }
-      ],
-      "limitations": [
-        "생존 및 연계 피해 정산은 기존 턴 예산 개발 모델입니다."
-      ],
-      "omissions": []
-    },
-    {
-      "id": "summer-ember-cap-35",
-      "kind": "status",
-      "name": "summer-ember-cap-35",
-      "file": "statuses/summer-ember-cap-35.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "sources": [
-        "https://github.com/0xc0deab1e/BattleLab/issues/574"
-      ],
-      "baseline": "Issue #574",
-      "scope": "단독 생존 방어형의 최대 HP 35% 피해 예산",
-      "observations": [
-        "observations/summer-knights-dream-ember.md"
-      ],
-      "evidence": [
-        {
-          "rule": "S2 강화 단계별 상한",
-          "level": "Hypothesis"
-        }
-      ],
-      "limitations": [
-        "생존 및 연계 피해 정산은 기존 턴 예산 개발 모델입니다."
-      ],
-      "omissions": []
-    },
-    {
-      "id": "summer-ember-cap-25",
-      "kind": "status",
-      "name": "summer-ember-cap-25",
-      "file": "statuses/summer-ember-cap-25.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "sources": [
-        "https://github.com/0xc0deab1e/BattleLab/issues/574"
-      ],
-      "baseline": "Issue #574",
-      "scope": "단독 생존 방어형의 최대 HP 25% 피해 예산",
-      "observations": [
-        "observations/summer-knights-dream-ember.md"
-      ],
-      "evidence": [
-        {
-          "rule": "S2 강화 단계별 상한",
-          "level": "Hypothesis"
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
