@@ -21,6 +21,7 @@ const statsSchema = z.strictObject({
     resilience: decimal.optional(),
     penetration: decimal.optional(),
     damage_increase: decimal.optional(),
+    break_damage_bonus: whole.optional(),
     damage_reduction: decimal.optional(),
     critical_damage_reduction: decimal.optional(),
     final_damage_increase: decimal.optional(),

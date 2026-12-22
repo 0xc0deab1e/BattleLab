@@ -150,7 +150,7 @@ public static class SpecGearSpace
         Array.AsReadOnly(tiers.OrderBy(t => t.Level).Select(t => new SpecSetTier(t.Level,
             Array.AsReadOnly(t.Breakthroughs), t.Two is null ? null : Axis(tables, t.Two),
             t.Four is null ? null : Axis(tables, t.Four), t.IgnoreLowSet,
-            Array.AsReadOnly(t.TwoCombat), Array.AsReadOnly(t.FourCombat))).ToArray());
+            Array.AsReadOnly(t.TwoCombat.Select(x => x.Key).ToArray()), Array.AsReadOnly(t.FourCombat.Select(x => x.Key).ToArray()))).ToArray());
 
     private static SpecSetEffect Axis(StaticData tables, Option option)
     {

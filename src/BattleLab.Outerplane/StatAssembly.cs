@@ -126,7 +126,7 @@ public static class StatAssembly
                 Axis("eff", "effRate"), Axis("res", "resRate"), Math.Clamp(critical, 0, 1000), critical,
                 Percent("chd"), Percent("pen"), Percent("dmgInc"), Percent("dmgRed"), Percent("cdmgRed"));
             if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
-            var result = Result(progress, sheet, definition.Identity.Id);
+            var result = Result(progress, sheet, definition.Identity.Id) with { BreakDamageBonusPermille = gear.BreakDamageBonusPermille };
             return includeDisplayPower
                 ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result, includeAffinityHypotheses) }
                 : result;

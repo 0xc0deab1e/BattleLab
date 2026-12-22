@@ -4,6 +4,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
 {
     internal StatBlock Ordinary { get; } = new();
     internal StatBlock Premium { get; } = new();
+    internal int BreakDamageBonusPermille { get; private set; }
 
     internal void Read(CharacterInstance character, IEnumerable<ItemInstance> equipped)
     {
@@ -139,9 +140,22 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                 !(four is { IgnoreLowSet: true, Four: { } larger } && small.Stat == larger.Stat && small.Apply == larger.Apply))
                 Apply(small, small.Value, Ordinary, source + "/2");
             if (four?.Four is { } large) Apply(large, large.Value, Ordinary, source + "/4");
-            foreach (var detail in two.TwoCombat) deferred.Add(new(source + "/2", detail));
-            if (four is not null)
-                foreach (var detail in four.FourCombat) deferred.Add(new(source + "/4", detail));
+            ReadSetCombat(source, 2, two.TwoCombat);
+            if (four is not null) ReadSetCombat(source, 4, four.FourCombat);
+        }
+    }
+
+    private void ReadSetCombat(string source, int pieces, SetCombatEffect[] effects)
+    {
+        foreach (var effect in effects)
+        {
+            var key = pieces == 2 ? "BID_ITEM_UO_SET_17" : "BID_ITEM_UO_SET_17_1";
+            if (source == "sets/17" && effect.Key == key &&
+                effect is { Type: "BT_DMG_TARGET_BREAK", Apply: "OAT_RATE", Target: "ME", Value: > 0 and <= 700 and { } amount } &&
+                effects.Count(row => row.Key == key) == 1)
+                BreakDamageBonusPermille += amount;
+            else
+                deferred.Add(new(source + "/" + pieces, effect.Key));
         }
     }
 

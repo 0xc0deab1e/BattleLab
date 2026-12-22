@@ -111,6 +111,7 @@ type UnitConfig =
       Application: ApplicationProfile
       Growth: int
       AssembledStats: bool
+      BreakDamageBonusPermille: int
       Equipment: Set<string>
       EquipmentRanks: Map<string, EquipmentRank>
       Levels: Map<string, int> }
@@ -275,6 +276,10 @@ module Content =
                     let innateBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None)
                     let equipmentBonuses =
                         equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessBonuses |> List.map snd)
+                    let breakDamageBonus =
+                        if input.BreakDamageBonusPermille = 0 then []
+                        else [OwnDamageRate, { Condition = IsBreakActive CurrentTarget
+                                               Amount = Number (Rational.ofInt input.BreakDamageBonusPermille) }]
                     Ok { Definition = definition; EquipmentDefinitions = equipmentDefinitions; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
@@ -288,7 +293,7 @@ module Content =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
                             @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessModifiers |> List.map snd))
                          DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd)
-                         DamageRateModifiers = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd) })
+                         DamageRateModifiers = breakDamageBonus @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd)) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
 

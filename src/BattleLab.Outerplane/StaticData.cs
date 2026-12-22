@@ -13,8 +13,9 @@ internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionar
 internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
     bool CombatOnly, int? LevelThreshold);
+internal sealed record SetCombatEffect(string Key, string? Type, string? Apply, string? Target, int? Value);
 internal sealed record SetTier(int Level, int[] Breakthroughs, Option? Two, Option? Four, bool IgnoreLowSet,
-    string[] TwoCombat, string[] FourCombat);
+    SetCombatEffect[] TwoCombat, SetCombatEffect[] FourCombat);
 internal sealed record Enhancement(float? Factor, float? Breakthrough, int? Limit, float? SingularityActivation,
     float[] SingularitySteps, Dictionary<string, int[]> Curves)
 {
@@ -249,8 +250,10 @@ public static class StaticImport
             sets[field.Name] = field.Value.Property("levels").Rows().Select(r =>
             {
                 var effects = r.Property("combatEffects");
-                string[] Combat(string key) => effects.Property(key).Rows()
-                    .Select(effect => effect.Property("buffId").Text() ?? effect.Property("type").Text() ?? key).ToArray();
+                SetCombatEffect[] Combat(string key) => effects.Property(key).Rows().Select(effect => new SetCombatEffect(
+                    effect.Property("buffId").Text() ?? effect.Property("type").Text() ?? key,
+                    effect.Property("type").Text(), effect.Property("ap").Text(), effect.Property("target").Text(),
+                    effect.Property("v").Int())).ToArray();
                 return new SetTier(RequiredInt(r, "level", path), Integers(r.Property("breakLimitCounts"), path),
                     ReadOption(r.Property("p2"), path), ReadOption(r.Property("p4"), path), r.Property("ignoreLowSet").True(),
                     Combat("p2"), Combat("p4"));

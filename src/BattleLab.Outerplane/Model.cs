@@ -59,6 +59,7 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     StatSheet? Stats, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<DeferredEffect> DeferredEffects,
     IReadOnlyList<string> Assumptions)
 {
+    public int BreakDamageBonusPermille { get; internal init; }
     public ArchiveBonus? Archive { get; internal init; }
     public BattlePowerEstimate? DisplayPower { get; internal init; }
     public string Evidence => "FormulaDerived";
