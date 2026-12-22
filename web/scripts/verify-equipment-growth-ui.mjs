@@ -423,7 +423,8 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         await button('같은 조건으로 전투 비교', comparison).click();
         const talisman = results.locator('tbody tr').nth(5);
         await talisman.getByText(/Lv\./).waitFor();
-        await talisman.getByText('스킬 투자 대안 아님', { exact: true }).waitFor();
+        await talisman.getByText(/탈리스만 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
+        await talisman.getByText('전체 비용 미확인', { exact: true }).waitFor();
         const finalAp = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
         assert.equal(await finalAp(talisman) - await finalAp(before), 9, 'existing six-star +10 AoE grant must execute');
         assert.equal(await hpLost(talisman), initialDamage, 'special rank does not invent a static attack change');
@@ -451,6 +452,116 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
         console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], skillGrowth: { attack: [141, 158], hpLoss: skillDamage, cooldowns }, requestParity: Boolean(sent && verifyParity) }));
     } finally { await page.close(); }
+    await verifySpecialInvestmentUi(browser, url, native, location);
+}
+
+export async function verifySpecialInvestmentUi(browser, url, native, location = 'server') {
+    const specialFiles = inventory.map(doc => {
+        const data = JSON.parse(doc.source);
+        if (doc.file === 'equipment.json') data['2000125'] = { slot:'exclusive', grade:'test', star:6 };
+        else if (doc.file === 'enhance.json') data.expCurves['exclusive|test|6'] = Array.from({length:11}, (_, n) => n * 100);
+        else if (doc.file === 'user_item.json') data.ItemList.push({
+            ...data.ItemList.find(x => x.ItemUID === 306), ItemUID:307, ItemID:2000125
+        });
+        else return doc;
+        return {...doc,source:JSON.stringify(data)};
+    });
+    const request = {...req, files:specialFiles};
+    const response = await native(request);
+    const actor = response.data?.characters.find(x => x.contentId === 'santa-sweetheart-luna');
+    assert(actor?.complete, JSON.stringify(response.error ?? actor?.diagnostics));
+    const page = await browser.newPage();
+    try {
+        const button = (name, root = page) => root.getByRole('button', {name,exact:true});
+        const field = (name, root = page) => root.getByLabel(name, {exact:true});
+        const name = label => page.locator('details[aria-label="' + label + '"]');
+        await page.goto(url);
+        if (location === 'server') {
+            await button('설정').click();
+            await field('실행 위치').selectOption('server');
+            await page.getByRole('checkbox',{name:'계정 원본 및 인벤토리를 실행 서버로 보내기 허용',exact:true}).check();
+        }
+        await button('시나리오 빌더').click();
+        const fighter = await page.evaluate(async ({actor,version}) =>
+            (await import('/src/scenario-builder/draft.ts')).ownedParticipant(actor,version,'blue',false),
+        {actor,version:response.data.version});
+        const draft = {version:1,seed:'77',limit:'1',teams:['blue','red'],
+            libraryRoots:['outerplane/santa-sweetheart-luna','synthetic/reserve','outerplane/talisman-mages-charm'],
+            participants:[{...fighter,id:'santa',stats:{...fighter.stats,gauge:'100',ap:'120'}},
+                {id:'foe',definition:'reserve',team:'red',stats:{speed:'1',max_hp:'20000'},levels:{},element:'water',
+                    equipment:[],immunity:[],restrictions:[]}],
+            actions:[{actor:'santa',skill:'santas-spree',burst:'0',targets:''}]};
+        await field('초안 파일').setInputFiles({name:'special-investment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(draft))});
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('편성 검증').click();
+        await page.getByText(/검증 완료 · 2개 객체/).waitFor();
+        await button('보유에서 추가').click();
+        await page.getByText('OUTERPLANE 계정 가져오기',{exact:true}).click();
+        await field('정적 테이블').setInputFiles(payload(specialFiles.filter(doc => !/^(user_|synchro)/.test(doc.file))));
+        await field('계정 JSON').setInputFiles(payload(specialFiles.filter(doc => /^(user_|synchro)/.test(doc.file))));
+        await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
+        await button('스탯 조립').click();
+        await field('보유 캐릭터').waitFor();
+        await button('가져오기 닫기').click();
+        await page.locator('.participant-order button').filter({has:page.locator('[title="santa"]')}).click();
+
+        const initial = await page.getByTestId('generated-dsl').textContent();
+        const comparison = name('성장 전투 비교'), spec = name('유효 스펙 비교');
+        await comparison.getByText('성장·장비의 전투 결과 비교',{exact:true}).click();
+        await button('현재 편성을 기준으로 고정',comparison).click();
+        await spec.getByText('유효 스펙 비교 (계정 기준)',{exact:true}).click();
+        for (const [label,key] of [['전용장비','santa-sweetheart-luna-ee'],['탈리스만','talisman-mages-charm']]) {
+            await field(label+' 성장 목표 강화',spec).fill('10');
+            await button('계정과 가상 스펙 비교',spec).click();
+            const growth = spec.getByRole('region',{name:'유효 스펙 비교 결과'}).locator('li')
+                .filter({has:page.getByText(/^가상 캐릭터 성장 ·/)}).first();
+            await growth.getByText(new RegExp(key+' · 6성 \\+10')).waitFor();
+            await button('전투 비교로 보내기',growth).click();
+            await comparison.getByRole('button',{name:/^Lv.*대안에 담기/}).click();
+            await field(label+' 성장 목표 강화',spec).fill('');
+        }
+        // A valid projected battle candidate with two simultaneous growth edits
+        // must remain available as an experiment, but never get either price.
+        await field('탈리스만 성장 목표 강화',spec).fill('10');
+        await field('스펙 비교 가상 S2 강화',spec).selectOption('3');
+        await button('계정과 가상 스펙 비교',spec).click();
+        const combined = spec.getByRole('region',{name:'유효 스펙 비교 결과'}).locator('li')
+            .filter({has:page.getByText(/^가상 캐릭터 성장 ·/)}).first();
+        await combined.getByText(/공격력 \d+ → \d+/).waitFor();
+        await button('전투 비교로 보내기',combined).click();
+        await comparison.getByRole('button',{name:/^Lv.*대안에 담기/}).click();
+        await button('같은 조건으로 전투 비교',comparison).click();
+        const results = comparison.getByRole('region',{name:'성장 전투 비교 결과'});
+        const [base, ee, talisman, mixed] = [0,1,2,3].map(i=>results.locator('tbody tr').nth(i));
+        await ee.getByText(/전용장비 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
+        await talisman.getByText(/탈리스만 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
+        await mixed.getByText(/별도 성장 실험 · 특수장비 비용 미산정/).waitFor();
+        await mixed.getByText('비용 비교 대상 아님',{exact:true}).waitFor();
+        await ee.getByText('전체 비용 미확인',{exact:true}).waitFor();
+
+        const material = (id,name,count) => ({item:{id,name:{kr:name}},count});
+        const table = {xpCurve:[], affinityCurve:[], limitBreak:{1:[],2:[],3:[]},skillUpgrade:{1:[],2:[],3:[]},
+            specialEquip:{ee:Array.from({length:10},(_,i)=>({level:i+1,gold:100,materials:[material('501','합성 강화석',2)]})),
+                talisman:Array.from({length:10},(_,i)=>({level:i+1,gold:50,materials:[material('502','합성 탈리스만 원석',3)]})).filter(x=>x.level!==2)},
+            fusion:[]};
+        await field('성장 비용 표 JSON',comparison).setInputFiles({name:'special-costs.json',mimeType:'application/json',
+            buffer:Buffer.from(JSON.stringify(table))});
+        await field('확인한 성장 표 버전',comparison).fill('합성 자료');
+        await ee.getByText(/골드 1,000 필요 · 부족량 미확인/).waitFor();
+        await field('합성 강화석 보유량',comparison).fill('3');
+        await ee.getByText(/합성 강화석 20 필요 · 부족량 17/).waitFor();
+        await field('합성 탈리스만 원석 보유량',comparison).fill('2');
+        await talisman.getByText(/합성 탈리스만 원석 27 확인된 소계 · 부족량 최소 25/).waitFor();
+        await talisman.getByText('전체 비용 미확인',{exact:true}).waitFor();
+        const hp = async row => Number((await row.locator('td').nth(1).innerText()).split(' (기준 대비')[0].replaceAll(',',''));
+        const ap = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
+        assert(await hp(ee) > await hp(base));
+        assert.equal(await ap(talisman)-await ap(base),9);
+        assert.equal(await page.getByTestId('generated-dsl').textContent(), initial);
+        console.log('Special equipment investment', JSON.stringify({location, eeDamage:[await hp(base),await hp(ee)],
+            talismanAp:[await ap(base),await ap(talisman)], excludedMixed:true, originalUnchanged:true}));
+    } finally {await page.close();}
 }
 
 const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -464,7 +575,8 @@ if (invoked) {
     try {
         await host.listen();
         browser = await chromium.launch({ executablePath: process.env.BATTLELAB_CHROMIUM });
-        await verifyEquipmentGrowthUi(browser, host.resolvedUrls.local[0], native.request, location,
+        if (process.argv.includes('--special-only')) await verifySpecialInvestmentUi(browser, host.resolvedUrls.local[0], native.request, location);
+        else await verifyEquipmentGrowthUi(browser, host.resolvedUrls.local[0], native.request, location,
             process.env.BATTLELAB_GROWTH_PARITY !== 'native-only');
     } finally {
         native.close();
