@@ -55,6 +55,7 @@ module internal GearProtocol =
                                              CriticalDamageReduction = ratio stats.CriticalDamageReduction }
                 Application = { input.Application with Effectiveness = Rational.ofInt stats.Effectiveness
                                                        Resilience = Rational.ofInt stats.Resistance }
+                BreakDamageBonusPermille = stats.BreakDamageBonusPermille
                 Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks }
 
     // Capture the configuration actually passed to joint evaluation, not the score or import snapshot.

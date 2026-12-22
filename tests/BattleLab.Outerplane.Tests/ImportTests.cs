@@ -243,6 +243,80 @@ public sealed class ImportTests
         }
     }
 
+    [TestCase(0, 0, 0)]
+    [TestCase(1, 1, 0)]
+    [TestCase(2, 0, 350)]
+    [TestCase(2, 2, 700)]
+    [TestCase(4, 0, 600)]
+    [TestCase(4, 2, 950)]
+    [TestCase(4, 4, 1200)]
+    public void PulverizationUsesSelectedSetTiersAndActiveBreak(int pieces, int fullyBrokenPieces, int bonus)
+    {
+        // Set 17 combat rows from the Gear Solver GV 1.11.802 fixture. Other gear and character stats are synthetic.
+        var files = TalismanImportFiles();
+        var sets = JsonNode.Parse(files["sets.json"])!.AsObject();
+        sets["17"] = JsonNode.Parse("""
+            {"levels":[{"level":1,"breakLimitCounts":[0,1,2,3],"combatEffects":{
+                "p2":[{"buffId":"BID_ITEM_UO_SET_17","type":"BT_DMG_TARGET_BREAK","ap":"OAT_RATE","v":350,"target":"ME"}],
+                "p4":[{"buffId":"BID_ITEM_UO_SET_17_1","type":"BT_DMG_TARGET_BREAK","ap":"OAT_RATE","v":250,"target":"ME"}]}},
+              {"level":2,"breakLimitCounts":[4],"combatEffects":{
+                "p2":[{"buffId":"BID_ITEM_UO_SET_17","type":"BT_DMG_TARGET_BREAK","ap":"OAT_RATE","v":700,"target":"ME"}],
+                "p4":[{"buffId":"BID_ITEM_UO_SET_17_1","type":"BT_DMG_TARGET_BREAK","ap":"OAT_RATE","v":500,"target":"ME"}]}}]}
+            """);
+        sets["18"] = JsonNode.Parse("""
+            {"levels":[{"level":1,"breakLimitCounts":[0],"combatEffects":{"p2":[{"buffId":"other-set-effect","type":"BT_DMG_TARGET_BREAK","ap":"OAT_RATE","v":100,"target":"ME"}]}}]}
+            """);
+        files["sets.json"] = sets.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        string[] slots = ["helmet", "gloves", "armor", "boots"];
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        for (var i = 0; i < slots.Length; i++)
+        {
+            var slot = slots[i];
+            gear[(301 + i).ToString()] = JsonSerializer.SerializeToNode(new { slot, grade = "test", star = 5, armorSetId = "17" });
+            curves[$"{slot}|test|5"] = curves["helmet|test|5"]!.DeepClone();
+        }
+        gear["309"] = JsonSerializer.SerializeToNode(new { slot = "weapon", grade = "test", star = 5, armorSetId = "18" });
+        gear["310"] = JsonSerializer.SerializeToNode(new { slot = "accessory", grade = "test", star = 5, armorSetId = "18" });
+        files["equipment.json"] = gear.ToJsonString();
+        files["enhance.json"] = enhance.ToJsonString();
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = Enumerable.Range(0, pieces)
+            .Select(i => Fixture.Item(401 + i, 301 + i, i < fullyBrokenPieces ? 4 : 0))
+            .Concat([Fixture.Item(409, 309, 0), Fixture.Item(410, 310, 0)]) });
+        var row = ImportRows(files)[DeltaId];
+        var combatFields = row.GetProperty("stats");
+        Assert.That(combatFields.TryGetProperty("break_damage_bonus", out var rate), Is.EqualTo(bonus != 0));
+        if (bonus != 0) Assert.That(rate.GetString(), Is.EqualTo(bonus.ToString()));
+        Assert.That(row.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()), Is.EqualTo(new[] { "other-set-effect" }));
+
+        var data = RuntimeData(new { op = "batch", documents = new[] { new { file = "pulverization.battle", source = $$"""
+            (unit striker (stats (speed 100) (max_hp 10000) (attack 1000))
+              (skill crack (input_targets enemies 1)
+                (effect deplete (targets chosen (wg_damage 1)))
+                (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse)))))
+              (skill strike (input_targets enemies 1)
+                (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse)))))
+              (skill recover (input_targets enemies 1)
+                (effect refill (targets chosen (restore_wg)))
+                (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse))))))
+            (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait))
+            (scenario (seed 7) (max_turns 5)
+              (fighter a striker blue (gauge 100) {{(bonus == 0 ? "" : $"(break_damage_bonus {rate.GetString()})")}})
+              (fighter ally striker blue (gauge 97.5) (speed 1))
+              (fighter b dummy red (weakness_gauge 5 1))
+              (fighter c dummy red)
+              (act a crack b)
+              (act a strike b)
+              (act a strike c)
+              (act ally strike b)
+              (act a recover b))
+            """ } } });
+        var hits = data.GetProperty("events").EnumerateArray().Where(e => e.GetProperty("kind").GetString() == "damage_resolved")
+            .Select(e => e.GetProperty("data").GetProperty("hpLost").GetInt32());
+        Assert.That(hits, Is.EqualTo(new[] { 1000, 1000 + bonus, 1000, 1000, 1000 }));
+    }
+
     private static JsonObject ItemRow(object row) => JsonSerializer.SerializeToNode(row)!.AsObject();
 
     private static Dictionary<string, string> TalismanImportFiles(string prophetSlot = "talisman", int prophetStars = 6)

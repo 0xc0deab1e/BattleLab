@@ -257,6 +257,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태와 공통 장비의 조건부 피해율
 
+`(fighter … (break_damage_bonus N))`은 활성 Break 대상을 공격할 때 해당 참가자의 일반 피해율에 정수 퍼밀 `N`을 합산한다. 생략하면 0으로 평가한다. Import와 장비 재조립은 분쇄 세트가 제공하는 값을 이 필드에 전달한다.
+
 `damage_rate_modifier`는 상태나 공통 장비에서 각 `scaled_damage` 요청의 합산 피해율에 퍼밀 값을 더한다. 스킬 본문을 연결할 필요 없이 실제 실행자와 피해 대상으로 조건을 평가한다.
 
 ```lisp

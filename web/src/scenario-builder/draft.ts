@@ -9,7 +9,7 @@ export const statFields = [
     ['resilience', '효과 저항'], ['critical_rate', '치명 확률'], ['critical_damage', '치명 피해'],
     ['penetration', '관통력'], ['damage_increase', '피해 증가'], ['damage_reduction', '피해 감소'],
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
-    ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계']
+    ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계'], ['break_damage_bonus', '브레이크 대상 추가 피해(‰)']
 ] as const;
 export type StatField = typeof statFields[number][0];
 const statKeys = statFields.map(([key]) => key);
@@ -103,7 +103,7 @@ const number = (value: string, expression: RegExp) => {
 const nat = /^\d+$/;
 const decimal = /^[+-]?\d+(?:\.\d+)?$/;
 const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
-const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth']);
+const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth', 'break_damage_bonus']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
 // Undefined means use the current definition's default; empty is an explicit opt-out.
