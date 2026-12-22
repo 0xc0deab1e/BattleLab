@@ -342,6 +342,8 @@ module internal OuterplaneImport =
                 rows
         expected, tables.Value, account.Value, overrides
 
+    let private previewOptions = System.Text.Json.JsonSerializerOptions(PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase)
+
     let private inventory (tables: StaticData) (account: AccountState) =
         let characters =
             account.Characters.Values |> Seq.mapi (fun index character ->
@@ -359,10 +361,11 @@ module internal OuterplaneImport =
                  "enhancement",number enhancement; "stars",(if isNull definition then null else intNode definition.Stars)
                  "breakthrough",number row.Breakthrough; "singularity",number row.SingularityLevel
                  "mainOptions",(if isNull row.MainOptions then null else array intNode row.MainOptions)
-                 "subOptions",(if isNull row.SubOptions then null else array subOption row.SubOptions)]
+                 "subOptions",(if isNull row.SubOptions then null else array subOption row.SubOptions)
+                 let growth = SpecEquipmentGrowth.SearchLimits(tables, row)
+                 if not (isNull growth) then
+                     "growthLimits", System.Text.Json.JsonSerializer.SerializeToNode(growth, previewOptions)]
         obj ["characters",array id characters; "items",array item items]
-
-    let private previewOptions = System.Text.Json.JsonSerializerOptions(PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase)
 
     let private specPreview tables account (node: JsonNode) =
         let invalid () = raise (ArgumentException "Invalid specPreview position or candidate fields.")

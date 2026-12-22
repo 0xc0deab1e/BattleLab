@@ -245,7 +245,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 </fieldset>
             </form>}
         {session && !differentVersion && position && <GearGrowthSearch key={position}
-            items={items.filter(item => accountId && item.equippedTo === accountId && item.stars === 6 &&
+            items={items.filter(item => accountId && item.equippedTo === accountId &&
                 item.slot && occupied.has(item.slot))}
             busy={busy || pending}
             run={async growthCandidates => {

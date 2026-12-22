@@ -82,8 +82,9 @@ export function GearGrowthSearch({ items, busy, run, stage, canStage }: {
                 <label>평가할 후보 수<input type="number" min={1} max={32} value={budget} onChange={e => { setBudget(e.target.value); invalidate(); }}/></label>
             </div>
             {!valid && <p role="alert">증가량 범위와 평가 수(1~32개)를 확인하세요.</p>}
-            {space && <p>생성 범위 {space.total.toLocaleString()}개 · 평가 {space.candidates.length}개 · 미탐색 {(space.total - BigInt(space.candidates.length)).toLocaleString()}개.
-                조합 범위에는 제약 검사 전 후보가 포함됩니다.</p>}
+            {space && <p>생성 범위 {space.total.toLocaleString()}개 · 평가 {space.candidates.length}개 · 미탐색 {(space.total - BigInt(space.candidates.length)).toLocaleString()}개.</p>}
+            {!!space?.unresolved.length && <details><summary>일부 성장 범위 확인 자료 부족</summary>
+                {space.unresolved.join(' · ')}</details>}
             <Button type="button" size="compact" disabled={!space?.candidates.length} onClick={() => void search()}>성장 대안 찾기</Button>
         </fieldset>
         {error && <p role="alert">{error}</p>}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import dslLimits from '../../../contracts/dsl-limits.json';
 import importLimits from '../../../contracts/import-limits.json';
-import { importProgressSchema, specEvidence, specPreviewResult } from './specPreview';
+import { growthLimits, importProgressSchema, specEvidence, specPreviewResult } from './specPreview';
 
 export const outerplaneImportLimits = importLimits;
 export const importVersionSchema = z.object({ schema: z.int(), resource: z.string(), hash: z.string() });
@@ -33,7 +33,8 @@ const importedInventory = z.object({
         enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable(),
         mainOptions: z.array(z.int()).nullable(), subOptions: z.array(z.object({
             id: z.int(), level: z.int().nullable(), baseLevel: z.int().nullable()
-        })).nullable()
+        })).nullable(),
+        growthLimits: growthLimits.optional()
     }))
 });
 const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), version: importVersionSchema,
