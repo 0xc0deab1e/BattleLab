@@ -78,6 +78,18 @@ export async function verifyLibrary(request, compare) {
 
         const pveWg = (id, bossId) => results.get('outerplane/' + id).state.units
             .find(unit => unit.id === bossId).weaknessGauge.current;
+        for (const [suffix, wg, targets, changes] of [
+            ['boss-first', 54, ['glicys', 'revenant'], [[55, 51], [51, 54]]],
+            ['underling-first', 51, ['revenant', 'glicys'], [[55, 51]]]
+        ]) {
+            const id = 'glicys-13-' + suffix;
+            const { events } = results.get('outerplane/' + id);
+            assert.equal(pveWg(id, 'glicys'), wg, id);
+            assert.deepEqual(events.filter(event => event.kind === 'unquantified_attack_hit')
+                .map(event => event.data.targetId), targets, id);
+            assert.deepEqual(events.filter(event => event.kind === 'weakness_gauge_changed' &&
+                event.data.unitId === 'glicys').map(event => [event.data.before, event.data.after]), changes, id);
+        }
         assert.equal(pveWg('chimera-13-break-opening', 'chimera'), 0);
         assert(results.get('outerplane/chimera-13-break-opening').events.some(event =>
             event.kind === 'break_entered' && event.data.unitId === 'chimera'));

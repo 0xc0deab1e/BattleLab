@@ -11,6 +11,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 ## 전투 객체와 구성
 
 `(combat_tags boss irregular)`는 전투 객체 정의에 필요한 분류를 지정한다. 둘은 함께 선언할 수 있고 기본값은 빈 집합이다. `(combat_tag target boss)`를 대상별 조건이나 필터에 사용한다. 직업과 속성은 각자의 정의를 따른다.
+`glicys_underling`은 글리시스의 WG 회복 조건을 위한 하수인 분류다.
 
 `scaled_damage`의 `(ignore_defense)`는 모든 피격자의 방어 계층을 배율 1로 정산한다. `(ignore_defense (highest enemies max_hp))`처럼 결정론적 선택자를 지정하면 피해 계산 직전의 공통 상태에서 선택된 첫 유닛에게만 적용한다. 동률은 기존 선택자 순서를 사용한다. 방어 무시 요청에서 비율 관통과 고정 관통은 방어 계층에 영향을 주지 않는다.
 
@@ -301,6 +302,8 @@ D9의 `outerplane-chain-find-weakness-formula`는 7종 캐릭터의 119개 정�
 WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 처리한 뒤 `break_entered`가 발행된다. 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우고 대기 중인 진입을 취소한다. 이미 활성 중이면 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
 
 `(is_break_active ROLE)`은 살아 있는 유닛의 현재 활성 Break를 읽는다. WG가 0이 되어도 같은 턴의 후속 효과는 진입 전 상태를 읽는다. `break_entered` 조건과 다음 일반·추가 턴에서는 진입 상태를 읽으며 `restore_wg` 직후에는 거짓이 된다. 이미 활성화된 Break와 WG는 사망 중에도 보존하며, 사망 중에는 조건이 거짓이다. WG 회복은 생존 대상에 적용된다. WG 값과 분노 등 개별 상태 효과는 각각 별도 정보다. [C19 자원 수급과 Break 대조](C19_RESOURCE_SETTLEMENT.md)
+
+`(targets self (recover_wg 3))`는 생존 대상의 양수 WG에 지정량을 더해 최대 WG에서 제한한다. 인수는 0 이상의 정수식이며, 값이 바뀔 때만 `weakness_gauge_changed` 사건을 발행한다. WG가 0인 대상은 기존 Break 정산 경계를 따른다. 전량 회복과 Break 해제는 `restore_wg`로 명시한다.
 
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
 

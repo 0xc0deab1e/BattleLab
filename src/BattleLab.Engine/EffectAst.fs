@@ -240,6 +240,7 @@ module EffectAst =
         | ChangeActionPoints of Value
         | DealWeaknessDamage of Value
         | RestoreWeakness
+        | RecoverWeakness of Value
         | ChangeChainPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value

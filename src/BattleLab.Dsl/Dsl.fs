@@ -149,6 +149,7 @@ module Dsl =
     let private combatTag node =
         match atom node with
         | "boss" -> Boss | "irregular" -> Irregular
+        | "glicys_underling" -> GlicysUnderling
         | _ -> fail node "Expected boss or irregular"
 
     let rec private value statuses scoped n =
@@ -463,6 +464,7 @@ module Dsl =
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "wg_damage", [amount] -> DealWeaknessDamage(value statuses true amount)
         | "restore_wg", [] -> RestoreWeakness
+        | "recover_wg", [amount] -> RecoverWeakness(value statuses true amount)
         | "cp", [amount] -> ChangeChainPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)

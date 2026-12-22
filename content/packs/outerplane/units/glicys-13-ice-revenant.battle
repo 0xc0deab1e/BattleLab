@@ -1,0 +1,5 @@
+; Role from the Outerpedia Stage 13 guide (GV 1.11.802, 2026-12-13).
+; Synthetic HP and speed for the two-turn comparison.
+(unit glicys-13-ice-revenant (element water) (combat_tags glicys_underling)
+  (stats (max_hp 1) (speed 1))
+  (skill wait (input_targets none)))

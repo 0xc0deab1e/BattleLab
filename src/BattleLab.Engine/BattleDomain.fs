@@ -293,7 +293,7 @@ module StatusInstance =
 
     let all statuses = statuses |> Map.values |> Seq.collect id
 
-type CombatTag = Boss | Irregular
+type CombatTag = Boss | Irregular | GlicysUnderling
 
 type SkillSlot = UltimateSlot | NumberedSlot of int
 
@@ -783,6 +783,7 @@ type BattleOperation =
     | ModifyActionPoints of targetId: string * delta: int
     | ReduceWeaknessGauge of targetId: string * amount: int
     | RestoreWeaknessGauge of targetId: string
+    | RecoverWeaknessGauge of targetId: string * amount: int
     | ModifyChainPoints of unitId: string * delta: int
     | ModifyGauge of targetId: string * delta: Rational
     | SetGauge of targetId: string * value: Rational

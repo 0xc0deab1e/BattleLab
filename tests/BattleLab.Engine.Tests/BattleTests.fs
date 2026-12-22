@@ -73,6 +73,25 @@ let restoringZeroGaugeOnlyReportsRecoveryAfterActiveBreak () =
         equal (if active then ["b"] else []) (events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
 
 [<Test>]
+let boundedWeaknessRecoveryEmitsOnlyActualChanges () =
+    let initial = battle 100m 0m
+    let rules =
+        { noRules with
+            Effects = fun _ ->
+                [ effect [ RecoverWeaknessGauge("b", 0)
+                           RecoverWeaknessGauge("b", 3)
+                           RecoverWeaknessGauge("b", System.Int32.MaxValue)
+                           RecoverWeaknessGauge("b", 1) ] ] }
+    let target = { initial.Units["b"] with WeaknessGauge = Some { Current = 2; Maximum = 8 } }
+    let setup = { initial with Units = Map.add "b" target initial.Units }
+    let after, events, _ = setup |> start rules |> choose basic
+    equal (Some { Current = 8; Maximum = 8 }) after.Units["b"].WeaknessGauge
+    equal [(2, 5); (5, 8)] (events |> List.choose (function
+        | WeaknessGaugeChanged("b", before, after, Some _) -> Some(before, after)
+        | _ -> None))
+    equal [] (events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+
+[<Test>]
 let breakActivatesAfterEndEventsAndBeforeTheExtraTurn () =
     let initial = battle 100m 0m
     let target = { initial.Units["b"] with WeaknessGauge = Some { Current = 2; Maximum = 2 } }

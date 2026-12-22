@@ -1,0 +1,9 @@
+; Outerpedia Stage 13 (GV 1.11.802): max WG 60 and +3 while the underling lives.
+; Synthetic seed, turn order, initial WG and attacker effects isolate the strategy.
+(scenario (seed 12) (max_turns 2)
+  (fighter first glicys-wg-probe blue (gauge 101))
+  (fighter second glicys-wg-probe blue (gauge 100))
+  (fighter glicys glicys-13 red (weakness_gauge 60 55))
+  (fighter revenant glicys-13-ice-revenant red)
+  (act first strike revenant)
+  (act second strike glicys))

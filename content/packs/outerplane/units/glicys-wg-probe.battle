@@ -1,0 +1,5 @@
+; Synthetic input for the Stage 13 strategy comparison. No boss HP damage is modeled.
+(unit glicys-wg-probe (element earth) (stats (max_hp 100) (speed 200))
+  (skill strike (input_targets enemies 1) (skill_class attack) (damage_policy single allow_revival)
+    (effect contact (each chosen (attack_contact) (wg_damage 4)))
+    (effect remove-add (targets (where chosen (combat_tag target glicys_underling)) (defeat synthetic-wg-probe)))))
