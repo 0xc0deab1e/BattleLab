@@ -174,8 +174,9 @@ let peskethSecondUsesTheEquippedTransferCount equipment expected =
 let fusionEpsilonDoesNotInheritNormalTransferRanksInBurst level burst expected =
     eq expected (runSelection "core-fusion-epsilon" $"(levels (victory-spell {level}))" $"victory-spell {burst}")
 
-[<Test>]
-let peskethRankedTargetDamageUsesActualMarkedRecipientOnce () =
+[<TestCase("e")>]
+[<TestCase("m")>]
+let peskethRankedTargetDamageUsesActualChosenRecipientOnce (chosen:string) =
     let simulate gear element =
         run "pesketh" $"""
         (unit dummy (element {element}) (stats (speed 1) (max_hp 20000) (defense 0))
@@ -187,20 +188,21 @@ let peskethRankedTargetDamageUsesActualMarkedRecipientOnce () =
           (fighter h pesketh blue (growth 2) (gauge 100) (attack 1000) (critical_rate 0%%) (equipment {gear}))
           (fighter e dummy red (weakness_gauge 10))
           (fighter m marked-foe red (weakness_gauge 10))
-          (act h wire-bind e))"""
+          (act h wire-bind {chosen}))"""
     let outcome (r: ScenarioResult) =
-        r.State.Units["e"].Hp, r.State.Units["m"].Hp,
+        let other = if chosen = "e" then "m" else "e"
+        r.State.Units[other].Hp, r.State.Units[chosen].Hp,
         (r.Events |> List.choose (function WeaknessGaugeChanged(id,before,after,_) -> Some(id,before-after) | _ -> None))
     for element in ["water";"earth"] do
         let low = simulate "(pesketh-ee (enhancement 9))" element |> outcome
         let alias = simulate "pesketh-ee-plus10" element |> outcome
         let ranked = simulate "(pesketh-ee (enhancement 10))" element |> outcome
         let both = simulate "(pesketh-ee (enhancement 10)) pesketh-ee-plus10" element |> outcome
-        let skippedHp, markedHp, losses = ranked
+        let skippedHp, chosenHp, losses = ranked
         let _, baselineHp, _ = low
         eq alias ranked
         eq alias both
         eq 20000 skippedHp
-        eq ["m",1] losses
-        if element = "water" then Assert.That(markedHp, Is.LessThan(baselineHp))
-        else eq baselineHp markedHp
+        eq [chosen,1] losses
+        if element = "water" then Assert.That(chosenHp, Is.LessThan(baselineHp))
+        else eq baselineHp chosenHp
