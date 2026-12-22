@@ -1,6 +1,15 @@
 {
   "scenarios": [
     {
+      "id": "chimera-13-immunity-probe",
+      "file": "scenarios/chimera-13-immunity-probe.battle",
+      "definitions": [
+        "outerplane/unidentified-chimera-13",
+        "outerplane/outerplane-defense-down"
+      ],
+      "description": "키메라 13의 상태 면역과 무면역 대조군을 같은 조건에서 검산. 피해·클리어는 미산정."
+    },
+    {
       "id": "shichifuja-very-hard-poison-guard",
       "file": "scenarios/shichifuja-very-hard-poison-guard.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer"],
@@ -81,7 +90,29 @@
       "dependencies": [
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-defense-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/monad-iota-golden-curse",
+        "outerplane/drakhan-curse",
+        "outerplane/eternal-tamamo-curse",
+        "outerplane/marian-curse",
+        "outerplane/beth-bleed",
+        "outerplane/eliza-bleed",
+        "outerplane/eliza-fastest-bleed",
+        "outerplane/eliza-gear-bleed",
+        "outerplane/eris-bleed",
+        "outerplane/fortuna-bleed",
+        "outerplane/francesca-bleed",
+        "outerplane/francesca-burst-bleed",
+        "outerplane/guizam-bleed",
+        "outerplane/resonance-eliza-bleed",
+        "outerplane/resonance-eliza-bleed-six",
+        "outerplane/core-fusion-notia-poison",
+        "outerplane/laine-poison",
+        "outerplane/gnosis-viella-acid-poison",
+        "outerplane/philia-shocked-marker",
+        "outerplane/sigma-shock",
+        "outerplane/edelweiss-unbuffable",
+        "outerplane/resonance-hanbyul-unbuffable"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -89,15 +120,15 @@
         "https://outerpedia.com/guides/special-request/chimera"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지와 공격 범위 검산.",
+      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지, 공격 범위와 지정 상태 면역 검산.",
       "evidence": [
         {
-          "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
+          "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 등록 상태의 면역",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "웨이브·격노·보호막·방어 스케일 계수·상태 전체 면역은 재현하지 않음."
+        "웨이브·격노·보호막·방어 스케일 계수, 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인."
       ],
       "omissions": [
         {

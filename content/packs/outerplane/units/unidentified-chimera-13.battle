@@ -4,7 +4,13 @@
   (stats (speed 176) (max_hp 167393) (attack 7756) (defense 5013)
     (critical_rate 10%) (critical_damage 150%) (penetration 2%) (damage_increase 18%) (damage_reduction 12%)
     (effectiveness 81) (resilience 181))
-  (innate_immunity outerplane-freeze)
+  ; Stage 13: exact registered status IDs, not a blanket debuff immunity.
+  (innate_immunity monad-iota-golden-curse outerplane-freeze drakhan-curse eternal-tamamo-curse
+    marian-curse beth-bleed eliza-bleed eliza-fastest-bleed
+    eliza-gear-bleed eris-bleed fortuna-bleed francesca-bleed
+    francesca-burst-bleed guizam-bleed resonance-eliza-bleed resonance-eliza-bleed-six
+    core-fusion-notia-poison laine-poison gnosis-viella-acid-poison philia-shocked-marker
+    sigma-shock edelweiss-unbuffable resonance-hanbyul-unbuffable)
   (passive (trigger priority-on-hit attack_hit enemy (per_action 1) (target owner)
     (targets self (gauge 10%p))))
   (skill where-am-i (slot 1) (display_name 여기는 어디?)
