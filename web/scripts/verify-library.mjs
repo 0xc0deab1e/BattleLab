@@ -87,6 +87,20 @@ export async function verifyLibrary(request, compare) {
             assert(results.get('outerplane/' + id).events.some(event =>
                 event.kind === 'unquantified_attack_hit' && event.data.sourceId === 'shichifuja'));
 
+        for (const [suffix, wg, targets] of [
+            ['mage', 55, ['z-mage', 'attacker']],
+            ['non-mage', 60, ['attacker', 'z-mage']]
+        ]) {
+            const id = 'shichifuja-very-hard-left-' + suffix;
+            assert.equal(pveWg(id, 'shichifuja'), wg, id);
+            const events = results.get('outerplane/' + id).events;
+            assert.deepEqual(events.filter(event => event.kind === 'unquantified_attack_hit' &&
+                event.data.sourceId === 'shichifuja').map(event => event.data.targetId), targets, id);
+            assert.deepEqual(events.filter(event => event.kind === 'weakness_gauge_changed' &&
+                event.data.unitId === 'shichifuja').map(event => [event.data.before, event.data.after]),
+                wg === 60 ? [[55, 60]] : [], id);
+        }
+
         // Send the D16 order and state checks through the same Runtime in both hosts.
         const analysisPack = packs.find(pack => pack.id === 'outerplane');
         const skillEvent = (actorId, skillId, actionKind = 'selected') => ({ kind: 'skill_used', actorId, skillId, actionKind });

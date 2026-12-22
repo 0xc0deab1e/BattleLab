@@ -6,8 +6,11 @@
     (targets enemies (apply shichifuja-opener-attack-loss))))
   (skill creeping-toxin (slot 1) (display_name 엄습하는 맹독) (input_targets none) (damage_policy area allow_revival)
     (effect contact (targets enemies (attack_contact)))
-    (effect refill (when (and (= (target_count enemies) 1)
-       (= (target_count (where enemies (battle_type target mage))) 0))
+    ; Select by deployed order before excluding dead slots. The source does not
+    ; establish whether a dead leftmost slot passes the check to another unit.
+    (effect refill (when (and (not (empty (life enemies any)))
+      (and (> (stat (single (limit (life enemies any) 1)) hp) 0)
+           (not (battle_type (single (limit (life enemies any) 1)) mage))))
       (targets self (restore_wg)))))
   ; Guide confirms these debuffs independently from the unquantified attack.
   (skill higashiyama-master (slot 2) (display_name 히가시야마의 주인) (input_targets none) (cooldown 2) (damage_policy area allow_revival)
