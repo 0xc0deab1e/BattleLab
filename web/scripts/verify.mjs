@@ -92,6 +92,7 @@ try {
             'Gear fixture must record evidence for both participants on every evaluated assignment');
     assert.deepStrictEqual(wasmGear, nativeGear, 'Native/WASM gear response (including specEvidence)');
     assert.deepStrictEqual(nativeGear, exampleGear, 'Gear response fixture (including specEvidence)');
+    await (await import('./verify-min-gear-changes.mjs')).verifyMinGearChanges(native, async request => (await wasm(request)).response);
     const inventoryRequest = { ...gearRequest.inventory, op: 'import_outerplane', includeInventory: true };
     const importedGear = data(await native(inventoryRequest));
     assert.deepEqual(data((await wasm(inventoryRequest)).response), importedGear);
