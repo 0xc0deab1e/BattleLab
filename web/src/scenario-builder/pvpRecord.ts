@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import { documentListSchema, documentSchema, importVersionSchema, opponentTeamSpecResult, pvpLobbyRequestSchema, outerplaneImportLimits,
+    type OpponentTeamSpecRequest, type OpponentTeamSpecResult } from '../contracts/protocol';
+import { isLobbyStaticTable, parsePvpLobby } from './pvpLobby';
+
+type Request = Extract<OpponentTeamSpecRequest, { mode: 'exact' }>;
+export const outcomes = { unknown: '미확인', not_played: '미실행', win: '승리', loss: '패배' } as const;
+export const actualResult = z.object({
+    outcome: z.enum(['unknown', 'not_played', 'win', 'loss']), note: z.string().trim().max(500)
+});
+const inventoryShape = z.object({
+    version: importVersionSchema, tables: z.array(documentSchema).min(1).max(outerplaneImportLimits.maxFiles - 2),
+    characters: z.array(z.looseObject({ CharUID: z.string() })).length(4),
+    items: z.array(z.looseObject({ CharUID: z.string(), ItemUID: z.string() })).max(128)
+});
+const privateFields = new Set(['authorization','accesstoken','refreshtoken','sessiontoken','sessionid','cookie',
+    'setcookie','password','credentials','apikey','clientsecret','email','phonenumber','credential',
+    'pvpmatchinfo','charuid','itemuid','accountid','accountuid','playerid','playeruid','charlist','itemlist']);
+function checkStatic(value: unknown) {
+    if (value === null || typeof value !== 'object') return;
+    for (const [key, field] of Object.entries(value)) {
+        if (privateFields.has(key.replace(/[^a-z0-9]/gi, '').toLowerCase()))
+            throw new Error('정적 테이블에서 계정·인증 필드를 발견했습니다. 공개 전투 테이블만 사용하세요.');
+        checkStatic(field);
+    }
+}
+function cleanInventory(value: z.infer<typeof inventoryShape>): z.infer<typeof inventoryShape> {
+    // Apply exactly the same public combat field projection on both save and re-import.
+    const { characters, items } = value;
+    const charList = characters.map(row => row.CharUID);
+    if (items.some(row => !charList.includes(row.CharUID))) throw new Error('저장된 장비의 자리 참조가 유효하지 않습니다.');
+    const [team] = parsePvpLobby(JSON.stringify({ PVPMatchInfo: {
+        ExCharInfo: characters, MatchList: [{ CharList: charList, ItemList: charList.map(id => items.filter(row => row.CharUID === id)) }]
+    }}));
+    if (!team || team.problem) throw new Error('저장된 공개 상대 입력을 확인하세요.');
+    const names = new Set<string>();
+    const tables = value.tables.map(doc => {
+        if (!isLobbyStaticTable(doc.file) || names.has(doc.file)) throw new Error('저장할 수 없는 정적 테이블입니다.');
+        names.add(doc.file);
+        const data: unknown = JSON.parse(doc.source);
+        if (!data || typeof data !== 'object') throw new Error('공개 정적 테이블 JSON이 필요합니다.');
+        checkStatic(data);
+        return { file: doc.file, source: JSON.stringify(data) };
+    });
+    if (!names.has('version.json')) throw new Error('정적 테이블 버전이 필요합니다.');
+    const manifest = JSON.parse(tables.find(doc => doc.file === 'version.json')!.source);
+    if (manifest.schema !== value.version.schema || manifest.resVersion !== value.version.resource || manifest.hash !== value.version.hash)
+        throw new Error('저장된 공개 테이블과 실행 당시 버전이 일치하지 않습니다.');
+    return { version: value.version, tables, characters: team.characters, items: team.items };
+}
+const frozenRun = z.object({
+    policy: z.string().min(1).max(100), input: pvpLobbyRequestSchema,
+    result: opponentTeamSpecResult.optional(), error: z.string().max(1000).optional()
+});
+export const pvpRecordSchema = z.object({
+    slot: z.int().min(1).max(12), units: z.array(z.string()).length(4),
+    capturedAt: z.iso.datetime(), documents: documentListSchema,
+    inventory: inventoryShape, runs: z.array(frozenRun).min(1).max(2),
+    actual: actualResult.optional()
+});
+export type PvpRecord = z.infer<typeof pvpRecordSchema>;
+export type LobbyRun = { policy: string; input: Request; result?: OpponentTeamSpecResult; error?: string };
+
+export function canonicalPvp(value: PvpRecord): PvpRecord {
+    return { ...value, inventory: cleanInventory(value.inventory) };
+}
+
+export function capturePvp(slot: number, units: string[], runs: LobbyRun[], capturedAt: string): PvpRecord {
+    const first = runs[0].input;
+    const { version, files } = first.teamSpec.inventory;
+    const parsed = (name: string) => JSON.parse(files.find(row => row.file === name)!.source);
+    const inventory = { version, tables: files.filter(row => isLobbyStaticTable(row.file)),
+        characters: parsed('user_character.json').CharList, items: parsed('user_item.json').ItemList };
+    return canonicalPvp(pvpRecordSchema.parse({ slot, units, inventory, documents: first.documents,
+        capturedAt, runs: runs.map(({ input, ...run }) => {
+            const { documents: _documents, teamSpec: {inventory: _inventory, ...teamSpec}, ...request } = input;
+            return { ...run, input: { ...request, teamSpec } };
+        }) }));
+}
+
+export function recordRuns(record: PvpRecord): LobbyRun[] {
+    const { version, tables, characters, items } = record.inventory;
+    const inventory = { version, files: [...tables,
+        { file: 'user_character.json', source: JSON.stringify({ CharList: characters }) },
+        { file: 'user_item.json', source: JSON.stringify({ ItemList: items }) }] };
+    return record.runs.map(({ input, ...run }) => ({
+        ...run, input: { ...input, documents: record.documents, teamSpec: { ...input.teamSpec, inventory,
+            ...(input.teamSpec.firstLegal ? { firstLegal: true as const } : { legalPolicy: input.teamSpec.legalPolicy! }) } }
+    }));
+}
