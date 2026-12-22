@@ -19,6 +19,7 @@ import { verifyWorkspace } from './verify-workspace.mjs';
 import { verifyServerWorkspace } from './verify-server-workspace.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
 import { verifyCombatContributions } from './verify-combat-contributions.mjs';
+import { verifyDomineTransfer } from './verify-domine-transfer.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
@@ -74,6 +75,7 @@ try {
     });
     assert(init.response.ok);
     const wasm = request => page.evaluate(request => testClient.request(request), request);
+    console.log(await verifyDomineTransfer(native, async request => (await wasm(request)).response));
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await verifyInverse(native, async request => (await wasm(request)).response);
     console.log('C25 policy search', await (await import('./verify-policy-search.mjs'))

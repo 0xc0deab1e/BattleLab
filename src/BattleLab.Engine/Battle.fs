@@ -768,6 +768,104 @@ module Battle =
                         |> pick (remaining - 1) (attempted.Add status.Definition.Id)
         pick count Set.empty execution
 
+    let private deliverTransferredBuff rules origin (status: StatusInstance) recipient execution =
+        let id = status.Definition.Id
+        let removed = StatusRemoved(status.HolderId, id, status, Transferred)
+        let withoutSource = deleteStatus status execution
+        match recipient with
+        | None -> emit rules origin removed withoutSource
+        | Some target ->
+            match BuffApplication.application target status.Definition with
+            | Some blocked ->
+                withoutSource
+                |> emit rules origin removed
+                |> logBuffRestriction origin target.Id status.SourceId id blocked
+            | None ->
+                let duration (instance: StatusInstance) =
+                    match instance.RemainingTurns with
+                    | None -> true, 0
+                    | Some turns -> false, turns
+                let existing = Map.tryFind id target.Statuses |> Option.defaultValue []
+                let strongest =
+                    existing |> List.sortByDescending (fun instance -> duration instance, -instance.InstanceId) |> List.tryHead
+                let moved =
+                    { status with
+                        HolderId = target.Id
+                        LastGrantedOnHolderTurn = if target.Id = execution.Turn.ActorId then Some execution.Number else None }
+                match strongest with
+                | Some prior when duration prior >= duration status -> emit rules origin removed withoutSource
+                | Some prior ->
+                    let updated = existing |> List.map (fun instance -> if instance.InstanceId = prior.InstanceId then moved else instance)
+                    withoutSource
+                    |> setStatusGroup target.Id id updated
+                    |> emit rules origin removed
+                    |> emit rules origin (StatusReplaced(target.Id, id, prior, moved))
+                | None ->
+                    withoutSource
+                    |> setStatusGroup target.Id id [moved]
+                    |> emit rules origin removed
+                    |> emit rules origin (StatusApplied(target.Id, id, moved))
+
+    let private transferBuffsToAllies rules (trace: ActionTrace) holder actor count execution =
+        let choose kind targetId ids outcome next (current: TurnExecution) =
+            let random = current.State.Random
+            let site =
+                { Kind = kind; SourceId = actor; TargetId = Some holder
+                  Action = Some(trace.Id.TurnNumber, trace.Id.Ordinal); TriggerId = trace.TriggerId
+                  StatusInstanceId = None }
+            match BattleRandom.chooseAt site ids random with
+            | Error error -> { current with Failure = Some(EffectFailed(trace.Action, RandomEvaluationFailed error)) }
+            | Ok(index, updated) ->
+                let result, instance = outcome index
+                let roll =
+                    { SourceId = actor; TargetId = Some(targetId index); ActionId = Some trace.Id; TriggerId = trace.TriggerId
+                      StatusInstanceId = instance; DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount; Outcome = result }
+                current |> useRandom updated [roll] |> next index
+
+        let team = execution.State.Units[actor].Team
+        let rec transfer remaining (candidates: StatusInstance list) (current: TurnExecution) =
+            match remaining, candidates with
+            | Some 0, _ | _, [] -> current
+            | _ when current.Failure.IsSome -> current
+            | _ ->
+                let move index (picked: TurnExecution) =
+                    let status = candidates[index]
+                    let recipients =
+                        picked.State.Order
+                        |> List.filter (fun id ->
+                            let unit = picked.State.Units[id]
+                            alive unit && unit.Team = team)
+                    let deliver recipient = deliverTransferredBuff rules (Some trace) status recipient
+                    let moved =
+                        match recipients with
+                        | [] -> deliver None picked
+                        | _ ->
+                            choose "buff_transfer_recipient" (fun i -> recipients[i]) recipients
+                                (fun i -> TargetSelected(recipients.Length, i), Some status.InstanceId)
+                                (fun i -> deliver (Some picked.State.Units[recipients[i]])) picked
+                    let next =
+                        candidates |> List.removeAt index |> List.choose (findStatus moved.State)
+                    transfer (Option.map (fun n -> n - 1) remaining) next moved
+
+                match remaining with
+                | None -> move 0 current
+                | Some _ ->
+                    let ids = candidates |> List.map (_.InstanceId >> string)
+                    choose "buff_transfer_instance" (fun _ -> holder) ids
+                        (fun i ->
+                            let instance = candidates[i].InstanceId
+                            BuffSelected(candidates.Length, i, instance), Some instance)
+                        move current
+
+        let source = execution.State.Units[holder]
+        if not (alive source) || source.Team = team then execution
+        else
+            let candidates =
+                source.Statuses |> StatusInstance.all
+                |> Seq.filter (fun status -> status.Definition.Category = Buff && status.Definition.Dispellable)
+                |> Seq.sortBy _.InstanceId |> Seq.toList
+            transfer count candidates execution
+
     let private copyBuffs rules origin holder recipient duration execution =
         let copy current (status: StatusInstance) =
             let target = current.State.Units[recipient]
@@ -1280,6 +1378,8 @@ module Battle =
         | TransferAllBuffs(holder, recipient) -> transferAllBuffs rules origin holder recipient execution
         | TransferRandomBuffs(holder, recipient, count) ->
             origin |> Option.fold (fun current trace -> transferRandomBuffs rules trace holder recipient count current) execution
+        | TransferBuffsToRandomAllies(holder, actor, count) ->
+            origin |> Option.fold (fun current trace -> transferBuffsToAllies rules trace holder actor count current) execution
         | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution
         | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
             match Map.tryFind statusId execution.StatusDefinitions with

@@ -797,6 +797,7 @@ type BattleOperation =
     | TransferBuff of holder: string * recipient: string * statusId: string
     | TransferAllBuffs of holder: string * recipient: string
     | TransferRandomBuffs of holder: string * recipient: string * count: int
+    | TransferBuffsToRandomAllies of holder: string * actor: string * count: int option
     | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int

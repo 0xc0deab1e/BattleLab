@@ -727,6 +727,9 @@ module EffectEvaluator =
         | StealAllBuffs -> Ok(TransferAllBuffs(target.Id, context.Action.ActorId))
         | StealRandomBuffs count ->
             integerValue "random buff count" 0 count (fun amount -> TransferRandomBuffs(target.Id, context.Action.ActorId, amount))
+        | TransferBuffsToAllies None -> Ok(TransferBuffsToRandomAllies(target.Id, context.Action.ActorId, None))
+        | TransferBuffsToAllies(Some count) ->
+            integerValue "buff transfer count" 0 count (fun amount -> TransferBuffsToRandomAllies(target.Id, context.Action.ActorId, Some amount))
         | CopyBuffs None -> Ok(CopyBuffInstances(context.Action.ActorId, target.Id, None))
         | CopyBuffs(Some turns) ->
             integerValue "copy duration" 1 turns (fun duration -> CopyBuffInstances(context.Action.ActorId, target.Id, Some duration))

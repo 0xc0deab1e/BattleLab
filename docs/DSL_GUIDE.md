@@ -169,6 +169,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(targets chosen (steal_all_buffs))`는 실행 시점에 각 대상에서 해제 가능한 강화 ID를 찾는다. 대상별로 같은 ID의 가장 오래된 해제 가능 인스턴스를 기준으로 오래된 순서대로 `steal_buff`의 이전 정책을 적용한다. 행동자가 이미 보유한 ID, 해제 불가 강화, 신규 강화 차단으로 이전에 실패한 인스턴스는 원래 보유자에게 남는다. 후보가 없으면 상태 변경이 없고 후보 선택은 난수를 소비하지 않는다.
 
+`(transfer_buffs COUNT)`와 `(transfer_all_buffs)`는 살아 있는 적 대상의 해제 가능한 강화 인스턴스를 전이한다. `COUNT`는 0 이상의 정수이며 후보에서 최대 그 수만큼 균등 비복원 추첨한다. 전체 전이는 인스턴스 ID 순서로 처리한다. 각 인스턴스마다 행동자를 포함한 생존 아군 전체에서 수신자를 균등 추첨한다. 확률 실행은 강화와 수신자 추첨에 기존 Seed/Exact 결정을 사용한다.
+
+출처의 면역은 검사하지 않으며 수신자가 없거나 강화 수신이 제한되어도 `Transferred` 사유로 원본을 제거한다. 수신자가 같은 강화 ID를 갖고 있으면 그중 가장 많이 남은 지속시간과 비교한다. 턴 제한이 없으면 유한 기간보다 길고, 동률은 수신자의 기존 강화가 우선한다. 전이가 이기면 비교한 인스턴스만 교체한다. 기존 인스턴스끼리 기간이 같으면 가장 오래된 인스턴스와 비교한다. 전이된 인스턴스는 ID·원래 부여자·값·스택·남은 기간·발동 이력·적용 시점 수정자를 보존한다. 보유자 턴의 지속시간 차감은 기존 부여 턴 정책을 따른다.
+
 발동률·저항이 필요한 경우 `(each chosen (attempt buff_steal 50% normal check (steal_all_buffs)))`처럼 대상당 한 번의 적용 판정을 별도로 선언한다. 저항을 무시하려면 `normal` 자리에 `ignore`를 쓴다. 상태의 `(immunity buff_steal)`은 면역을 검사하는 강탈 판정을 차단한다.
 
 2026-06-16 공식 패치 노트는 풀장의 트릭스터 레지나 S2의 전부 강탈과 최대 레벨의 저항 무시를 명시한다. Outerpedia는 에델바이스 S3의 단일 대상 조건을 설명한다. 실게임에서 동일 ID가 중복되거나 이전이 충돌하는 경우의 처리와 난수 판정 단위는 미확인이다. 해당 경계의 테스트는 합성 엔진 계약을 검증한다. [공식 패치 노트](https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/) · [Outerpedia 에델바이스](https://outerpedia.com/characters/edelweiss#skills)
