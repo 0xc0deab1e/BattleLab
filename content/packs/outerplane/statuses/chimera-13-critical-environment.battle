@@ -1,0 +1,6 @@
+; Stage 13 Starving Devil, https://outerpedia.com/guides/special-request/chimera
+; Model the ally-side Crit DMG penalty as -85 percentage points, not final damage reduction.
+(status chimera-13-critical-environment
+  (category unique) (dispellable false) (duration permanent) (ends_on_source_death true)
+  (modifier critical_rate flat 1 always dynamic)
+  (modifier critical_damage flat -0.85 always dynamic))

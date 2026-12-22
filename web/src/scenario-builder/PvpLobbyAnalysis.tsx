@@ -12,6 +12,7 @@ import { LegalPolicyEditor } from './OpponentAnalysis';
 import { integer } from './partyModel';
 import { captureTeam, type Lineup } from './scenarioMatrixModel';
 import { eligibleLobbyLineup, replaceLobbyLineup } from './pvpLineupModel';
+import { capturePvp, type LobbyRun as Run, type PvpRecord } from './pvpRecord';
 
 type Request = Extract<OpponentTeamSpecRequest, { mode: 'exact' }>;
 type PolicyChoice = 'first' | 'priority' | 'both';
@@ -19,9 +20,9 @@ type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession
     account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;
     catalogRequest:(documents:Document[])=>Promise<Catalog|undefined>;
     run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;
-    open:(docs:Document[])=>void; save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
-type Run = { policy: string; input: Request; result?: OpponentTeamSpecResult; error?: string };
-type Row = { slot:number; lineup?:Lineup; lineupIndex?:number; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
+    open:(docs:Document[])=>void; recordEvaluation:(record:PvpRecord)=>void;
+    save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
+type Row = { slot:number; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
 const fraction = (r:{numerator:string;denominator:string}) => Number(r.numerator)/Number(r.denominator);
 const percentage = (value: number) => (100 * value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 const skillLevel = z.int().min(1).max(5);
@@ -65,7 +66,7 @@ function victoryInterval(row: Evidence) {
     return [fraction(row.success.lower), Math.min(1, fraction(row.success.upper) + rejected)] as const;
 }
 
-function LobbyResults({ runs }: { runs: Run[] }) {
+export function LobbyResults({ runs }: { runs: Run[] }) {
     const reference = runs.flatMap(row => row.result?.evaluation?.policies[0].results.slice(0,1) ?? [])[0];
     return <>{runs.map(({ policy, input, result, error }) => <section key={policy} aria-label={'상대 정책 · '+policy}>
         <h4>상대 정책 · {policy}</h4>
@@ -105,7 +106,7 @@ function LobbyResults({ runs }: { runs: Run[] }) {
     </section>)}</>;
 }
 
-export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,save,updateDraft}:Props) {
+export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,recordEvaluation,save,updateDraft}:Props) {
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
     const [side,setSide]=useState('');
@@ -239,6 +240,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         }catch(e){answer.error=e instanceof Error?e.message:'편성 평가 오류';}
                     }
                 } catch(e){for(const answer of answers)answer.error=e instanceof Error?e.message:'상대 평가 오류';}
+                for (const answer of answers) answer.capturedAt = new Date().toISOString();
                 setRows(prev=>[...prev,...answers]);
             }
         }catch(e){setError(e instanceof Error?e.message:'PvP 평가 오류');}
@@ -328,6 +330,11 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                     {!!row.diagnostics?.length&&<details><summary>조립 제약</summary>{row.diagnostics.map(d=><p key={d}>{d}</p>)}</details>}
                     {row.start&&<Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}
+                    {!row.lineup && !!row.runs.length && row.units && <Button size="compact" type="button" variant="outline" disabled={disabled}
+                        onClick={() => {
+                            try { recordEvaluation(capturePvp(row.slot, row.units!, row.runs, row.capturedAt!)); }
+                            catch (err) { setError(err instanceof Error ? err.message : '저장할 평가를 준비하지 못했습니다.'); }
+                        }}>작업공간에 보관</Button>}
                     <Button size="compact" type="button" variant="ghost" disabled={disabled}
                         onClick={()=>save('pvp-lobby-'+row.slot+(row.lineupIndex===undefined?'':'-lineup-'+(row.lineupIndex+1))+'-analysis.json',JSON.stringify({
                             slot:row.slot, lineup:row.lineupIndex===undefined?undefined:row.lineupIndex+1, error:row.error, runs:row.runs.map(({input,...data})=>{

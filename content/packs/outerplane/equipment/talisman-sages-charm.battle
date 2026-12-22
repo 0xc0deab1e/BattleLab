@@ -5,6 +5,9 @@
 ; Base advantage CP requires the resolved skill-start advantage.
 (equipment talisman-sages-charm
   (display_name Sage's Charm)
+  (advantage_attack_start_cp (equipment talisman-sages-charm (stars 4)) 5)
+  (advantage_attack_start_cp (equipment talisman-sages-charm (stars 5)) 7)
+  (advantage_attack_start_cp (equipment talisman-sages-charm (stars 6)) 10)
   (wg_modifier area-wg (equipment talisman-sages-charm (stars 6) (enhancement 10)) self
     (flat (if (and (action_area)
                    (or (action_kind selected)

@@ -376,6 +376,26 @@ type OpponentTeamSpec<Mode extends 'seed' | 'exact'> =
         } & OpponentSidePolicy;
     };
 export type OpponentTeamSpecRequest = OpponentTeamSpec<'seed'> | OpponentTeamSpec<'exact'>;
+// The workspace stores shared documents and the projected opponent inventory once per comparison.
+const savedLobbySide = z.object({ legalPolicy: legalOpponentPolicy.optional(), firstLegal: z.literal(true).optional() });
+const savedLobbyProfile = z.object({
+    id: z.string().min(1).max(64), effectiveLevel: z.int().min(1).max(120).optional(), transcendence: z.int().min(0).max(100).optional(),
+    skills: z.object({ first: z.int().min(1).max(5).optional(), second: z.int().min(1).max(5).optional(), ultimate: z.int().min(1).max(5).optional() }).optional()
+});
+export const pvpLobbyRequestSchema = inverseRequest.options[1].omit({
+    op: true, documents: true, variables: true, policy: true, objective: true
+}).extend({
+    op: z.literal('evaluate_opponent_team_specs'), teamId: z.string().min(1),
+    requireBattleEnd: z.literal(true),
+    policies: z.array(savedLobbySide.extend({ id: z.string().min(1).max(100) }).refine(oneSidePolicy)).min(1).max(2),
+    teamSpec: savedLobbySide.extend({
+        slots: z.array(z.object({ actorId: z.string().min(1), position: z.int().min(1).max(4),
+            profiles: z.array(savedLobbyProfile).min(1).max(12) })).length(4),
+        accountProfiles: z.array(z.object({ id: z.string().min(1).max(64), archiveLevel: z.int().min(0).max(10000).optional(),
+            gifts: z.record(z.string().regex(/^[1-9]\d*$/), z.int().min(1).max(100)).optional() })).min(1).max(12),
+        budget: z.int().min(1).max(12)
+    }).refine(oneSidePolicy)
+});
 const teamSpecCandidate = z.object({
     id: z.string(), accountProfileId: z.string(), accountUncertainty: z.array(z.string()),
     slotProfiles: z.array(z.object({ actorId: z.string(), profileId: z.string() })).length(4)
