@@ -230,6 +230,11 @@ export function Simulator() {
                         const result = await store.query(request);
                         return result?.kind === 'opponent_hypothesis_evaluation' ? result : undefined;
                     }}
+                    openOpponentWitness={witness => {
+                        setView('battle'); setSmallPane('battle');
+                        void store.openArchivedBatch({ kind: 'simulation_ended', state: witness.state,
+                            outcome: witness.outcome, events: witness.events, preview: [] });
+                    }}
                     compareBatch={documents => store.comparisonBatch(documents)}
                     compareGoal={async request => {
                         const result = await store.query(request);

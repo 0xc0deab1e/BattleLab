@@ -250,11 +250,11 @@ module SeedAnalysis =
             match selected with
             | [] -> []
             | [seed] ->
-                [{ Seed = seed; Evaluation = evaluate eligibility assess request (Scenario.prepare { scenario with Seed = seed }) }]
+                [{ Seed = seed; Evaluation = evaluate eligibility (assess seed) request (Scenario.prepare { scenario with Seed = seed }) }]
             | first :: _ ->
                 let prepare = Scenario.prepareSeedBatch first scenario
                 selected |> List.map (fun seed ->
-                    { Seed = seed; Evaluation = evaluate eligibility assess request (prepare |> Result.bind (fun run -> run seed)) })
+                    { Seed = seed; Evaluation = evaluate eligibility (assess seed) request (prepare |> Result.bind (fun run -> run seed)) })
         let evaluations = samples |> List.choose (fun row -> Result.toOption row.Evaluation)
         let completed = evaluations |> List.filter (fun item -> item.Statistics.IsComplete)
         let exists = evaluations |> List.map _.Exists |> rate
@@ -276,8 +276,11 @@ module SeedAnalysis =
           VisitedNodes = evaluations |> List.sumBy (fun item -> bigint item.Statistics.VisitedNodes)
           Elapsed = clock.Elapsed }
 
-    let runWithEligibility eligibility assess request scenario =
+    let internal runAssessingSeed eligibility assess request scenario =
         validate request |> Result.map (fun seeds -> runResolved eligibility assess seeds request scenario)
+
+    let runWithEligibility eligibility assess request scenario =
+        runAssessingSeed eligibility (fun _ -> assess) request scenario
 
     let runAssessing assess request scenario =
         runWithEligibility (fun _ -> Verdict.Yes) assess request scenario
@@ -325,7 +328,7 @@ module SeedAnalysis =
                         selected |> Seq.map (fun values ->
                             { Values = values
                               Report = Sweep.configureScenario request.Variables values scenario
-                                       |> Result.map (runResolved eligibility assess seeds request.Experiment) }) |> Seq.toList
+                                       |> Result.map (runResolved eligibility (fun _ -> assess) seeds request.Experiment) }) |> Seq.toList
                     let passes row =
                         match row.Report with
                         | Ok report when report.Complete ->

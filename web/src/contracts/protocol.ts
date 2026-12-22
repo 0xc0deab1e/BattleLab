@@ -153,6 +153,10 @@ const exactStep = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('random'), request: probabilityRequest,
         outcome: z.union([z.boolean(), z.string()]), conditionalWeight: rationalSchema })
 ]);
+const diagnosticReplay = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('seed'), seed: natural }),
+    z.object({ kind: z.literal('exact'), weight: rationalSchema, route: z.array(exactStep) })
+]);
 const analysisDiagnostics = z.object({
     kind: z.literal('analysis_diagnostics'), engine: z.string(), input: diagnosticRequest,
     statistics: z.union([
@@ -167,10 +171,7 @@ const analysisDiagnostics = z.object({
         reason: z.enum(['condition_failed', 'no_valid_action', 'limit_reached', 'unquantified_damage',
             'indeterminate', 'constraint_excluded', 'execution_error']),
         detail: z.string().nullable(), end: z.string().nullable(), actions: z.array(selectedAction),
-        replay: z.discriminatedUnion('kind', [
-            z.object({ kind: z.literal('seed'), seed: natural }),
-            z.object({ kind: z.literal('exact'), weight: rationalSchema, route: z.array(exactStep) })
-        ]),
+        replay: diagnosticReplay,
         conditions: z.array(z.object({ name: z.string(), verdict: z.enum(['No', 'Unknown']),
             events: z.array(z.object({ index: z.int().nonnegative(), event: eventSchema })) })),
         damageCoverage: damageCoverage.nullable()
@@ -317,6 +318,7 @@ const legalOpponentPolicy = z.strictObject({
 export type LegalOpponentPolicy = z.infer<typeof legalOpponentPolicy>;
 const opponentFields = {
     op: z.literal('evaluate_opponents'), teamId: z.string().min(1),
+    witness: z.object({ policyId: z.string().min(1), hypothesisId: z.string().min(1) }).optional(),
     policies: z.array(z.object({ id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32) })).min(1).max(8),
     hypotheses: z.array(z.object({
         id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32).optional(),
@@ -331,11 +333,17 @@ type OpponentEvaluation<Mode extends 'seed' | 'exact'> =
 export type OpponentEvaluationRequest = OpponentEvaluation<'seed'> | OpponentEvaluation<'exact'>;
 const probabilityBounds = z.object({ lower: rationalSchema, upper: rationalSchema });
 const hypothesisAggregate = z.object({ mean: probabilityBounds, worst: probabilityBounds, weighted: probabilityBounds.nullable() });
+const opponentWitness = z.object({
+    replay: diagnosticReplay, actions: z.array(selectedAction), initialState: stateSchema.nullable(),
+    state: stateSchema, outcome: outcomeSchema, events: z.array(eventSchema), damageCoverage
+});
+export type OpponentWitness = z.infer<typeof opponentWitness>;
 const opponentEvidence = z.object({
     verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
     goalObservations: z.array(z.object({ name: z.string(), observed: z.array(z.enum(['Yes', 'No', 'Unknown'])) })),
     evidence: inverseEvidence, success: probabilityBounds, observedMass: rationalSchema,
-    victoryRate: rationalSchema.nullable(), expectedSurvivors: rationalSchema.nullable(), expectedDamage: rationalSchema.nullable()
+    victoryRate: rationalSchema.nullable(), expectedSurvivors: rationalSchema.nullable(), expectedDamage: rationalSchema.nullable(),
+    witnesses: z.object({ win: opponentWitness.nullable(), loss: opponentWitness.nullable() }).optional()
 });
 export const opponentResult = z.object({
     kind: z.literal('opponent_hypothesis_evaluation'), engine: z.string(), teamId: z.string(),

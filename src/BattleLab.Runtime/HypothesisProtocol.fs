@@ -119,6 +119,13 @@ module internal HypothesisProtocol =
         let hypothesisIds = List.map (fun (id, _, _, _) -> id) hypotheses
         if List.distinct distinct <> distinct || List.distinct hypothesisIds <> hypothesisIds then
             invalid "Policy IDs and hypothesis IDs must be unique."
+        let witnessCase =
+            AnalysisProtocol.optional "witness" (fun key request ->
+                let row = AnalysisProtocol.objectValue request[key]
+                let policyId, hypothesisId = AnalysisProtocol.text "policyId" row, AnalysisProtocol.text "hypothesisId" row
+                if not (List.contains policyId distinct && List.contains hypothesisId hypothesisIds) then
+                    invalid "Witness selection must name an evaluated policy and hypothesis."
+                policyId, hypothesisId) request
         let weights =
             let explicit = hypotheses |> List.choose (fun (_, _, _, weight) -> weight)
             if explicit.IsEmpty then None
@@ -145,9 +152,19 @@ module internal HypothesisProtocol =
                     AnalysisAst.tryValue damage context |> Option.map (fun value -> decimal value.Numerator) |> Option.defaultValue -1m) history
                 |> fun row -> if row.Value < 0m then None else Some(Rational.ofDecimal row.Value)
             victory, surviving, amount
-        let evaluate world ally rival =
+        let evaluate capture (world: Scenario) ally rival =
             let threshold, goals, eligible, requested, _ = options world ally rival
             let observations = ResizeArray<_>()
+            let mutable win = None
+            let mutable loss = None
+            let retain replay (history: SearchHistory) =
+                if capture && history.Path.DamageCoverage.UnquantifiedContacts = 0 then
+                    match history.Path.End with
+                    | PathEnd.BattleFinished (Victory winner) when winner = team && win.IsNone -> win <- Some(replay, history)
+                    | PathEnd.BattleFinished (Victory winner) when winner <> team && loss.IsNone -> loss <- Some(replay, history)
+                    | _ -> ()
+            let observe seed verdict history =
+                if capture && verdict <> Verdict.Unknown then retain (DiagnosticReplay.Seed seed) history
             let evaluateEligibility history =
                 match requested with
                 | AnalysisProtocol.SeedEvaluation _ -> observations.Add(measure history)
@@ -158,7 +175,7 @@ module internal HypothesisProtocol =
                 | AnalysisProtocol.ExactEvaluation exact -> AnalysisProtocol.ExactEvaluation { exact with RetainLeaves = true }
                 | value -> value
             let verdict, evidence, goals =
-                AnalysisProtocol.evaluate world threshold goals evaluateEligibility evaluation
+                AnalysisProtocol.evaluateObservingSeeds observe world threshold goals evaluateEligibility evaluation
                 |> function Ok value -> value | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id []
             let bounds, samples =
                 match evidence with
@@ -172,7 +189,9 @@ module internal HypothesisProtocol =
                         exact.Leaves |> List.choose (fun leaf ->
                             match leaf.Disposition, leaf.History with
                             | ExactDisposition.Succeeded _, Some history
-                            | ExactDisposition.Failed _, Some history
+                            | ExactDisposition.Failed _, Some history ->
+                                if capture then retain (DiagnosticReplay.Exact(leaf.Weight, leaf.Route)) history
+                                Some(leaf.Weight, measure history)
                             | ExactDisposition.Indeterminate, Some history
                             | ExactDisposition.ConstraintExcluded, Some history -> Some(leaf.Weight, measure history)
                             | _ -> None)
@@ -186,12 +205,25 @@ module internal HypothesisProtocol =
                     fullMean (fun (_, _, amount) -> amount.Value)
                 else None
             let lower, upper = bounds
+            let project (replay, history: SearchHistory) =
+                let seed = match replay with DiagnosticReplay.Seed seed -> seed | _ -> world.Seed
+                let definitions = world.Units |> List.map (fun unit -> actorId unit, unit.DefinitionId) |> Map.ofList
+                let projectState = state definitions seed world.MaxTurns
+                let events = history.Checkpoints |> List.collect _.Events
+                obj ["replay", diagnosticReplay replay
+                     "actions", array searchAction history.Path.Actions
+                     "initialState", history.Checkpoints |> List.tryHead |> optional (fun checkpoint -> projectState checkpoint.State)
+                     "state", projectState history.Path.FinalState
+                     "outcome", outcome (Battle.outcome history.Path.FinalState)
+                     "events", array event events
+                     "damageCoverage", damageCoverage history.Path.DamageCoverage]
             bounds, obj ["verdict", str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations", goals
                          "evidence", AnalysisProtocol.inverseEvidence detail evidence
                          "success", obj ["lower", rational lower; "upper", rational upper]
                          "observedMass", rational mass; "victoryRate", optional rational (fullMean (fun (v, _, _) -> v))
                          "expectedSurvivors", optional rational (fullMean (fun (_, n, _) -> n))
-                         "expectedDamage", optional rational modeledDamage]
+                         "expectedDamage", optional rational modeledDamage
+                         if capture then "witnesses", obj ["win", optional project win; "loss", optional project loss]]
         let average rows = divide (sum rows) (Rational.ofInt (List.length rows))
         let bounds lower upper = obj ["lower", rational lower; "upper", rational upper]
         let aggregate pairs =
@@ -202,7 +234,7 @@ module internal HypothesisProtocol =
                  "weighted", (match weighted lower, weighted upper with Some lo, Some hi -> bounds lo hi | _ -> null)]
         let results =
             policies |> List.map (fun (policyId, ally) ->
-                let rows = hypotheses |> List.map (fun (_, world, rival, _) -> evaluate world ally rival)
+                let rows = hypotheses |> List.map (fun (id, world, rival, _) -> evaluate (witnessCase = Some(policyId, id)) world ally rival)
                 policyId, List.map fst rows, List.map snd rows)
         let oracle =
             hypothesisIds |> List.mapi (fun index id ->
