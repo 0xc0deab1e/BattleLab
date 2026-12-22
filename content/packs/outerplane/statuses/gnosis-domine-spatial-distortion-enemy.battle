@@ -1,1 +1,1 @@
-(status gnosis-domine-spatial-distortion-enemy (category unique) (dispellable false) (duration owner_turn_end 1) (stacking refresh_duration) (ends_on_source_death true) (modifier penetration flat -30/100 always dynamic))
+(status gnosis-domine-spatial-distortion-enemy (category unique) (dispellable false) (duration owner_turn_end 1) (stacking replace_per_source) (ends_on_source_death true) (modifier penetration flat -30/100 always dynamic) (modifier gauge_gain_rate rate -10% always dynamic))

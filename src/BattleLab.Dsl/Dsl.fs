@@ -930,7 +930,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -989,7 +989,8 @@ module Dsl =
             | None -> Replace
             | Some [ tag ] ->
                 match atom tag with
-                | "replace" -> Replace | "refresh_duration" -> RefreshDuration | "independent" -> Independent
+                | "replace" -> Replace | "replace_per_source" -> ReplacePerSource
+                | "refresh_duration" -> RefreshDuration | "independent" -> Independent
                 | _ -> fail tag "Unknown stacking policy"
             | Some [tag; count] when atom tag = "add_stacks" -> AddStacks(integer 1 Int32.MaxValue count)
             | _ -> fail n "Invalid stacking policy"
@@ -1017,6 +1018,7 @@ module Dsl =
                 let condition =
                     match atom predicate with
                     | "always" -> Always | "living_other_ally" -> HasLivingOtherAlly
+                    | "non_basic_skill" when key = FinalDamageReductionStat && atom timing = "dynamic" -> NonBasicSkillAttack
                     | _ -> fail predicate "Unknown modifier condition"
                 let condition =
                     match atom timing with
@@ -1071,6 +1073,7 @@ module Dsl =
                 AttackAdvantageAgainst = attackAdvantage
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 EndsOnSourceDeath = arg n "ends_on_source_death" opts |> Option.map boolean |> Option.defaultValue false
+                UsesAttackContactCharges = arg n "attack_contact_charges" opts |> Option.map boolean |> Option.defaultValue false
                 LethalRecovery =
                     arg n "lethal_recovery" opts
                     |> Option.map (fun value ->
