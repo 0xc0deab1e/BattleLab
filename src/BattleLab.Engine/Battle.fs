@@ -89,6 +89,7 @@ module EffectiveStats =
 
     let rec private condition (state: BattleState) (unit: BattleUnit) = function
         | Always -> true
+        | NonBasicSkillAttack -> false
         | HasLivingOtherAlly ->
             state.Units |> Map.exists (fun id ally -> id <> unit.Id && ally.Team = unit.Team && not ally.IsDead)
         | OnApplication predicate -> condition state unit predicate
@@ -106,13 +107,15 @@ module EffectiveStats =
         | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
         | predicate -> condition state unit predicate
 
-    let internal finalReductionCandidates state (unit: BattleUnit) =
+    let internal finalReductionCandidates state (unit: BattleUnit) nonBasicSkill =
         let stat = FinalDamageReductionStat
         let baseReduction = baseValue unit stat
         [ yield baseReduction
           for instance in StatusInstance.all unit.Statuses do
               for index, modifier in List.indexed instance.Definition.Modifiers do
-                  if modifier.Stat = stat && modifierApplies state unit instance index modifier.Condition then
+                  if modifier.Stat = stat &&
+                     (if modifier.Condition = NonBasicSkillAttack then nonBasicSkill
+                      else modifierApplies state unit instance index modifier.Condition) then
                       match modifier.Amount with
                       | Flat amount -> yield amount
                       | Rate rate -> yield Rational.multiply baseReduction (Rational.add (Rational.ofInt 1) rate)
@@ -640,6 +643,7 @@ module Battle =
                 let instance =
                     { StatusInstance.create next source holder definition value with
                         RemainingTurns = duration
+                        Stacks = if definition.UsesAttackContactCharges then int value.Numerator else 1
                         LastGrantedOnHolderTurn = grantTurn
                         DotSnapshot =
                             definition.PeriodicDamage
@@ -653,6 +657,11 @@ module Battle =
             | _, [] -> fresh [] (fun instance -> StatusApplied(holder, id, instance))
             | Independent, _ -> fresh existing (fun instance -> StatusApplied(holder, id, instance))
             | Replace, prior :: _ -> fresh [] (fun instance -> StatusReplaced(holder, id, prior, instance))
+            | ReplacePerSource, _ ->
+                let sameSource, others = List.partition (fun (status: StatusInstance) -> status.SourceId = source) existing
+                match sameSource with
+                | prior :: _ -> fresh others (fun instance -> StatusReplaced(holder, id, prior, instance))
+                | [] -> fresh others (fun instance -> StatusApplied(holder, id, instance))
             | (RefreshDuration | AddStacks _), prior :: rest ->
                 let stacks =
                     match definition.StackPolicy with
@@ -1554,6 +1563,7 @@ module Battle =
 
         let runtime current =
             { Roles = roles
+              IsBasicSkill = trace.IsBasicSkill
               StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
               ResolveSkillSlot = fun unit slot ->
                   current.ActionContract |> Option.bind (fun contract ->
@@ -1590,7 +1600,37 @@ module Battle =
                 | UseSkill(SetCooldownOnUse turns), None ->
                     updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
                 | _ -> current
-            emit rules origin (ActionFinished action) settled
+            let afterCharges =
+                if not (PendingAction.usesSkill action) then settled
+                else
+                    let team = settled.State.Units[action.ActorId].Team
+                    newEvents execution.Events settled
+                    |> List.choose (function
+                        | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _)
+                        | PolicyAttackContact(_, id, _, _, _) -> Some id
+                        | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind
+                                              && info.Result.Context.Transfer.IsNone -> Some info.TargetId
+                        | _ -> None)
+                    |> List.distinct
+                    |> List.fold (fun current id ->
+                        let target = current.State.Units[id]
+                        if target.Team = team then current
+                        else
+                            StatusInstance.all target.Statuses
+                            |> Seq.filter (fun status -> status.Definition.UsesAttackContactCharges
+                                                         && status.InstanceId < execution.State.NextStatusId)
+                            |> Seq.fold (fun latest status ->
+                                let key = status.Definition.Id
+                                if status.Stacks = 1 then
+                                    deleteStatus status latest |> emit rules origin (StatusRemoved(id, key, status, Depleted))
+                                else
+                                    let remaining = { status with Stacks = status.Stacks - 1 }
+                                    let group = latest.State.Units[id].Statuses[key]
+                                    let updated = group |> List.map (fun instance ->
+                                        if instance.InstanceId = status.InstanceId then remaining else instance)
+                                    setStatusGroup id key updated latest
+                                    |> emit rules origin (StatusStacksChanged(id, key, status, remaining))) current) settled
+            emit rules origin (ActionFinished action) afterCharges
 
         let rec runOperations current operations =
             operations

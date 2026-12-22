@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private docs =
-    [ "units/gnosis-domine.battle"; "statuses/gnosis-domine-damage-stacks.battle"; "statuses/gnosis-domine-defense-stacks.battle"; "statuses/gnosis-domine-growth-effectiveness.battle"; "statuses/gnosis-domine-growth-gauge-efficiency.battle"; "statuses/gnosis-domine-spatial-distortion-enemy.battle"; "statuses/gnosis-domine-speed-target-damage.battle"; "statuses/outerplane-defense-down.battle" ]
+    [ "units/gnosis-domine.battle"; "statuses/gnosis-domine-damage-stacks.battle"; "statuses/gnosis-domine-defense-stacks.battle"; "statuses/gnosis-domine-growth-effectiveness.battle"; "statuses/gnosis-domine-growth-gauge-efficiency.battle"; "statuses/gnosis-domine-spatial-distortion-enemy.battle"; "statuses/gnosis-domine-spatial-distortion-self.battle"; "statuses/gnosis-domine-speed-target-damage.battle"; "statuses/outerplane-defense-down.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
 let private loadFocused src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok
 let private run src = loadFocused src |> Scenario.run |> ok
@@ -27,6 +27,81 @@ let originAppliesRankFiveFixedDamageAndDistortion () =
     let fixedDamage = result.Events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = AdditionalDamage -> Some row.HpLost | _ -> None)
     eq [500] fixedDamage
     eq (Some 2) result.State.Units["e"].Statuses["gnosis-domine-spatial-distortion-enemy"].Head.RemainingTurns
+
+[<TestCase(1, 1)>]
+[<TestCase(4, 1)>]
+[<TestCase(5, 2)>]
+let spatialDistortionS3KeepsSelfAndEnemySeparate rank duration =
+    let result = run $"""
+    (scenario (seed 17) (max_turns 2)
+      (fighter a gnosis-domine blue (gauge 103) (max_hp 90000) (penetration 50%%) (critical_rate 0%%) (levels (return-to-origin {rank})))
+      (fighter b gnosis-domine red (gauge 102) (max_hp 90000) (critical_rate 0%%))
+      (act a return-to-origin) (act b return-to-origin))"""
+    let a = result.State.Units["a"]
+    let b = result.State.Units["b"]
+    let self = "gnosis-domine-spatial-distortion-self"
+    let enemy = "gnosis-domine-spatial-distortion-enemy"
+    eq (1, "a") (a.Statuses[self].Head.Stacks, a.Statuses[self].Head.SourceId)
+    eq (2, "b") (b.Statuses[self].Head.Stacks, b.Statuses[self].Head.SourceId)
+    eq (Some 1, "b") (a.Statuses[enemy].Head.RemainingTurns, a.Statuses[enemy].Head.SourceId)
+    eq (Rational.ofDecimal 0.20m) (EffectiveStats.value result.State a PenetrationStat)
+    eq (Rational.ofDecimal 0.90m) (EffectiveStats.value result.State a GaugeGainRateStat)
+    let grants =
+        result.Events |> List.choose (function StatusApplied(id, key, status) when key = enemy && id = "b" -> Some status.RemainingTurns | _ -> None)
+    eq [Some duration] grants
+    let first = result.Events |> List.findIndex (function StatusApplied("b", key, _) when key = self -> true | _ -> false)
+    let lastHit = result.Events |> List.findIndexBack (function DamageResolved row when row.Context.TargetId = "a" -> true | _ -> false)
+    eq true (lastHit < first)
+
+[<Test>]
+let spatialDistortionConsumesBasicAndZeroDamageButProtectsTheWholeMultihit () =
+    let result = run """
+    (status alternative (category unique) (modifier final_damage_reduction flat 3/10 always dynamic))
+    (status blocked (category unique) (interceptor incoming 0 (block)))
+    (unit probe (stats (speed 100) (attack 1000) (max_hp 90000))
+      (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal))))
+      (skill zero (input_targets enemies 1)
+        (effect shield (targets chosen (apply blocked)))
+        (effect hit (targets chosen (integer_damage 1000 normal)))
+        (effect clear (targets chosen (force_remove blocked))))
+      (skill multi (input_targets enemies 1)
+        (effect hit (targets chosen (integer_damage 1000 normal (hit 500 2 reuse)))))
+      (skill strip (input_targets enemies 1)
+        (effect clear (targets chosen (clear_buffs all)))
+        (effect grant (targets chosen (apply alternative)))))
+    (scenario (seed 2) (max_turns 5)
+      (fighter a gnosis-domine blue (growth 5) (max_hp 90000) (defense 0) (speed 1))
+      (fighter b probe red (gauge 100))
+      (act b strip a) (act b basic a) (act b zero a) (act b multi a) (act b multi a))"""
+    let hits = result.Events |> List.choose (function DamageResolved row -> Some row.HpLost | _ -> None)
+    eq [700; 0; 100; 700] hits
+    let status = "gnosis-domine-spatial-distortion-self"
+    let charges = result.Events |> List.choose (function
+        | StatusApplied("a", key, current) when key = status -> Some current.Stacks
+        | StatusStacksChanged("a", key, _, current) when key = status -> Some current.Stacks
+        | StatusRemoved("a", key, _, Depleted) when key = status -> Some 0
+        | _ -> None)
+    eq [3; 2; 1; 0] charges
+
+[<Test>]
+let spatialDistortionRemovesOnlyTheDefeatedSourcesInstances () =
+    let result = run """
+    (unit probe (stats (speed 1) (max_hp 90000))
+      (skill purge (input_targets none)
+        (effect clear (targets enemies (clear_buffs all)))
+        (effect end (targets enemies (defeat probe)))))
+    (scenario (seed 2) (max_turns 1)
+      (fighter a gnosis-domine blue (growth 5) (max_hp 90000))
+      (fighter b gnosis-domine red (growth 5) (max_hp 90000))
+      (fighter c probe blue (gauge 100))
+      (act c purge))"""
+    let a, b = result.State.Units["a"], result.State.Units["b"]
+    let self = "gnosis-domine-spatial-distortion-self"
+    let enemy = "gnosis-domine-spatial-distortion-enemy"
+    eq 3 a.Statuses[self].Head.Stacks
+    eq false (Map.containsKey enemy a.Statuses)
+    eq false (Map.containsKey self b.Statuses)
+    eq "a" b.Statuses[enemy].Head.SourceId
 
 // Synthetic 4/7 patch-note fixture (#549), using the shipped GV1.11.801 Domine.
 let private buffs = """

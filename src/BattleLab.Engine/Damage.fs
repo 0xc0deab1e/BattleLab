@@ -83,7 +83,10 @@ module internal Damage =
             rule.Scope = Incoming && rule.Condition = AnyDamage && rule.Intervention = BlockDamage)
 
     let normalizeStatusValue (definition: StatusPolicy) (value: Rational) =
-        if definition.Interceptors |> List.exists (fun rule -> rule.Intervention = AbsorbWithStatusValue) then
+        if definition.UsesAttackContactCharges then
+            if value.Denominator = 1I && value.Numerator > 0I && value.Numerator <= bigint System.Int32.MaxValue then Some value
+            else None
+        elif definition.Interceptors |> List.exists (fun rule -> rule.Intervention = AbsorbWithStatusValue) then
             let capacity = value.Numerator / value.Denominator
             if capacity > 0I then Some(Rational.ofBigInt capacity) else None
         else Some value

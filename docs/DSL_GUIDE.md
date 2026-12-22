@@ -113,6 +113,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상한은 수신자의 최대 HP에 비율을 곱한 뒤 정수 아래로 버린 값이다. 분담 뒤 최종 수신자별로 계산한다. `hp_loss`는 실드 뒤 상한을 적용하고 실제 HP 손실만 차감한다. `hp_and_shield`는 실드 앞에서 상한을 적용하고 실제 실드 흡수 및 HP 손실을 차감한다. `cap`은 상한을 적용하는 피해 종류, `consume`은 예산을 차감하는 피해 종류로 두 목록을 독립 지정한다. `periodic`은 틱과 DSL의 DoT 폭발을 모두 포함한다. `consume`에만 추가하면 해당 피해는 통과하며 이후 타격의 잔여 예산을 줄인다. 막힌 양은 `DamageResolved.Blocked`에 포함된다. 0 피해여도 피해 정산 및 해당 공격의 접촉 사건을 기록한다.
 
+`(attack_contact_charges true)` 상태는 `(apply STATUS COUNT)`의 양의 정수를 초기 스택 수로 저장한다. 적 스킬 한 행동의 직접 공격 접촉을 받을 때 행동 효과 정산 후 1회 소진한다. 0 피해 접촉도 포함하며 다단·추가 접촉은 같은 행동에서 한 번만 차감한다. `(modifier final_damage_reduction flat AMOUNT non_basic_skill dynamic)`은 기본기를 제외한 스킬 정량 피해의 수신자 최댓값 후보를 추가한다. `(stacking replace_per_source)`는 같은 상태의 동일 출처만 교체한다.
+
 산타 걸프렌드 루나의 콘텐츠는 C18을 사용하며 DoT 틱과 상태이상 폭발(저주·중독·화상 등)은 `periodic`으로 분류되며 상한과 예산 차감에서 제외한다. 실드 제외의 `hp_loss`, 내림 및 실제 추가 턴 경계는 미확인이다. [산타 콘텐츠 관측](../content/packs/outerplane/observations/santa-sweetheart-luna.md) · [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
 
 `(only_living_battle_type defender)` 수신 피해 조건은 피해 정산에 사용되는 상태에서 상태 보유자가 자기 진영의 유일한 생존 방어형인지 확인한다. 청운의 꿈 엠버는 이 조건과 산타의 예산 방식을 사용한다. 턴 공유와 조건 재평가 시점은 개발 모델이다. [엠버 콘텐츠 관측](../content/packs/outerplane/observations/summer-knights-dream-ember.md)

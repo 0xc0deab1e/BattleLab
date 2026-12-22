@@ -578,7 +578,9 @@ module EffectEvaluator =
                                   FlatPiercePower = if skill.DefenseBypass = IgnoreDefense then 0I else truncate flat
                                   DamageRate = rate NormalHit
                                   ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
-                                  FinalReductions = EffectiveStats.finalReductionCandidates state target |> List.map toPermille
+                                  FinalReductions = EffectiveStats.finalReductionCandidates state target
+                                      (PendingAction.usesSkill context.Action && not runtime.IsBasicSkill)
+                                      |> List.map toPermille
                                   Marked = skill.Marked; Outcome = NormalHit }
                             let plan =
                                 { Input = input; CriticalDamageRate = rate CriticalHit
