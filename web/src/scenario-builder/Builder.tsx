@@ -32,6 +32,7 @@ import {cardCharacter} from './assembledCard';
 import { GrowthBattle, type BattleCandidate, type ComparisonBattle } from './GrowthBattle';
 import type { Comparison } from '../workspace/model';
 import { OpponentAnalysis } from './OpponentAnalysis';
+import { PvpLobbyAnalysis } from './PvpLobbyAnalysis';
 import type { OpponentEvaluationRequest, OpponentEvaluationResult } from '../contracts/protocol';
 import { OpponentLineup } from './OpponentLineup';
 import { PveOpenings } from './PveOpenings';
@@ -741,6 +742,10 @@ export function Builder(props: Props) {
                     aria-pressed={tool === key} onClick={() => setTool(key)}>{label}</Button>)}
             <Button size="compact" variant="ghost" onClick={openAccount}>내 계정 자료 열기</Button>
         </nav>
+        <div hidden={tool !== 'goal'}><PvpLobbyAnalysis draft={draft} catalog={stale ? undefined : catalog} busy={busy} session={gearSession}
+            accountConsent={props.accountConsent} account={props.accountRequest} catalogRequest={props.catalogRequest}
+            analyze={props.analyze} open={docs=>props.execute(docs,'prepare')}
+            save={(file,source)=>setWarning(download(file,source))}/></div>
         <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={goalActors} statuses={catalog?.statuses ?? []} statusNames={statusNames} display={goalLabels}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
