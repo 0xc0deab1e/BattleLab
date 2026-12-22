@@ -100,6 +100,20 @@ type UnitDefinition =
       Passive: (Unlock option * Trigger) list
       Unlocks: (Unlock * string * SkillChange list) list }
 
+[<RequireQualifiedAccess>]
+module TeamTalisman =
+    let statEffect = function
+        | "max_hp" -> Some TeamMaxHpRate
+        | "attack" -> Some (TeamStatRate AttackStat)
+        | "defense" -> Some (TeamStatRate DefenseStat)
+        | "effectiveness" -> Some (TeamStatRate EffectivenessStat)
+        | "resilience" -> Some (TeamStatRate ResilienceStat)
+        | "critical_rate" -> Some (TeamStatAdd CriticalRateStat)
+        | "critical_damage" -> Some (TeamStatAdd CriticalDamageStat)
+        | "damage_increase" -> Some (TeamStatAdd DamageIncreaseStat)
+        | "damage_reduction" -> Some (TeamStatAdd DamageReductionStat)
+        | _ -> None
+
 type UnitConfig =
     { Participant: BattleParticipant
       InitialHp: int
@@ -113,6 +127,7 @@ type UnitConfig =
       Growth: int
       AssembledStats: bool
       BreakDamageBonusPermille: int
+      TeamStatOptions: TeamStatOption list
       Equipment: Set<string>
       EquipmentRanks: Map<string, EquipmentRank>
       Levels: Map<string, int> }
@@ -645,11 +660,12 @@ module Scenario =
                                     CharacterBaseSpeed = characterBaseSpeed id unit
                                     WeaknessGauge = units[id].Input.InitialWeaknessGauge
                                     UltimateSkill = units[id].UltimateSkill
-                                    CombatTags = units[id].Definition.CombatTags })
+                                    CombatTags = units[id].Definition.CombatTags
+                                    TeamStatOptions = units[id].Input.TeamStatOptions })
                         let pools = scenario.ChainPointPools |> Map.filter (fun _ pool -> pool.Initial > 0) |> Map.map (fun _ pool -> pool.Initial)
                         let limits = scenario.ChainPointPools |> Map.toSeq |> Seq.choose (fun (team, pool) ->
                             pool.Maximum |> Option.map (fun limit -> team, limit)) |> Map.ofSeq
-                        Ok { state with Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits })
+                        Ok (EffectiveStats.reconcileTeamStats { state with Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits }))
 
         let contract =
             { HasSkill = fun kind actor id ->

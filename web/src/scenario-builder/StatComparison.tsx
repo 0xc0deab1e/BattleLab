@@ -18,7 +18,7 @@ export function StatComparison({ character, version, observation, change }: Prop
     const displayPower = character.displayPower;
     const rows = observationFields.map(([key, label, ratio]) => ({ key, label, ratio,
         ...compareStat(observation.stats[key],
-            key === 'battle_power' ? displayPower?.value.toString() : character.stats?.[key], ratio) }));
+            key === 'battle_power' ? displayPower?.value.toString() : (character.displayStats ?? character.stats)?.[key], ratio) }));
     const compared = rows.filter(row => row.equal !== undefined);
     const exact = compared.filter(row => row.equal).length;
     const versionMessage = !observation.gameVersion.trim() ? '관측 버전 미확인'

@@ -56,6 +56,9 @@ module internal GearProtocol =
                 Application = { input.Application with Effectiveness = Rational.ofInt stats.Effectiveness
                                                        Resilience = Rational.ofInt stats.Resistance }
                 BreakDamageBonusPermille = stats.BreakDamageBonusPermille
+                TeamStatOptions = stats.TeamTalismanOptions |> Seq.choose (fun option ->
+                    TeamTalisman.statEffect option.Stat |> Option.map (fun effect ->
+                        { SourceId = option.OptionId; Effect = effect; Permille = option.Permille })) |> Seq.toList
                 Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks
                 Levels = levels }
 

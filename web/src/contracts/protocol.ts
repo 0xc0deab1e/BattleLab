@@ -14,7 +14,8 @@ export const equipmentRanksSchema = z.record(z.string(), z.object({ stars: z.int
 const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
-    stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
+    stats: z.record(z.string(), z.string()).nullable(), displayStats: z.record(z.string(), z.string()).optional(),
+    progress: importProgressSchema.nullable(),
     displayPower: z.object({ value: z.int().nonnegative(), complete: z.boolean(), model: z.string(),
         omissions: z.array(z.string()), affinityHypotheses: z.array(z.object({
             stat: z.enum(['ST_ATK', 'ST_DEF', 'ST_HP']), amount: z.int().positive(), value: z.int().nonnegative()

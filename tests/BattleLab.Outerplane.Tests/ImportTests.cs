@@ -45,6 +45,53 @@ public sealed class ImportTests
         Assert.That(mageRank.TryGetProperty("enhancement", out _), Is.False);
     }
 
+    [TestCase(10201, 0, false, false, "(attack 10201 120)")]
+    [TestCase(10201, 1000, false, false, "(attack 10201 150)")]
+    [TestCase(40001, 1000, true, false, "(attack 40001 150)")]
+    [TestCase(10201, 1000, false, true, null)]
+    [TestCase(10990, 0, false, false, null)]
+    public void TeamTalismanPreservesPersonalBattleStatsAndResolvesPublicOption(
+        int optionId, int experience, bool fixedPool, bool missingEnhancement, string? expected)
+    {
+        var files = TalismanImportFiles();
+        var options = JsonNode.Parse(files["options.json"])!.AsObject();
+        options["10201"] = JsonNode.Parse("""{"buffId":"BID_ITEM_STAT_OOPARTS_ATK_6"}""");
+        options["40001"] = options["10201"]!.DeepClone();
+        files["options.json"] = options.ToJsonString();
+        var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
+        buffs["BID_ITEM_STAT_OOPARTS_ATK_6"] = JsonSerializer.SerializeToNode(Enumerable.Range(0, 11)
+            .Select(i => new { st = "ST_ATK", ap = "OAT_RATE", v = 120 + i * 3 }));
+        files["buffs.json"] = buffs.ToJsonString();
+        var statKeys = JsonNode.Parse(files["stat-keys.json"])!.AsObject();
+        statKeys["ST_ATK"]!["OAT_RATE"] = JsonNode.Parse("""{"key":"atkPct","percent":true}""");
+        files["stat-keys.json"] = statKeys.ToJsonString();
+        var equipment = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        if (fixedPool) equipment[MageAliasId.ToString()]!["mainGroup"] = "13001";
+        files["equipment.json"] = equipment.ToJsonString();
+
+        files["user_item.json"] = """{"ItemList":[]}""";
+        var baseline = ImportRows(files)[DeltaId];
+        var item = ItemRow(Fixture.Item(301, fixedPool ? MageAliasId : ProphetId, 0, xp: experience,
+            main: fixedPool ? [] : [optionId]));
+        if (missingEnhancement) item.Remove("Exp");
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[] { item } });
+        var result = ImportRows(files)[DeltaId];
+        var battle = result.GetProperty("stats");
+        Assert.That(battle.GetProperty("attack").GetString(), Is.EqualTo(baseline.GetProperty("stats").GetProperty("attack").GetString()));
+        Assert.That(battle.TryGetProperty("team_talisman", out var team), Is.EqualTo(expected is not null));
+        if (expected is not null)
+        {
+            Assert.That(team.GetString(), Is.EqualTo(expected));
+            var attack = int.Parse(battle.GetProperty("attack").GetString()!);
+            var rate = experience == 0 ? 120 : 150;
+            Assert.That(result.GetProperty("displayStats").GetProperty("attack").GetString(),
+                Is.EqualTo((attack * (1000 + rate) / 1000).ToString()));
+            var power = result.GetProperty("displayPower").GetProperty("value").GetInt32();
+            var baselinePower = baseline.GetProperty("displayPower").GetProperty("value").GetInt32();
+            Assert.That(power - baselinePower, Is.GreaterThan(300 + experience));
+        }
+    }
+
     [TestCase(10005, 4, 0, 0)]
     [TestCase(10105, 5, 0, 0)]
     [TestCase(10205, 6, 0, 0)]

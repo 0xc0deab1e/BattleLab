@@ -1589,7 +1589,7 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1672,6 +1672,16 @@ module Dsl =
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
                               AssembledStats = assembled
                               BreakDamageBonusPermille = stat "break_damage_bonus" natural 0
+                              TeamStatOptions =
+                                  Map.tryFind "team_talisman" opts |> Option.defaultValue []
+                                  |> List.map (fun field ->
+                                      match field with
+                                      | Form(_, name :: [id; amount]) ->
+                                          let effect =
+                                              TeamTalisman.statEffect (atom name)
+                                              |> Option.defaultWith (fun () -> fail name "Unsupported team talisman stat")
+                                          { SourceId = integer 1 Int32.MaxValue id; Effect = effect; Permille = integer 1 1000 amount }
+                                      | _ -> fail field "Expected (STAT OPTION_ID PERMILLE)")
                               Equipment = equipment |> List.map fst |> Set.ofList; EquipmentRanks = ranks; Levels = levels }
                         match Content.configureWithEquipment equipmentDefinitions content input with
                         | Result.Ok unit -> Some(unitId,id,unit)

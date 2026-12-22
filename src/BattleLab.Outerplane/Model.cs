@@ -55,11 +55,15 @@ public sealed record StatSheet(int Attack, int Defense, int MaxHp, int Speed, in
     decimal CriticalChancePermille, decimal UncappedCriticalChancePermille, decimal CriticalDamagePermille,
     decimal PenetrationPermille, decimal DamageIncreasePermille, decimal DamageReductionPermille,
     decimal CriticalDamageReductionPermille);
+public sealed record TalismanTeamOption(int OptionId, string Stat, int Permille);
+
 public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int DefinitionId, Progress? Progress,
     StatSheet? Stats, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<DeferredEffect> DeferredEffects,
     IReadOnlyList<string> Assumptions)
 {
     public int BreakDamageBonusPermille { get; internal init; }
+    public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; internal init; } = [];
+    internal StatSheet? PersonalBattleStats { get; init; }
     public ArchiveBonus? Archive { get; internal init; }
     public BattlePowerEstimate? DisplayPower { get; internal init; }
     public string Evidence => "FormulaDerived";

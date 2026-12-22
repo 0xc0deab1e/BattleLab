@@ -272,6 +272,10 @@ module internal OuterplaneImport =
                                                 power.AffinityHypotheses]
                  "complete",flag built.IsComplete
                  "stats",(if isNull stats then null else obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value)))
+                 yield! if built.TeamTalismanOptions.Count = 0 then [] else
+                            let display = BattleStatInput.FromDisplayAssembly built
+                            if isNull display then [] else
+                                ["displayStats", obj (display.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))]
                  "progress",progress
                  "skillLevels",array number skills
                  "levels",levels

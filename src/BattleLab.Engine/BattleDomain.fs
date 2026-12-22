@@ -302,6 +302,10 @@ type SkillSlot = UltimateSlot | NumberedSlot of int
 
 type WeaknessGauge = { Current: int; Maximum: int }
 
+type TeamStatEffect = TeamMaxHpRate | TeamStatRate of ModifierStat | TeamStatAdd of ModifierStat
+
+type TeamStatOption = { SourceId: int; Effect: TeamStatEffect; Permille: int }
+
 type BattleUnit =
     { Id: string
       Team: TeamId
@@ -326,6 +330,8 @@ type BattleUnit =
       UltimateSkill: string option
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
+      BaseMaxHp: int
+      TeamStatOptions: TeamStatOption list
       TurnsConsumed: int64 }
     member unit.EffectiveElement =
         unit.Statuses
@@ -357,6 +363,7 @@ module internal BuffApplication =
 
 type BattleState =
     { Units: Map<string, BattleUnit>
+      TeamStatRates: Map<string, Map<TeamStatEffect, int>>
       TeamChainPoints: Map<TeamId, int>
       TeamChainPointLimits: Map<TeamId, int>
       Order: string list

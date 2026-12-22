@@ -7,14 +7,22 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     decimal DamageReduction, decimal CriticalDamageReduction)
 {
     public int BreakDamageBonusPermille { get; init; }
+    public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; init; } = [];
 
-    public static BattleStatInput? FromAssembly(AssemblyResult result, bool allowPartial = false)
+    public static BattleStatInput? FromAssembly(AssemblyResult result, bool allowPartial = false) =>
+        FromSheet(result, result.PersonalBattleStats ?? result.Stats, allowPartial, result.TeamTalismanOptions);
+
+    public static BattleStatInput? FromDisplayAssembly(AssemblyResult result) =>
+        FromSheet(result, result.Stats, true, []);
+
+    private static BattleStatInput? FromSheet(AssemblyResult result, StatSheet? sheet, bool allowPartial,
+        IReadOnlyList<TalismanTeamOption> teamOptions)
     {
-        if (result.Stats is not { MaxHp: > 0, Speed: > 0 } s || (!allowPartial && !result.IsComplete)) return null;
+        if (sheet is not { MaxHp: > 0, Speed: > 0 } s || (!allowPartial && !result.IsComplete)) return null;
         return new(s.MaxHp, s.Attack, s.Defense, s.Speed, s.Effectiveness, s.Resistance,
             s.CriticalChancePermille / 1000, s.CriticalDamagePermille / 1000, s.PenetrationPermille / 1000,
             s.DamageIncreasePermille / 1000, s.DamageReductionPermille / 1000, s.CriticalDamageReductionPermille / 1000)
-        { BreakDamageBonusPermille = result.BreakDamageBonusPermille };
+        { BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions };
     }
 
     public IReadOnlyDictionary<string, string> ToDslFields()
@@ -28,6 +36,9 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
         var result = fields.ToDictionary(x => x.Key, x => x.Value.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);
         if (BreakDamageBonusPermille != 0)
             result.Add("break_damage_bonus", BreakDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
+        if (TeamTalismanOptions.Count != 0)
+            result.Add("team_talisman", string.Join(" ", TeamTalismanOptions
+                .Select(option => FormattableString.Invariant($"({option.Stat} {option.OptionId} {option.Permille})"))));
         return result;
     }
 
