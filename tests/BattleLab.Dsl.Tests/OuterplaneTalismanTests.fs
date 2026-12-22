@@ -94,6 +94,61 @@ let private fromProbe name gear other skill targets =
       (act a {skill} {targets}))"""
     |> Scenario.run |> ok
 
+[<TestCase(0, 1150, 1175, 587)>]
+[<TestCase(1, 1120, 1140, 569)>]
+[<TestCase(2, 1000, 1000, 499)>]
+[<TestCase(3, 1150, 1175, 586)>]
+let teamTalismanUsesLargestLivingProviderAndUpdatesForRevival turns expectedAttack expectedHp expectedCurrent =
+    let actions = ["(act a defeat-best)"; "(act a defeat-second)"; "(act a revive-best)"] |> List.take turns |> String.concat " "
+    let scenario = sources [] [] $"""
+      (unit lead (stats (speed 1000) (max_hp 1000) (attack 1000))
+        (skill defeat-best (input_targets none)
+          (effect defeat (targets (where other_allies (battle_type target best)) (defeat fixture))))
+        (skill defeat-second (input_targets none)
+          (effect defeat (targets (where other_allies (battle_type target second)) (defeat fixture))))
+        (skill revive-best (input_targets none)
+          (effect revive (targets (where (life other_allies dead) (battle_type target best)) (revive 500)))))
+      (unit best (battle_type best) (stats (speed 1) (max_hp 1000) (attack 1000)) (skill wait))
+      (unit second (battle_type second) (stats (speed 1) (max_hp 1000) (attack 1000)) (skill wait))
+      (scenario (seed 1) (max_turns {turns})
+        (fighter a lead blue (gauge 100) (hp 500))
+        (fighter b best blue (team_talisman (attack 40001 150) (max_hp 40003 175)))
+        (fighter c second blue (team_talisman (attack 10201 120) (max_hp 10203 140)))
+        (fighter x best red (team_talisman (attack 10001 80) (damage_reduction 10006 77)))
+        {actions})"""
+    let state = (Scenario.run scenario |> ok).State
+    for id in ["a"; "b"; "c"] do
+        eq (Rational.ofInt expectedAttack) (EffectiveStats.value state state.Units[id] AttackStat)
+        eq expectedHp state.Units[id].MaxHp
+    eq expectedCurrent state.Units["a"].Hp
+    eq (Rational.ofInt 1080) (EffectiveStats.value state state.Units["x"] AttackStat)
+    eq (Rational.ofDecimal 0.077m) (EffectiveStats.value state state.Units["x"] DamageReductionStat)
+    eq (Rational.ofInt 0) (EffectiveStats.value state state.Units["x"] FinalDamageReductionStat)
+    eq 1000 state.Units["x"].MaxHp
+
+[<Test>]
+let teamTalismanRendersTheNineStatsInTheirExistingLayers () =
+    let scenario = sources [] [] """
+      (unit striker (stats (speed 100) (max_hp 1000) (attack 1000) (critical_rate 20%)
+          (critical_damage 150%) (effectiveness 100) (resilience 200))
+        (skill hit (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+      (unit control (stats (speed 1) (max_hp 10000)) (skill wait))
+      (scenario (seed 1) (max_turns 1)
+        (fighter a striker blue (gauge 100) (defense 200))
+        (fighter b striker blue
+          (team_talisman (defense 10202 150) (critical_rate 10204 90) (critical_damage 10205 120)
+            (damage_increase 10207 120) (effectiveness 10208 90) (resilience 10209 90)))
+        (fighter x control red (final_damage_reduction 25%) (team_talisman (damage_reduction 10206 144)))
+        (act a hit x))"""
+    let result = Scenario.run scenario |> ok
+    let read stat = EffectiveStats.value result.State result.State.Units["a"] stat
+    eq (Rational.ofInt 230) (read DefenseStat)
+    eq (Rational.ofDecimal 0.29m) (read CriticalRateStat)
+    eq (Rational.ofDecimal 1.62m) (read CriticalDamageStat)
+    eq (Rational.ofInt 109) (read EffectivenessStat)
+    eq (Rational.ofInt 218) (read ResilienceStat)
+    eq [732] (result.Events |> List.choose (function DamageResolved row -> Some row.HpLost | _ -> None))
+
 [<TestCase("", 0)>]
 [<TestCase("(equipment (talisman-mages-charm (enhancement 10)))", 0)>]
 [<TestCase("(equipment (talisman-mages-charm (stars 4) (enhancement 10)))", 15)>]

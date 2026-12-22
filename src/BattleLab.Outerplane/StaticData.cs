@@ -10,7 +10,7 @@ internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionar
     Dictionary<int, StatBlock> Evolution, Dictionary<int, Transcend> Transcendence, StatBlock ClassPassive,
     Dictionary<int, StatBlock> Skill8, Dictionary<int, StatBlock>[] Skills,
     Dictionary<int, StatBlock> Fusion, Dictionary<int, Geas> Geas);
-internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit);
+internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit, string? MainGroup);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
     bool CombatOnly, int? LevelThreshold);
 internal sealed record SetCombatEffect(string Key, string? Type, string? Apply, string? Target, int? Value);
@@ -241,7 +241,7 @@ public static class StaticImport
             return new EquipmentDefinition(new(id, row.Property("slot").Text() ?? "", row.Property("grade").Text() ?? "",
                 RequiredInt(row, "star", path), row.Property("armorSetId").Key())
                 { Name = row.Property("name").Text() }, row.Property("enchantCostRate").Number(),
-                row.Property("classLimit").Text());
+                row.Property("classLimit").Text(), row.Property("mainGroup").Key());
         });
         var sets = new Dictionary<string, SetTier[]>();
         foreach (var field in tables["sets"].Fields())

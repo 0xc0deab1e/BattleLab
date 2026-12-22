@@ -11,8 +11,8 @@ export const statFields = [
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
     ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계'], ['break_damage_bonus', '브레이크 대상 추가 피해(‰)']
 ] as const;
-export type StatField = typeof statFields[number][0];
-const statKeys = statFields.map(([key]) => key);
+export type StatField = typeof statFields[number][0] | 'team_talisman';
+const statKeys = [...statFields.map(([key]) => key), 'team_talisman'] as const;
 const stats = z.partialRecord(z.enum(statKeys), z.string());
 // Optional marker distinguishes a complete snapshot from older v1 drafts that
 // preserved only speed, attack and HP. No change to the draft envelope version.
@@ -105,6 +105,7 @@ const decimal = /^[+-]?\d+(?:\.\d+)?$/;
 const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
 const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth', 'break_damage_bonus']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
+export const teamTalismanPattern = /^(?:\((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))(?: \((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))*$/u;
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
 // Undefined means use the current definition's default; empty is an explicit opt-out.
 export const effectiveWeaknessGauge = (p: Pick<Participant, 'definition' | 'weaknessGauge'>) =>
@@ -140,6 +141,9 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
             if (initial && Number(initial) > Number(wg)) throw new Error('초기 WG는 최대 WG를 넘을 수 없습니다.');
             fields.push(initial ? `(weakness_gauge ${wg} ${initial})` : `(weakness_gauge ${wg})`);
         }
+    }
+    if (p.stats.team_talisman) {
+        fields.push('(team_talisman ' + number(p.stats.team_talisman, teamTalismanPattern) + ')');
     }
     if (p.imported) fields.push('(stat_source assembled)');
     if (p.element) {

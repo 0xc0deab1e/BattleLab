@@ -4,6 +4,8 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
 {
     internal StatBlock Ordinary { get; } = new();
     internal StatBlock Premium { get; } = new();
+    internal StatBlock TeamDisplayPremium { get; } = new();
+    internal List<TalismanTeamOption> TeamTalismanOptions { get; } = [];
     internal int BreakDamageBonusPermille { get; private set; }
 
     internal void Read(CharacterInstance character, IEnumerable<ItemInstance> equipped)
@@ -54,9 +56,20 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             return;
         }
 
-        foreach (var id in item.MainOptions ?? [])
+        var mainOptions = item.MainOptions ?? [];
+        var isTalisman = identity.Slot is "ooparts" or "talisman";
+        var fixedTeamOption = isTalisman && definition.MainGroup is { Length: 5 } group &&
+            int.TryParse(group, out var groupId) && groupId is >= 13001 and <= 13009 ? groupId + 27000 : 0;
+        if (fixedTeamOption != 0 && !mainOptions.Any(id => id > 0))
+            mainOptions = [fixedTeamOption];
+        foreach (var id in mainOptions)
         {
-            if (id <= 0 || !tables.Options.TryGetValue(id, out var option)) continue;
+            if (id <= 0) continue;
+            if (!tables.Options.TryGetValue(id, out var option))
+            {
+                if (isTalisman) Issue("unknown-talisman-main-option", path + "/" + id);
+                continue;
+            }
             if (option.Buff is { } buff)
             {
                 if (option.Stat is "ST_HIT_AP" or "ST_KILL_AP" && option is { Factor: { } factor, Max: { } max })
@@ -66,9 +79,10 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                     Issue("missing-buff-enhancement-level", path + "/" + buff);
                 else
                 {
-                    var index = identity.Slot == "ooparts" && rows.Length == 1 ? 0 : level;
+                    var index = isTalisman && rows.Length == 1 ? 0 : level;
                     if (index >= rows.Length || rows[index] is not { } active)
                         Issue("missing-buff-enhancement-level", path + "/" + buff);
+                    else if (isTalisman && ReadTeamOption(id, identity.Stars, fixedTeamOption, buff, active, path)) { }
                     else if (!(identity.Id == 2000023 && character.EffectiveDefinitionId == 2000023 && id == 20023 &&
                         buff == "BID_CEQUIP_MAIN_DMG_REDUCE_EARTH" && active is { Stat: "ST_DMG_REDUCE_RATE", CombatOnly: true }))
                         Apply(active, active.Value, Premium, path + "/" + buff); // Cloud Relic's conditional rate is resolved by its combat equipment definition.
@@ -99,6 +113,39 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
         if (step > 0 && item.SingularityOption is > 0 and { } special && tables.SingularityOptions.TryGetValue(special, out var selected))
             Apply(selected, selected.Value, Premium, path + "/singularity/" + special);
         else if (step == 0 && item.SingularityOption > 0) Issue("inactive-singularity-option", path);
+    }
+
+    // GV1.11.802 uses the last digit for the same nine effects in the random and fixed pools.
+    private bool ReadTeamOption(int id, int stars, int fixedTeamOption, string buff, Option active, string path)
+    {
+        var baseId = id / 100 * 100;
+        var validRank = baseId switch { 10000 => 4, 10100 => 5, 10200 or 40000 => 6, _ => 0 };
+        if (!buff.StartsWith("BID_ITEM_STAT_OOPARTS_", StringComparison.Ordinal)) return false;
+        if (validRank == 0 || id % 100 is < 1 or > 9 || (baseId == 40000 || fixedTeamOption != 0) && id != fixedTeamOption)
+        {
+            Issue("unverified-team-talisman-option", path + "/" + id);
+            return true;
+        }
+        (string Suffix, string RawStat, string Mode, string Dsl)[] effects = [
+            ("ATK", "ST_ATK", "OAT_RATE", "attack"), ("DEF", "ST_DEF", "OAT_RATE", "defense"),
+            ("HP", "ST_HP", "OAT_RATE", "max_hp"), ("CRI", "ST_CRITICAL_RATE", "OAT_ADD", "critical_rate"),
+            ("CRI_DMG", "ST_CRITICAL_DMG_RATE", "OAT_ADD", "critical_damage"),
+            ("DMG_REDUCE", "ST_DMG_REDUCE_RATE", "OAT_ADD", "damage_reduction"),
+            ("DMG", "ST_DMG_BOOST", "OAT_ADD", "damage_increase"),
+            ("BUFF_CHANCE", "ST_BUFF_CHANCE", "OAT_RATE", "effectiveness"),
+            ("BUF_RESIST", "ST_BUFF_RESIST", "OAT_RATE", "resilience")
+        ];
+        var effect = effects[id % 100 - 1];
+        if (stars != validRank || buff != $"BID_ITEM_STAT_OOPARTS_{effect.Suffix}_{validRank}" ||
+            active.Stat != effect.RawStat || active.Apply != effect.Mode ||
+            active.Value is not { } points || points is <= 0 or > 1000 || decimal.Truncate(points) != points)
+        {
+            Issue("unverified-team-talisman-option", path + "/" + id);
+            return true;
+        }
+        Apply(active, points, TeamDisplayPremium, path + "/" + id);
+        TeamTalismanOptions.Add(new(id, effect.Dsl, (int)points));
+        return true;
     }
 
     private void ReadSubOptions(ItemInstance item, string path)

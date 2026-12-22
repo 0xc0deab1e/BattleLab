@@ -118,6 +118,32 @@ module EffectiveStats =
                       | Rate rate -> yield Rational.multiply baseReduction (Rational.add (Rational.ofInt 1) rate)
                       | LostHpBaseSpeedRate _ -> () ]
 
+    let private teamStatPermille (state: BattleState) team effect =
+        state.TeamStatRates |> Map.tryFind team |> Option.bind (Map.tryFind effect) |> Option.defaultValue 0
+
+    let reconcileTeamStats (state: BattleState) =
+        let rates =
+            state.Units |> Map.fold (fun teams _ provider ->
+                if provider.IsDead || provider.TeamStatOptions.IsEmpty then teams
+                else
+                    let current = Map.tryFind provider.Team teams |> Option.defaultValue Map.empty
+                    let team = provider.TeamStatOptions |> List.fold (fun stats option ->
+                        let highest = Map.tryFind option.Effect stats |> Option.defaultValue 0
+                        Map.add option.Effect (max highest option.Permille) stats) current
+                    Map.add provider.Team team teams) Map.empty
+        if rates = state.TeamStatRates then state
+        else
+            let updated = { state with TeamStatRates = rates }
+            let units = state.Units |> Map.map (fun _ unit ->
+                let rate = int64 (1000 + teamStatPermille updated unit.Team TeamMaxHpRate)
+                let maximum = int (min (int64 System.Int32.MaxValue) (int64 unit.BaseMaxHp * rate / 1000L))
+                if maximum = unit.MaxHp then unit
+                else
+                    let hp = if unit.IsDead || unit.Hp = 0 then 0
+                             else max 1 (int (int64 unit.Hp * int64 maximum / int64 unit.MaxHp))
+                    { unit with Hp = hp; MaxHp = maximum })
+            { updated with Units = units }
+
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
         let one = Rational.ofInt 1
@@ -140,6 +166,16 @@ module EffectiveStats =
                             let bonus = Rational.multiply unit.CharacterBaseSpeed (Rational.multiply lostHpRatio (scaled amount))
                             flat, rate, Rational.add finalFlat bonus) sums) (zero, zero, zero)
 
+        let flat, rate =
+            match stat with
+            | _ when state.TeamStatRates.IsEmpty -> flat, rate
+            | AttackStat | DefenseStat | EffectivenessStat | ResilienceStat ->
+                let bonus = Rational.ofDecimal (decimal (teamStatPermille state unit.Team (TeamStatRate stat)) / 1000m)
+                flat, Rational.add rate bonus
+            | CriticalRateStat | CriticalDamageStat | DamageIncreaseStat | DamageReductionStat ->
+                let bonus = Rational.ofDecimal (decimal (teamStatPermille state unit.Team (TeamStatAdd stat)) / 1000m)
+                Rational.add flat bonus, rate
+            | _ -> flat, rate
         let total = Rational.add (Rational.multiply (Rational.add baseStat flat) (Rational.add one rate)) finalFlat
         match stat with
         | SpeedStat when Rational.compare total zero <= 0 ->
@@ -207,10 +243,13 @@ module Battle =
                           UltimateSkill = None
                           Statuses = Map.empty
                           DeathCount = 0L
+                          BaseMaxHp = p.MaxHp
+                          TeamStatOptions = []
                           TurnsConsumed = 0L })
 
                 Ok
                     { Units = Map.ofList units
+                      TeamStatRates = Map.empty
                       TeamChainPoints = Map.empty
                       TeamChainPointLimits = Map.empty
                       Order = List.map fst units
@@ -593,6 +632,9 @@ module Battle =
         | _ -> observed
 
     let private emit rules origin = emitWithDamage rules origin None
+
+    let private reconcileTeamStats execution =
+        { execution with State = EffectiveStats.reconcileTeamStats execution.State }
 
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
@@ -1267,16 +1309,21 @@ module Battle =
                 emit rules origin (RevivalAttemptBlocked(id, origin |> Option.map _.Action)) execution
             | Some unit when not (alive unit) && hp > 0 ->
                 let restored = min hp unit.MaxHp
-                execution
-                |> updateUnit id (fun target -> { target with Hp = restored; IsDead = false })
+                let revived =
+                    execution
+                    |> updateUnit id (fun target -> { target with Hp = restored; IsDead = false })
+                    |> reconcileTeamStats
+                let target = revived.State.Units[id]
+                revived
                 |> emit rules origin (Revived id)
-                |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = restored; MaxHp = unit.MaxHp })
+                |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = target.Hp; MaxHp = target.MaxHp })
             | _ -> execution
         | Defeat(id, cause) ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 ->
                 execution
                 |> updateUnit id (confirmDeath false)
+                |> reconcileTeamStats
                 |> emit rules origin (Defeated(id, cause, origin))
                 |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = 0; MaxHp = unit.MaxHp })
                 |> emit rules origin (Died id)
@@ -1716,6 +1763,7 @@ module Battle =
                     (context, None), updateUnit target.Id (confirmDeath prohibited) current)
                 { execution with PendingDeaths = [] }
 
+        let settled = reconcileTeamStats settled
         outcomes |> List.fold (fun current (context, recovery) ->
             let emitSettlement = emitWithDamage rules context.Origin (Some context)
             match recovery with

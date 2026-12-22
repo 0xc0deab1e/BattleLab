@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { OuterplaneImport, OwnedCharacter } from '../contracts/protocol';
 import { statFields } from './statObservation';
+import { teamTalismanPattern } from './draft';
 
 export const maxAssembledCardBytes = 32 * 1024;
 const decimal = z.string().max(40).regex(/^-?\d+(?:\.\d+)?$/);
@@ -22,6 +23,7 @@ const statsSchema = z.strictObject({
     penetration: decimal.optional(),
     damage_increase: decimal.optional(),
     break_damage_bonus: whole.optional(),
+    team_talisman: z.string().max(512).regex(teamTalismanPattern).optional(),
     damage_reduction: decimal.optional(),
     critical_damage_reduction: decimal.optional(),
     final_damage_increase: decimal.optional(),
@@ -55,7 +57,7 @@ export const assembledCardSchema = z.strictObject({
 });
 export type AssembledCard = z.infer<typeof assembledCardSchema>;
 
-const allowedStats = [...statFields.map(([key]) => key), 'final_damage_increase', 'final_damage_reduction'] as const;
+const allowedStats = [...statFields.map(([key]) => key), 'final_damage_increase', 'final_damage_reduction', 'team_talisman'] as const;
 
 export function assembleCard(row: OwnedCharacter, version: OuterplaneImport['version'], contentVersion: string): AssembledCard {
     const answer = assembledCardSchema.safeParse({

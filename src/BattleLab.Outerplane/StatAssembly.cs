@@ -108,25 +108,36 @@ public static class StatAssembly
         gear.Read(character, equipped);
         premium.Add(gear.Premium);
         var archive = ReadArchive();
-        int Axis(string key, string rateKey)
+        decimal Premium(string key, bool display) => premium.Get(key) + (display ? gear.TeamDisplayPremium.Get(key) : 0);
+        int Axis(string key, string rateKey, bool display)
         {
             var reference = baseline.Get(key);
             return StatMath.Compose(new(reference, evolution.Get(key), awakening.Get(key),
                 awakening.Get(rateKey), transcend.Stats.Get(rateKey), gear.Ordinary.Get(rateKey), gear.Ordinary.Get(key),
-                premium.Get(key), premium.Get(rateKey), archive.Get(rateKey)));
+                Premium(key, display), Premium(rateKey, display), archive.Get(rateKey)));
         }
-        decimal Percent(string key) => baseline.Get(key) + evolution.Get(key) + awakening.Get(key) +
-            transcend.Stats.Get(key) + gear.Ordinary.Get(key) + premium.Get(key);
+        decimal Percent(string key, bool display) => baseline.Get(key) + evolution.Get(key) + awakening.Get(key) +
+            transcend.Stats.Get(key) + gear.Ordinary.Get(key) + Premium(key, display);
         try
         {
             var speed = StatMath.ComposeSpeed(baseline.Get("spd"), evolution.Get("spd"), awakening.Get("spd"),
                 gear.Ordinary.Get("spdPct"), gear.Ordinary.Get("spd"), premium.Get("spd"), premium.Get("spdPct"));
-            var critical = Percent("chc");
-            var sheet = new StatSheet(Axis("atk", "atkPct"), Axis("def", "defPct"), Axis("hp", "hpPct"), speed,
-                Axis("eff", "effRate"), Axis("res", "resRate"), Math.Clamp(critical, 0, 1000), critical,
-                Percent("chd"), Percent("pen"), Percent("dmgInc"), Percent("dmgRed"), Percent("cdmgRed"));
+            StatSheet Sheet(bool display)
+            {
+                var critical = Percent("chc", display);
+                return new(Axis("atk", "atkPct", display), Axis("def", "defPct", display), Axis("hp", "hpPct", display), speed,
+                    Axis("eff", "effRate", display), Axis("res", "resRate", display), Math.Clamp(critical, 0, 1000), critical,
+                    Percent("chd", display), Percent("pen", display), Percent("dmgInc", display),
+                    Percent("dmgRed", display), Percent("cdmgRed", display));
+            }
+            var sheet = Sheet(true);
             if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
-            var result = Result(progress, sheet, definition.Identity.Id) with { BreakDamageBonusPermille = gear.BreakDamageBonusPermille };
+            var result = Result(progress, sheet, definition.Identity.Id) with
+            {
+                BreakDamageBonusPermille = gear.BreakDamageBonusPermille,
+                TeamTalismanOptions = gear.TeamTalismanOptions.ToArray(),
+                PersonalBattleStats = gear.TeamTalismanOptions.Count == 0 ? null : Sheet(false)
+            };
             return includeDisplayPower
                 ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result, includeAffinityHypotheses) }
                 : result;
