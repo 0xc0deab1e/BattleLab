@@ -120,6 +120,7 @@ type DamageBasis = FixedAmount | StatFormula | SharedAllocation
 type DamageScope = Incoming | OtherAllyIncoming | EnemyIncoming
 
 type DamageCondition =
+    | HolderIsOnlyLivingBattleType of string
     | AnyDamage
     | DamageKindIs of DamageKind
     | DamageSourceElementIs of Element

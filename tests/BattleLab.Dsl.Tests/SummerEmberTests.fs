@@ -10,6 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ "units/summer-knights-dream-ember.battle"; "statuses/summer-ember-azure-will.battle"
+      "statuses/summer-ember-cap-65.battle"; "statuses/summer-ember-cap-55.battle"; "statuses/summer-ember-cap-45.battle"
       "statuses/summer-ember-team-cover.battle"; "statuses/summer-ember-growth-guard.battle"; "statuses/summer-ember-ee-team-boss-damage.battle"
       "statuses/summer-ember-ee-main-equipped.battle"; "statuses/summer-ember-ee-main-legacy.battle"; "equipment/summer-knights-dream-ember-ee.battle"
       "statuses/summer-ember-defense-short.battle"; "statuses/summer-ember-penetration-short.battle"
@@ -265,3 +266,49 @@ let fireTargetGearUsesOneRankedRateWithoutAmplifyingFixedDamage gear bonus assem
     eq [50] (damage "fire" AdditionalDamage)
     eq [50] (damage "water" AdditionalDamage)
     eq (950 - hit) result.State.Units["fire"].Hp
+
+[<TestCase(1, 3500)>]
+[<TestCase(2, 3500)>]
+[<TestCase(3, 4500)>]
+[<TestCase(4, 4500)>]
+[<TestCase(5, 5500)>]
+let soleDefenderSharesBudgetWithAssistAndAdditionalDamage (level: int) expectedHp =
+    let result = run $"""
+      (unit attacker (stats (speed 100) (max_hp 1000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (each chosen (damage 2000) (additional_damage 1000)))
+          (effect assist (targets other_allies (assist)))
+          (effect extra (targets self (follow_up repeat-hit chosen))))
+        (skill repeat-hit (selectable false) (input_targets enemies 1)
+          (effect hit (targets chosen (damage 5000)))))
+      (unit helper (stats (speed 1) (max_hp 1000))
+        (assist_skill help)
+        (skill help (selectable false) (input_targets enemies 1)
+          (effect hit (targets chosen (damage 1000)))))
+      (scenario (seed 17) (max_turns 1)
+        (fighter a attacker red (gauge 100)) (fighter h helper red)
+        (fighter e summer-knights-dream-ember blue (growth 3) (max_hp 10000) (levels (master-spike {level})))
+        (act a strike e))"""
+    eq expectedHp result.State.Units["e"].Hp
+    let skills = result.Events |> List.choose (function
+        | DamageResolved hit when hit.Context.TargetId = "e" -> hit.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId)
+        | _ -> None)
+    eq ["help"; "repeat-hit"; "strike"; "strike"] (List.sort skills)
+
+[<TestCase(false, 1000)>]
+[<TestCase(true, 3500)>]
+let otherDefenderDisablesCapUntilDefeated defeated expectedHp =
+    let firstTarget = if defeated then "d" else "a"
+    let result = run (dummy + $"""
+      (unit defender (stats (speed 1) (max_hp 1000)) (battle_type defender)
+        (skill wait (input_targets none)))
+      (unit attacker (stats (speed 100) (max_hp 1000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (targets chosen (damage 10000)))))
+      (scenario (seed 17) (max_turns 2)
+        (fighter x attacker red (gauge 100)) (fighter y attacker red (gauge 99))
+        (fighter e summer-knights-dream-ember blue (growth 3) (max_hp 10000))
+        (fighter a dummy blue) (fighter d defender blue)
+        (act x strike {firstTarget}) (act y strike e))""")
+    eq defeated result.State.Units["d"].IsDead
+    eq expectedHp result.State.Units["e"].Hp
