@@ -110,7 +110,7 @@ export async function verifyLibrary(request, compare) {
         assert(bossChecks.slice(0, -1).every(check => check.outcome === 'ImmuneApplication' &&
             !check.checksResistance && !check.ignoresImmunity));
         assert.equal(bossChecks.at(-1).outcome, 'PassedApplication');
-        assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 53);
+        assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 54);
         assert.equal(pveWg('shichifuja-very-hard-non-mage', 'shichifuja'), 60);
         for (const id of ['shichifuja-very-hard-wg', 'shichifuja-very-hard-non-mage'])
             assert(results.get('outerplane/' + id).events.some(event =>

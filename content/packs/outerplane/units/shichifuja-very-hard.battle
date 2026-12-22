@@ -1,6 +1,7 @@
 (unit shichifuja-very-hard (element dark) (combat_tags boss)
   (stats (speed 200) (max_hp 2000000) (attack 5000) (defense 0)
     (critical_rate 10%) (critical_damage 150%) (damage_increase 18%) (damage_reduction 12%) (resilience 168))
+  (wg_modifier received_ordinary (rate floor -50%))
   (innate_immunity outerplane-stun outerplane-freeze outerplane-petrify outerplane-silence outerplane-taunt)
   (passive (trigger attack-loss entered_battle owner 1
     (targets enemies (apply shichifuja-opener-attack-loss))))
