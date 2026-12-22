@@ -749,6 +749,7 @@ export function Builder(props: Props) {
         </nav>
         <div hidden={tool !== 'goal'}><PvpLobbyAnalysis draft={draft} catalog={stale ? undefined : catalog} busy={busy} session={gearSession}
             accountConsent={props.accountConsent} account={props.accountRequest} catalogRequest={props.catalogRequest}
+            updateDraft={setDraft}
             run={props.evaluateLobby} open={docs=>props.execute(docs,'prepare')}
             save={(file,source)=>setWarning(download(file,source))}/></div>
         <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={goalActors} statuses={catalog?.statuses ?? []} statusNames={statusNames} display={goalLabels}

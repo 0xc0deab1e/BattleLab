@@ -10,6 +10,8 @@ import type { GearSession } from './GearAnalysis';
 import { isLobbyStaticTable, lobbyImport, lobbyMaxBytes, lobbyStaticTables, parsePvpLobby, type LobbyTeam } from './pvpLobby';
 import { LegalPolicyEditor } from './OpponentAnalysis';
 import { integer } from './partyModel';
+import { captureTeam, type Lineup } from './scenarioMatrixModel';
+import { eligibleLobbyLineup, replaceLobbyLineup } from './pvpLineupModel';
 
 type Request = Extract<OpponentTeamSpecRequest, { mode: 'exact' }>;
 type PolicyChoice = 'first' | 'priority' | 'both';
@@ -17,9 +19,9 @@ type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession
     account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;
     catalogRequest:(documents:Document[])=>Promise<Catalog|undefined>;
     run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;
-    open:(docs:Document[])=>void; save:(file:string,source:string)=>void };
+    open:(docs:Document[])=>void; save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
 type Run = { policy: string; input: Request; result?: OpponentTeamSpecResult; error?: string };
-type Row = { slot:number; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
+type Row = { slot:number; lineup?:Lineup; lineupIndex?:number; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
 const fraction = (r:{numerator:string;denominator:string}) => Number(r.numerator)/Number(r.denominator);
 const percentage = (value: number) => (100 * value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 const skillLevel = z.int().min(1).max(5);
@@ -103,7 +105,7 @@ function LobbyResults({ runs }: { runs: Run[] }) {
     </section>)}</>;
 }
 
-export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,save}:Props) {
+export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,save,updateDraft}:Props) {
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
     const [side,setSide]=useState('');
@@ -120,12 +122,38 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const [running,setRunning]=useState(false);
     const [error,setError]=useState('');
     const [rows,setRows]=useState<Row[]>([]);
+    const [lineups,setLineups]=useState<Lineup[]>([]);
+    const [lineupName,setLineupName]=useState('');
+    const [applied,setApplied]=useState<{ before:Draft; after:Draft }>();
+    const [lineupError,setLineupError]=useState('');
+    const currentLineups=lineups.filter(row=>row.team===(side||draft.teams[0]||'blue'));
     const teamId=side||draft.teams[0]||'blue';
     const allies=draft.participants.filter(p=>p.team===teamId);
     const tables=uploadedTables.length?uploadedTables:lobbyStaticTables(session?.input.files??[]);
     const disabled=busy||running;
-    async function evaluate(){
-        if(disabled||!catalog||!allies.length||!teams.length||!consent||!tables.length)return;
+    function captureLineup(){
+        if(!catalog||disabled||currentLineups.length>=4)return;
+        setLineupError('');
+        try{
+            const name=lineupName.trim()||'편성 '+(currentLineups.length+1);
+            if(currentLineups.some(row=>row.name===name))throw new Error('편성마다 다른 이름을 지정하세요.');
+            const lineup=structuredClone(captureTeam(name,teamId,draft,catalog));
+            eligibleLobbyLineup(lineup.draft.participants.filter(p=>p.team===teamId),session?.result);
+            setLineups(prev=>[...prev,lineup]);setLineupName('');setRows([]);
+        }catch(error){setLineupError((error as Error).message);}
+    }
+    function applyLineup(lineup:Lineup){
+        if(!catalog||disabled||applied)return;
+        setLineupError('');
+        try {
+            mergeDocuments(catalog.documents,lineup.definitions);
+            const after=replaceLobbyLineup(draft,lineup,session?.result);
+            setApplied({before:draft,after});updateDraft(after);
+        } catch(error){setLineupError((error as Error).message);}
+    }
+    const canUndo=!!applied&&JSON.stringify(draft)===JSON.stringify(applied.after);
+    async function evaluate(compare=false){
+        if(disabled||!catalog||(!compare&&!allies.length)||(compare&&currentLineups.length<2)||!teams.length||!consent||!tables.length)return;
         setError('');setRows([]);setRunning(true);
         try {
             const maxDepth=integer(depth,1,250), maxNodes=integer(nodes,1,5000), budget=integer(profileBudget,1,12);
@@ -139,11 +167,16 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             const allyPolicies = policies(allyChoice, allyPriority).map(({ id, policy }) => ({ id, ...policy }));
             const rivals = policies(rivalChoice, rivalPriority);
             const maxAttempts = Math.min(maxNodes, Math.floor(20_000_000 / (maxNodes * allyPolicies.length * budget)));
-            if(allies.length>4)throw new Error('아군은 네 자리 이하로 잡아주세요.');
-            const original=structuredClone(allies);
+            if(!compare&&allies.length>4)throw new Error('아군은 네 자리 이하로 잡아주세요.');
+            const entries=compare?currentLineups.map((lineup,lineupIndex)=>({
+                lineup,lineupIndex,participants:lineup.draft.participants.filter(p=>p.team===teamId),definitions:lineup.definitions
+            })):[{lineup:undefined,lineupIndex:undefined,participants:structuredClone(allies),definitions:catalog.documents}];
+            const sharedDefinitions=entries.reduce<Document[]>((docs,entry)=>mergeDocuments(docs,entry.definitions),[]);
+            const occupied=new Set(entries.flatMap(entry=>entry.participants.map(p=>p.id)));
             let opponentTeam='pvp-lobby-red';while(draft.teams.includes(opponentTeam))opponentTeam+='-x';
             for(const match of teams){
-                const answer:Row={slot:match.slot,power:match.displayedPower??undefined,runs:[]};
+                const answers=entries.map(entry=>({slot:match.slot,power:match.displayedPower??undefined,runs:[],
+                    lineup:entry.lineup,lineupIndex:entry.lineupIndex}) as Row);
                 try{
                     if(match.problem)throw new Error(match.problem);
                     const normalized=lobbyImport(match,tables);
@@ -154,53 +187,59 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         const original=match.characters[i];
                         if(row.position!==i+1||row.definitionId!==original.CharID)throw new Error('조립 결과의 자리 매핑이 일치하지 않습니다.');
                         if (!row.contentId) throw new Error('상대 전투 콘텐츠의 정의를 찾지 못했습니다.');
-                        let id='pvp-lobby-slot-'+(i+1);while(allies.some(a=>a.id===id))id+='-x';
+                        let id='pvp-lobby-slot-'+(i+1);while(occupied.has(id))id+='-x';
                         return emptyParticipant(id,row.contentId,opponentTeam);
                     });
-                    answer.units=participants.map(p=>p.definition);
-                    answer.diagnostics=[...new Set(assembly.characters.flatMap(row=>[
+                    const units=participants.map(p=>p.definition);
+                    const diagnostics=[...new Set(assembly.characters.flatMap(row=>[
                         ...row.diagnostics.map(d=>d.code),...row.assumptions,...row.unsupported]))];
                     const roots=modeLibraryRoots('pvp',participants.flatMap((p,i)=>[
                         'outerplane/'+p.definition,...(characters[i].sharedEquipment??[]).map(id=>'outerplane/'+id)]));
                     const resolved=await resolveLibrary(roots);
-                    const documents=mergeDocuments(catalog.documents,resolved.documents);
-                    const current=await catalogRequest(documents);
+                    const current=await catalogRequest(mergeDocuments(sharedDefinitions,resolved.documents));
                     if(!current)throw new Error('상대 콘텐츠를 불러오지 못했습니다.');
                     checkDefinitions(current,resolved.entries);
-                    const battle:Draft={...draft,mode:'pvp',limit:'250',teams:[teamId,opponentTeam],
-                        participants:[...original,...participants],actions:[]};
-                    const scenario=generateScenario(battle,current);
-                    if(current.documents.length+1>maxDslDocuments)throw new Error('전투 문서 한도를 초과했습니다.');
-                    const { files, version } = normalized;
-                    for (const rival of rivals) {
-                        const input:Request={op:'evaluate_opponent_team_specs',mode:'exact',documents:[...current.documents,scenario],
-                            teamId, policies: allyPolicies, requireBattleEnd:true, minSuccess:1, evidenceDetail:'summary',
-                            horizon:{maxDepth},budget:{maxNodes,maxAttempts,maxSplits:256},
-                            goals:[{name:'내 편성 승리',condition:{kind:'victory',teamId}}],
-                            teamSpec:{...rival.policy, inventory:{files,version}, budget, accountProfiles,
-                                slots:participants.map((p,i)=>({actorId:p.id,position:i+1,profiles:slotProfiles[i]}))}};
-                        const attempt:Run = { policy:rival.id,input };
-                        try {
-                            attempt.result = await run(input);
-                            if (!attempt.result) attempt.error = '정책 평가를 완료하지 못했습니다.';
-                        } catch (error) { attempt.error = error instanceof Error ? error.message : '정책 평가 오류'; }
-                        answer.runs.push(attempt);
+                    for(const [i,entry] of entries.entries()){
+                        const answer=answers[i],original=entry.participants;
+                        answer.units=units;answer.diagnostics=diagnostics;
+                        try{
+                            if(compare)eligibleLobbyLineup(original,session?.result);
+                            const battle:Draft={...draft,mode:'pvp',limit:'250',teams:[teamId,opponentTeam],
+                                participants:[...original,...participants],actions:[]};
+                            const scenario=generateScenario(battle,current);
+                            if(current.documents.length+1>maxDslDocuments)throw new Error('전투 문서 한도를 초과했습니다.');
+                            const { files, version } = normalized;
+                            for (const rival of rivals) {
+                                const input:Request={op:'evaluate_opponent_team_specs',mode:'exact',documents:[...current.documents,scenario],
+                                    teamId, policies: allyPolicies, requireBattleEnd:true, minSuccess:1, evidenceDetail:'summary',
+                                    horizon:{maxDepth},budget:{maxNodes,maxAttempts,maxSplits:256},
+                                    goals:[{name:'내 편성 승리',condition:{kind:'victory',teamId}}],
+                                    teamSpec:{...rival.policy, inventory:{files,version}, budget, accountProfiles,
+                                        slots:participants.map((p,i)=>({actorId:p.id,position:i+1,profiles:slotProfiles[i]}))}};
+                                const attempt:Run = { policy:rival.id,input };
+                                try {
+                                    attempt.result = await run(input);
+                                    if (!attempt.result) attempt.error = '정책 평가를 완료하지 못했습니다.';
+                                } catch (error) { attempt.error = error instanceof Error ? error.message : '정책 평가 오류'; }
+                                answer.runs.push(attempt);
+                            }
+                            const first = answer.runs.flatMap(run => run.result?.candidates ?? []).find(row => row.status !== 'unassemblable');
+                            if (first) {
+                                try {
+                                    const preview = participants.map((p,i) => {
+                                        const slot = first.slots.find(slot => slot.actorId === p.id)!;
+                                        if (!slot.levels) throw new Error('조립된 스킬 강화가 없습니다.');
+                                        const actor = ownedParticipant({ ...characters[i], stats:slot.stats, levels:slot.levels, skillLevels:slot.skillLevels },
+                                            assembly.version, opponentTeam, true);
+                                        return { ...actor, id:p.id };
+                                    });
+                                    answer.start = [...current.documents, generateScenario({ ...battle, participants:[...original,...preview] },current)];
+                                } catch { /* The evaluation remains available if the optional start preview cannot be assembled. */ }
+                            }
+                        }catch(e){answer.error=e instanceof Error?e.message:'편성 평가 오류';}
                     }
-                    const first = answer.runs.flatMap(run => run.result?.candidates ?? []).find(row => row.status !== 'unassemblable');
-                    if (first) {
-                        try {
-                            const preview = participants.map((p,i) => {
-                                const slot = first.slots.find(slot => slot.actorId === p.id)!;
-                                if (!slot.levels) throw new Error('조립된 스킬 강화가 없습니다.');
-                                const actor = ownedParticipant({ ...characters[i], stats:slot.stats, levels:slot.levels, skillLevels:slot.skillLevels },
-                                    assembly.version, opponentTeam, true);
-                                return { ...actor, id:p.id };
-                            });
-                            answer.start = [...current.documents, generateScenario({ ...battle, participants:[...original,...preview] },current)];
-                        } catch { /* The evaluation remains available if the optional start preview cannot be assembled. */ }
-                    }
-                } catch(e){answer.error=e instanceof Error?e.message:'상대 평가 오류';}
-                setRows(prev=>[...prev,answer]);
+                } catch(e){for(const answer of answers)answer.error=e instanceof Error?e.message:'상대 평가 오류';}
+                setRows(prev=>[...prev,...answers]);
             }
         }catch(e){setError(e instanceof Error?e.message:'PvP 평가 오류');}
         finally{setRunning(false);}
@@ -248,13 +287,40 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             <label>상대 정책별 가설 한도<input type="number" min="1" max="12" value={profileBudget} disabled={disabled}
                 onChange={e=>{setProfileBudget(e.target.value);setRows([]);}}/></label>
             {teams.length>0&&<ul>{teams.map(t=><li key={t.slot}>상대 {t.slot} · {t.problem??('4자리, 장비 '+t.items.length+'개')}</li>)}</ul>}
+            <fieldset disabled={disabled}>
+                <legend>동일 로비의 아군 편성 대안</legend>
+                <p className="muted">빌더에서 준비한 편성을 하나씩 담으세요. 첫 후보가 기준입니다. 각 편성은 같은 상대·정책·가설·탐색 한도로 독립 평가합니다.</p>
+                <label>로비 편성 이름 <input value={lineupName} maxLength={60} onChange={e=>setLineupName(e.target.value)}/></label>
+                <Button type="button" size="compact" disabled={!catalog||!allies.length||currentLineups.length>=4}
+                    onClick={captureLineup}>현재 로비 편성 담기</Button>
+                <ol>{currentLineups.map((row,i)=><li key={row.name}>{i===0?'기준 · ':''}{row.name}{' '}
+                    <Button type="button" size="compact" variant="ghost" aria-label={row.name+' 로비 편성 제거'}
+                        onClick={()=>{setLineups(prev=>prev.filter(value=>value!==row));setRows([]);}}>제거</Button>
+                </li>)}</ol>
+                {applied&&<Button type="button" size="compact" variant="outline" disabled={!canUndo}
+                    onClick={()=>{updateDraft(applied.before);setApplied(undefined);}}>로비 편성 원복</Button>}
+                {applied&&!canUndo&&<><p>초안이 변경되어 원복으로 덮어쓰지 않습니다.</p>
+                    <Button type="button" size="compact" variant="ghost" onClick={()=>setApplied(undefined)}>이전 원복 지점 버리기</Button></>}
+                <Button type="button" size="compact" disabled={!teams.length||!catalog||currentLineups.length<2||!tables.length||!consent}
+                    onClick={()=>void evaluate(true)}>같은 로비 편성 비교</Button>
+                {lineupError&&<p role="alert">{lineupError}</p>}
+            </fieldset>
             <Button type="button" disabled={disabled||!teams.length||!catalog||!allies.length||!tables.length||!consent}
                 onClick={()=>void evaluate()}>{running?'승률 평가 중':'상대 목록 승률 평가'}</Button>
             {error&&<p role="alert">{error}</p>}
             {rows.length>0&&<section aria-label="PvP 조건부 승률 결과">
                 <p>가설 간 차이는 각 상대의 첫 조립 성공 실행과 비교합니다. 확률 상한에는 미확정 경로, 정책 거부 및 미탐색 질량이 포함됩니다.</p>
-                {rows.map(row=><section key={row.slot} aria-label={'상대 '+row.slot}>
-                    <h3>상대 {row.slot}</h3>
+                {rows.some(row=>row.lineup)&&<p>동일 로비 편성 비교 · 기준과 대안을 각각 표시합니다. 평가 불가나 미탐색을 패배로 해석하지 않습니다.</p>}
+                {rows.map(row=><section key={row.slot+':'+(row.lineupIndex??'single')} aria-label={'상대 '+row.slot+(row.lineup?' · '+row.lineup.name:'')}>
+                    <h3>상대 {row.slot}{row.lineup&&' · '+(row.lineupIndex===0?'기준: ':'대안: ')+row.lineup.name}</h3>
+                    {row.lineup&&<><details><summary>사용한 아군과 장비</summary>
+                        {row.lineup.draft.participants.filter(p=>p.team===row.lineup?.team).map(p=><p key={p.id}>
+                            {p.definition} · {p.imported?.gear.length?p.imported.gear.map(g=>(g.name??g.definitionId)+(g.enhancement!==null?' +'+g.enhancement:'')).join(', '):
+                                p.equipment.map(id=>id+(p.equipmentRanks?.[id]?.enhancement!==undefined?' +'+p.equipmentRanks[id].enhancement:'')).join(', ')||'장착 효과 없음'}
+                        </p>)}
+                    </details>
+                    {!!row.runs.length&&<Button type="button" size="compact" variant="outline" disabled={disabled||!catalog||!!applied}
+                        onClick={()=>applyLineup(row.lineup!)}>이 로비 편성 적용</Button>}</>}
                     {row.units&&<p>{row.units.join(' · ')}</p>}
                     {row.power!==undefined&&<p>표시 전투력 {row.power.toLocaleString('ko-KR')} (참고)</p>}
                     {row.error&&<p role="alert">조립 불가 · {row.error}</p>}
@@ -263,8 +329,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                     {row.start&&<Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}
                     <Button size="compact" type="button" variant="ghost" disabled={disabled}
-                        onClick={()=>save('pvp-lobby-'+row.slot+'-analysis.json',JSON.stringify({
-                            slot:row.slot, error:row.error, runs:row.runs.map(({input,...data})=>{
+                        onClick={()=>save('pvp-lobby-'+row.slot+(row.lineupIndex===undefined?'':'-lineup-'+(row.lineupIndex+1))+'-analysis.json',JSON.stringify({
+                            slot:row.slot, lineup:row.lineupIndex===undefined?undefined:row.lineupIndex+1, error:row.error, runs:row.runs.map(({input,...data})=>{
                                 const { inventory, ...teamSpec }=input.teamSpec;
                                 return {...data, input:{...input,teamSpec:{...teamSpec,inventory:{version:inventory.version}}}};
                             })},null,2))}>분석 내보내기</Button>
