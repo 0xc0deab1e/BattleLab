@@ -310,17 +310,18 @@ module internal Projection =
             | Revived id -> "revived",obj ["targetId",str id]
         obj ["kind",str kind; "data", data]
 
-    let analysisCounterexample (example: AnalysisCounterexample) =
-        let selected (row: SearchAction) =
-            obj ["actorId",str row.ActorId; "skillId",str row.Choice.SkillId
-                 "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets]
+    let searchAction (row: SearchAction) =
+        obj ["actorId",str row.ActorId; "skillId",str row.Choice.SkillId
+             "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets]
+
+    let diagnosticReplay replay =
         let site (row: ProbabilitySite) =
             let action (turnNumber, ordinal) = obj ["turn",str(string turnNumber); "ordinal",intNode ordinal]
             obj ["kind",str row.Kind; "sourceId",str row.SourceId; "targetId",optional str row.TargetId
                  "action",optional action row.Action; "triggerId",optional str row.TriggerId
                  "statusInstanceId",optional (string >> str) row.StatusInstanceId]
         let step = function
-            | ExactStep.Action row -> obj ["kind",str "action"; "action",selected row]
+            | ExactStep.Action row -> obj ["kind",str "action"; "action",searchAction row]
             | ExactStep.Random(answer, weight) ->
                 let request =
                     match answer.Request with
@@ -333,11 +334,12 @@ module internal Projection =
                     | ProbabilityOutcome.Pass passed -> flag passed
                     | ProbabilityOutcome.Target target -> str target
                 obj ["kind",str "random"; "request",request; "outcome",outcome; "conditionalWeight",rational weight]
-        let replay =
-            match example.Replay with
-            | DiagnosticReplay.Seed seed -> obj ["kind",str "seed"; "seed",str(string seed)]
-            | DiagnosticReplay.Exact(weight, route) ->
-                obj ["kind",str "exact"; "weight",rational weight; "route",array step route]
+        match replay with
+        | DiagnosticReplay.Seed seed -> obj ["kind",str "seed"; "seed",str(string seed)]
+        | DiagnosticReplay.Exact(weight, route) ->
+            obj ["kind",str "exact"; "weight",rational weight; "route",array step route]
+
+    let analysisCounterexample (example: AnalysisCounterexample) =
         let reason, detail =
             match example.Reason with
             | DiagnosticReason.ConditionFailed -> "condition_failed", None
@@ -350,8 +352,8 @@ module internal Projection =
         let condition (row: ConditionEvidence) =
             let observed (index, observed) = obj ["index",intNode index; "event",event observed]
             obj ["name",str row.Name; "verdict",verdict row.Verdict; "events",array observed row.Events]
-        obj ["reason",str reason; "detail",optional str detail; "replay",replay
-             "end",optional label example.End; "actions",array selected example.Actions
+        obj ["reason",str reason; "detail",optional str detail; "replay",diagnosticReplay example.Replay
+             "end",optional label example.End; "actions",array searchAction example.Actions
              "conditions",array condition example.Conditions; "damageCoverage",optional damageCoverage example.DamageCoverage]
 
     let outcome = function

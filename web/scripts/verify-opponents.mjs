@@ -8,6 +8,7 @@ const policy = (id, skillId) => ({ id, actors: [{ actorId: 'a', choices: [choice
 export const opponentExample = {
     op: 'evaluate_opponents', mode: 'exact', teamId: 'blue',
     documents: [{ file: 'opponents.battle', source: `
+      (status witness-mark (category buff) (duration owner_turn_end 2))
       (unit ally (stats (speed 100) (max_hp 100))
         (skill risky (input_targets enemies 1)
           (effect hit (chance 75% (targets chosen (damage 70)) (targets chosen (damage 0)))))
@@ -15,7 +16,8 @@ export const opponentExample = {
           (effect hit (chance 50% (targets chosen (damage 120)) (targets chosen (damage 0))))))
       (unit weak (stats (speed 10) (max_hp 60)) (skill wait (slot 1) (input_targets none)))
       (unit strong (stats (speed 10) (max_hp 120))
-        (skill counter (slot 3) (input_targets enemies 1) (effect hit (targets chosen (damage 100))) (burst 1 100 0))
+        (skill counter (slot 3) (input_targets enemies 1) (effect mark (targets self (apply witness-mark)))
+          (effect hit (targets chosen (damage 100))) (burst 1 100 0))
         (skill spare (slot 1) (input_targets none)))
       (scenario (seed 0) (max_turns 2) (fighter a ally blue (gauge 101)) (fighter b weak red (gauge 100)))
     ` }],
@@ -65,6 +67,42 @@ export async function verifyOpponents(native, wasm) {
         assert(item.evidence.complete);
         assert(Math.abs(number(item.success.lower) - grid[i][j]) < 0.18);
     }));
+    const witness = { policyId: 'safe', hypothesisId: 'strong' };
+    const exactTrace = await run({ ...opponentExample, witness });
+    const pair = exactTrace.policies[1].results[1].witnesses;
+    delete exactTrace.policies[1].results[1].witnesses;
+    assert.deepEqual(exactTrace, exact, 'Witness selection preserves the evaluation grid');
+    const seedTrace = await run({ ...opponentExample, mode: 'seed', seeds: ['0', '1', '2', '3', '4', '5', '6', '7'], witness });
+    const sampled = seedTrace.policies[1].results[1].witnesses;
+    const canonicalEvents = events => events.map(({ kind, data }) => {
+        if (kind !== 'random_decision' && kind !== 'probability_decision') return { kind, data };
+        const { drawsBefore, drawsAfter, result: { sample, ...result }, ...site } = data;
+        return { kind: 'branch_decision', data: { ...site, result } };
+    });
+    for (const [kind, victor, actions] of [['win', 'blue', ['safe']], ['loss', 'red', ['safe', 'counter']]]) {
+        const path = pair[kind];
+        assert.equal(path.outcome.team, victor);
+        assert.equal(path.replay.kind, 'exact');
+        assert.equal(number(path.replay.weight), 0.5);
+        assert.deepEqual(path.actions.map(row => row.skillId), actions);
+        assert.deepEqual(path.replay.route.filter(step => step.kind === 'action').map(step => step.action), path.actions);
+        assert.equal(path.initialState.units.find(unit => unit.id === 'b').hp, 120);
+        assert.equal(sampled[kind].replay.kind, 'seed');
+        assert.deepEqual(sampled[kind].actions, path.actions);
+        assert.deepEqual(canonicalEvents(sampled[kind].events), canonicalEvents(path.events),
+            'Seed draw metadata and Exact branch metadata differ, while the ordered battle events agree');
+        assert.deepEqual(sampled[kind].outcome, path.outcome);
+        assert(path.events.some(event => event.kind === 'died'));
+        assert(path.events.some(event => event.kind === 'hp_changed'));
+        if (kind === 'loss') assert(path.events.some(event => event.kind === 'status_applied'));
+    }
+    const onlyLoss = await run({ ...opponentExample, witness: { ...witness, policyId: 'risky' } });
+    assert.equal(onlyLoss.policies[0].results[1].witnesses.win, null);
+    const cutoff = await run({ ...opponentExample, witness, budget: { maxSplits: 0 } });
+    assert.deepEqual(cutoff.policies[1].results[1].witnesses, { win: null, loss: null });
+    const rejectedWitness = await run({ ...opponentExample, witness,
+        hypotheses: opponentExample.hypotheses.map(({ actors, ...row }) => ({ ...row, legalPolicy: { skillSlots: [2] } })) });
+    assert.equal(rejectedWitness.policies[1].results[1].witnesses.loss, null);
     const rejected = await native({ ...opponentExample, policies: [policy('invalid', 'safe')].map(row => ({
         ...row, actors: [{ actorId: 'b', choices: [choice('wait', [])] }]
     })) });

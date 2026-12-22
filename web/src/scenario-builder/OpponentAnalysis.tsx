@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../shared/ui';
-import { maxDslDocuments, type Catalog, type Document, type LegalOpponentPolicy, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type LegalOpponentPolicy, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result, type OpponentWitness } from '../contracts/protocol';
 import { mergeDocuments } from '../content-library/manifest';
 import { generateFighter, modeDeclarations, type Draft, type Participant } from './draft';
 import type { GearGoal } from './GoalAnalysis';
@@ -58,11 +58,12 @@ function PriorityEditor({ actors, roster, choices, setChoices, catalog }: {
     })}</>;
 }
 
-export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, open, versionOf }: {
+export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, open, openWitness, versionOf }: {
     draft: Draft; catalog?: Catalog; documents?: Document[]; goal?: GearGoal; busy: boolean;
     run: (request: Request) => Promise<Result | undefined>;
     versionOf: (id: string) => string | undefined;
     open: (documents: Document[]) => void;
+    openWitness: (witness: OpponentWitness) => void;
 }) {
     const [side, setSide] = useState('');
     const [policies, setPolicies] = useState<Policy[]>([]);
@@ -74,7 +75,9 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
     const [nodes, setNodes] = useState('1000');
     const [attempts, setAttempts] = useState('1000');
     const [splits, setSplits] = useState('64');
-    const [answer, setAnswer] = useState<{ result: Result; examples: Map<string, Document[]> }>();
+    const [answer, setAnswer] = useState<{ result: Result; input: Request; examples: Map<string, Document[]> }>();
+    const [trace, setTrace] = useState<{ input: Request; policyId: string; hypothesisId: string;
+        paths: { win: OpponentWitness | null; loss: OpponentWitness | null } }>();
     const [problem, setProblem] = useState('');
     const [running, setRunning] = useState(false);
     const team = side || draft.participants[0]?.team || '';
@@ -121,8 +124,9 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 policies: policies.map(row => ({ ...row, actors: validate(row.actors, allies, catalog) })),
                 hypotheses: worlds, minSuccess: probability(minimum), evidenceDetail: 'summary' as const };
             const maxNodes = integer(nodes, 1, 5000);
-            const result = await run(mode === 'seed' ? { ...base, mode, seeds: parseSeeds(seeds), budget: { maxNodes } }
+            const input: Request = structuredClone(mode === 'seed' ? { ...base, mode, seeds: parseSeeds(seeds), budget: { maxNodes } }
                 : { ...base, mode, budget: { maxNodes, maxAttempts: integer(attempts, 1, 5000), maxSplits: integer(splits, 0, 1000) } });
+            const result = await run(input);
             if (!result) throw new Error('상대 가설 평가에 실패했습니다.');
             const examples = new Map<string, Document[]>(worlds.map(row => {
                 const source = [`(scenario (seed ${draft.seed}) (max_turns ${draft.limit})`, ...modeDeclarations(draft, catalog),
@@ -130,7 +134,21 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                     ...row.fighters.map(p => p.fighter), ')'].join('\n');
                 return [row.id, [...definitions, { ...initial, source }]];
             }));
-            setAnswer({ result, examples });
+            setAnswer({ result, input, examples });
+        } catch (error) { setProblem((error as Error).message); }
+        finally { setRunning(false); }
+    }
+    async function findWitnesses(policyId: string, hypothesisId: string) {
+        if (!answer || busy || running) return;
+        const { input, result } = answer;
+        setRunning(true); setTrace(undefined); setProblem('');
+        try {
+            const reply = await run({ ...input, witness: { policyId, hypothesisId } });
+            if (reply?.engine !== result.engine) throw new Error('평가와 같은 엔진 버전에서 대표 경로를 찾으세요.');
+            const column = reply.hypotheses.findIndex(row => row.id === hypothesisId);
+            const paths = reply.policies.find(row => row.id === policyId)?.results[column]?.witnesses;
+            if (!paths) throw new Error('대표 경로를 불러오지 못했습니다.');
+            setTrace({ input, policyId, hypothesisId, paths });
         } catch (error) { setProblem((error as Error).message); }
         finally { setRunning(false); }
     }
@@ -207,6 +225,15 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                         <td>{bounds(row.success)}</td><td>{displayNumber(row.expectedDamage)}</td><td>{displayNumber(row.expectedSurvivors)}</td>
                         <td>{row.victoryRate ? percent(row.victoryRate) : '미확인'}</td>
                         <td>{percent(row.observedMass)}{!row.evidence.complete && ' · 평가 미완료'}
+                            <Button type="button" size="compact" disabled={busy || running}
+                                onClick={() => void findWitnesses(policy.id, selected.hypotheses[index].id)}>대표 승패 기보 찾기</Button>
+                            {trace && trace.input === answer?.input && trace.policyId === policy.id && trace.hypothesisId === selected.hypotheses[index].id &&
+                                <div>{(['win', 'loss'] as const).map(kind => {
+                                    const witness = trace.paths[kind];
+                                    const name = kind === 'win' ? '승리' : '패배';
+                                    return witness ? <Button key={kind} type="button" size="compact" disabled={busy || running}
+                                        onClick={() => openWitness(witness)}>{name} 기보 열기</Button> : <p key={kind}>관측된 {name} 경로 없음</p>;
+                                })}</div>}
                             <details><summary>상세 판정</summary><p>{row.verdict}</p>
                                 {row.evidence.kind === 'exact' && <p>미탐색 {percent(row.evidence.unexplored)} · 미확정 {percent(row.evidence.indeterminate)} · 제약 제외 {percent(row.evidence.constraintExcluded)} · 정책 거부 {percent(row.evidence.policyRejected)} · 오류 {percent(row.evidence.error)}</p>}
                                 {row.evidence.kind === 'seed_summary' && <p>미실행 {row.evidence.unrunSeedCount}개 · {row.evidence.groups.map(group => group.status + ' ' + group.count).join(' · ')}</p>}
@@ -217,7 +244,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
             <p>제공한 정책 중에서 상대 가설을 미리 알고 고르는 경우의 범위입니다. 아래 정책 ID는 하한 기준 선택이며, 상한이 그 정책의 상한이라는 뜻은 아닙니다.</p>
             <p>{resultAggregate(selected.completeInformation.aggregate)}</p>
             <ul>{selected.completeInformation.results.map(row => <li key={row.hypothesisId}>{row.hypothesisId}: {bounds(row.success)} · 하한 선택 {row.policyId}</li>)}</ul>
-            <p className="muted">마지막 실행 결과입니다. 아래 시나리오에서는 가설의 시작 상태를 직접 열 수 있습니다. 집계 응답은 정책별 기보를 포함하지 않으므로, 열린 시나리오의 수동 진행을 정책 평가의 재현으로 표시하지 않습니다.</p>
+            <p className="muted">대표 기보는 마지막 평가 입력에서 선택한 정책과 가설의 실제 관측 경로를 엽니다. 가설의 시작 상태는 아래에서 열 수 있습니다.</p>
             {selected.hypotheses.map(row => <Button key={row.id} size="compact" type="button" variant="outline"
                 disabled={busy || running} onClick={() => { const docs = answer?.examples.get(row.id); if (docs) open(docs); }}>{row.id} 시작 상태 열기</Button>)}
         </section>}

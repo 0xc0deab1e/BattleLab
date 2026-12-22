@@ -939,7 +939,7 @@ module internal AnalysisProtocol =
 
     let readEvaluation scenario request combinations = readEvaluationWith id scenario request combinations
 
-    let evaluate scenario threshold (goals: DiagnosticCondition list) eligible evaluation =
+    let evaluateObservingSeeds observe scenario threshold (goals: DiagnosticCondition list) eligible evaluation =
         let observed = Collections.Generic.Dictionary<string, Set<Verdict>>()
         let assess history =
             let outcomes = goals |> List.map (fun goal ->
@@ -954,8 +954,7 @@ module internal AnalysisProtocol =
             verdict, None
         let result =
             match evaluation with
-            | SeedEvaluation(seed, false) -> InverseSearch.evaluateSeeds threshold eligible assess seed scenario
-            | SeedEvaluation(seed, true) -> InverseSearch.evaluateSeedsWithMetric threshold eligible assess seed scenario
+            | SeedEvaluation(seed, measure) -> InverseSearch.evaluateSeedsObserving observe measure threshold eligible assess seed scenario
             | ExactEvaluation exact -> InverseSearch.evaluateExact threshold eligible assess exact scenario
         result |> Result.map (fun (verdict, evidence) ->
             let labels =
@@ -963,6 +962,9 @@ module internal AnalysisProtocol =
                     let seen = match observed.TryGetValue goal.Name with true, data -> Set.toList data | _ -> []
                     Projection.obj ["name",Projection.str goal.Name; "observed",Projection.array Projection.verdict seen])
             verdict, evidence, Projection.array id labels)
+
+    let evaluate scenario threshold goals eligible evaluation =
+        evaluateObservingSeeds (fun _ _ _ -> ()) scenario threshold goals eligible evaluation
 
     let invert engineVersion (scenario: Scenario) (request: JsonObject) =
         let summary = summarizeEvidence request

@@ -72,6 +72,8 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 `legalPolicy: {}`는 상대 편성 전체에 S3→S2→S1, 버스트 미사용, 합법 행동 열거 순서를 적용한다. `skillSlots`로 1–3의 중복 없는 순서를 지정한다. 지정된 슬롯 뒤에는 슬롯 번호가 없는 합법 스킬이 오며, 생략한 번호의 스킬은 고르지 않는다. `burst`의 `highest_available`은 동일 스킬 우선순위에서 가장 높은 합법 버스트를 고른다. `targets`의 `lowest_hp`는 합법 대상 목록의 현재 HP를 목록 순서대로 비교하고, 동률이면 기존 열거 순서를 유지한다. AP, 쿨타임, 상태, 대상 수, 자동 행동 및 추가 턴 처리는 기존 엔진 선택 계약을 따른다. 일치하는 선택이 없으면 정책 거부를 기록한다. 이 정책의 승률은 입력한 우선순위에 대한 조건부 결과이며 실게임 방어 AI는 별도 검증 대상이다.
 
+`evaluate_opponents`의 선택 필드 `witness: { policyId, hypothesisId }`는 지정한 결과 행에 `witnesses.win`과 `witnesses.loss`를 하나씩 반환한다. 각 기보는 같은 예산과 정책으로 관측한 Seed 또는 Exact 분기, 선택 행동, 입장 직후 상태, 최종 상태, 결과와 순서가 보존된 사건을 담는다. 미탐색·정책 거부·미확정 경로, 무승부와 제약 제외는 승패 기보에서 제외한다. 관측되지 않은 방향은 `null`이다. 결과 화면은 실행 시점의 문서·정책·가설 입력을 보존하며 기보를 기존 전투 타임라인에서 연다.
+
 ### 네 자리 상대 스펙 가설
 
 `evaluate_opponent_team_specs`는 같은 아군 정책, 목표, 조건과 Seed/Exact 예산을 받아 기존 상대 평가를 실행한다. `hypotheses` 자리에 `teamSpec`을 사용한다. HTTP 경로는 `/api/v1/execute/evaluate_opponent_team_specs`다.
