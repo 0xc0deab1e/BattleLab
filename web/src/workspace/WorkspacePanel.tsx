@@ -295,7 +295,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                     <pre>{opened.payload.record.documents.at(-1)?.source}</pre>
                     <pre>{JSON.stringify(opened.payload.record.runs.map(({ policy, input }) => ({ policy, ...input })), null, 2)}</pre>
                 </details>
-                <LobbyResults runs={recordRuns(opened.payload.record)} witness={{disabled:locked,open:openPvpWitness}} />
+                <LobbyResults runs={recordRuns(opened.payload.record)} allyCoverage={opened.payload.record.allyCoverage} witness={{disabled:locked,open:openPvpWitness}} />
                 <div className="builder-fields">
                     <label>실제 경기 결과<select aria-label="실제 경기 결과" disabled={locked || conflict} value={actual.outcome}
                         onChange={e => setActual({ ...actual, outcome: e.target.value as typeof actual.outcome })}>
@@ -315,10 +315,10 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 <Button size="compact" disabled={locked || pvpConsent?.allowed === false}
                     onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>
                 {pvpRerun && <section aria-label="PvP 재실행 결과">
-                    <h4>재실행 결과</h4>
+                    <h4>재실행 결과</h4><p>아군 모델 근거는 저장 당시 자료이며, 상대 모델 근거는 이번 실행 결과입니다.</p>
                     {pvpRerun.find(run => run.result?.evaluation)?.result?.evaluation?.engine !== opened.info.versions.engine &&
                         <p>저장할 때와 다른 엔진 버전이거나 현재 엔진 버전을 확인하지 못했습니다.</p>}
-                    <LobbyResults runs={pvpRerun} witness={{disabled:locked,open:openPvpWitness}} />
+                    <LobbyResults runs={pvpRerun} allyCoverage={opened.payload.record.allyCoverage} witness={{disabled:locked,open:openPvpWitness}} />
                 </section>}
             </section>}
             {opened.payload.kind==='pvp'&&isPvpComparison(opened.payload.record)&&(()=>{
@@ -336,7 +336,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                                 <pre>{cell.record.documents.at(-1)?.source}</pre>
                                 <pre>{JSON.stringify(cell.record.runs.map(({policy,input})=>({policy,...input})),null,2)}</pre>
                             </details>
-                            <LobbyResults runs={recordRuns(cell.record)} witness={{disabled:locked,open:openPvpWitness}}/>
+                            <LobbyResults runs={recordRuns(cell.record)} allyCoverage={cell.record.allyCoverage} witness={{disabled:locked,open:openPvpWitness}}/>
                         </>}
                     </section>)}
                     <div className="builder-fields">
@@ -362,7 +362,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                         onChange={e=>pvpConsent.change(e.target.checked)}/>정제된 PvP 입력을 실행 서버로 보내기 허용</label>}
                     <Button size="compact" disabled={locked||pvpConsent?.allowed===false} onClick={()=>void runSaved(opened)}>저장 입력으로 재실행</Button>
                     {comparisonRerun&&<section aria-label="PvP 비교 재실행 결과">
-                        <h4>재실행 결과</h4>
+                        <h4>재실행 결과</h4><p>아군 모델 근거는 저장 당시 자료이며, 상대 모델 근거는 이번 실행 결과입니다.</p>
                         {comparisonRerun.map(cell=>{
                             const original=cells.find(c=>c.lineupIndex===cell.lineupIndex&&c.slot===cell.slot);
                             const changed=cell.runs.some((run,i)=>run.result?.evaluation?.engine!==original?.record?.runs[i]?.result?.evaluation?.engine);
@@ -370,7 +370,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                                 <h5>{record.lineups[cell.lineupIndex]} · 상대 {cell.slot}</h5>
                                 {changed&&<p>저장할 때와 다른 엔진 버전이거나 현재 엔진 버전을 확인하지 못했습니다.</p>}
                                 {cell.error&&<p>{cell.error}</p>}
-                                <LobbyResults runs={cell.runs} witness={{disabled:locked,open:openPvpWitness}}/>
+                                <LobbyResults runs={cell.runs} allyCoverage={original?.record?.allyCoverage} witness={{disabled:locked,open:openPvpWitness}}/>
                             </section>;
                         })}
                     </section>}

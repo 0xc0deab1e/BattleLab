@@ -226,7 +226,9 @@ module internal OuterplaneImport =
                 |> List.groupBy (fun (_, definition, _, _) -> definition.Slot)
                 |> List.sortBy fst
                 |> List.choose (function
-                    | slot, [(rawId, definition, level, tier)] ->
+                    // A contradictory known talisman ID is not a normal item; keep
+                    // the slot collision check before rejecting the inconsistent identity.
+                    | slot, [(rawId, definition, level, tier)] when not (Map.containsKey rawId talismanDefinitions) ->
                         Some(NormalEquipmentPassives.EquipmentId(slot, rawId),
                              { Stars = if definition.Stars > 0 then Some definition.Stars else None
                                Enhancement = Option.ofNullable level

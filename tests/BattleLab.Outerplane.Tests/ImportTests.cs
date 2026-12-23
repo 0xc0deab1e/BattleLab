@@ -295,6 +295,7 @@ public sealed class ImportTests
 
     [TestCase("talisman", 5, false)]
     [TestCase("weapon", 6, false)]
+    [TestCase("accessory", 6, false)]
     [TestCase("talisman", 6, true)]
     [TestCase("ooparts", 6, true)]
     public void ContradictoryIdentityOrAmbiguousSlotDoesNotEnableTalisman(string slot, int stars, bool collision)
