@@ -4,6 +4,9 @@ type RandomError =
     | InvalidProbability of Rational
     | InvalidRandomBound of bigint
 
+module private InitialGaugeGrid =
+    let size = 6
+
 type ProbabilitySite =
     { Kind: string
       SourceId: string
@@ -16,11 +19,13 @@ type ProbabilitySite =
 type ProbabilityRequest =
     | Bernoulli of ProbabilitySite * Rational
     | ChooseTarget of ProbabilitySite * string list
+    | InitialGauge of ProbabilitySite
 
 [<RequireQualifiedAccess>]
 type ProbabilityOutcome =
     | Pass of bool
     | Target of string
+    | GaugeBonus of int
 
 type ProbabilityAnswer =
     { Request: ProbabilityRequest
@@ -148,6 +153,16 @@ module BattleRandom =
             | _ -> raise (ProbabilityReplayMismatch "Expected a target outcome.")
         | _ -> nextBelow (bigint ids.Length) state |> Result.map (fun (index, updated) -> int index, updated)
 
+    let internal rollInitialGauge site state =
+        match state.Replay with
+        | Some cursor ->
+            match cursor.Take(ProbabilityRequest.InitialGauge site) with
+            | ProbabilityOutcome.GaugeBonus points when points >= 0 && points < InitialGaugeGrid.size -> points, state
+            | _ -> raise (ProbabilityReplayMismatch "Expected an initial gauge bonus between 0 and 5.")
+        | None ->
+            let points, random = sampleBelow (bigint InitialGaugeGrid.size) state
+            int points, random
+
 [<RequireQualifiedAccess>]
 module ProbabilityRequest =
     let outcomes = function
@@ -160,3 +175,6 @@ module ProbabilityRequest =
             match weight with
             | Some weight -> ids |> List.map (fun id -> ProbabilityOutcome.Target id, weight)
             | None -> []
+        | ProbabilityRequest.InitialGauge _ ->
+            let weight = Rational.tryCreate 1I (bigint InitialGaugeGrid.size) |> Option.get
+            [ for points in 0 .. InitialGaugeGrid.size - 1 -> ProbabilityOutcome.GaugeBonus points, weight ]

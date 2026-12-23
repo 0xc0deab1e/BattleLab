@@ -82,10 +82,28 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         await field('상대 정책별 가설 한도',panel).fill('1');
         await field('PvP 최대 행동 깊이',panel).fill('4');
         const originalDraft=await page.evaluate(()=>sessionStorage.getItem('battlelab.builder.v1'));
-        await button('상대 목록 승률 평가',panel).click();
+        const gaugePolicy=field('초기 행동 게이지 난수',panel);
         const results=panel.getByRole('region',{name:'PvP 조건부 승률 결과'});
-        await results.getByText('상대 3',{exact:true}).waitFor({timeout:60000});
         const opponent=(index)=>results.getByRole('region',{name:'상대 '+index,exact:true});
+        // The ON default is explicitly budget-limited: preserve uncertainty and the
+        // frozen scenario policy. The deterministic legacy fixture below uses OFF.
+        assert.equal(await gaugePolicy.inputValue(),'on');
+        await field('PvP 탐색 노드 한도',panel).fill('1');
+        await button('상대 목록 승률 평가',panel).click();
+        await opponent(3).waitFor({timeout:60000});
+        const onDownload=page.waitForEvent('download');
+        await button('분석 내보내기',opponent(1)).click();
+        const onRun=JSON.parse(await readFile(await (await onDownload).path(),'utf8')).runs[0];
+        assert(onRun.input.documents.some(doc=>doc.source.includes('(initial_gauge_random on)')));
+        assert(onRun.result.evaluation.policies[0].results.some(row=>row.evidence.kind==='exact'&&BigInt(row.evidence.unexplored.numerator)>0n));
+        onRun.input.teamSpec.inventory.files=lobbyImport(teams[0],tables).files;
+        const onNative=await native(onRun.input);
+        assert(onNative.ok,JSON.stringify(onNative.error));
+        assert.deepEqual(stripEngine(onRun.result),stripEngine(onNative.data));
+        await gaugePolicy.selectOption('off');
+        await field('PvP 탐색 노드 한도',panel).fill('3000');
+        await button('상대 목록 승률 평가',panel).click();
+        await opponent(3).waitFor({timeout:60000});
         assert.equal(await opponent(1).getByText(/조건부 승률 100% ~ 100%/).count(),4,await results.innerText());
         assert.equal(await opponent(2).getByText(/아군 첫 합법 행동 · 조건부 승률 0% ~ 0%/).count(),2,await results.innerText());
         assert.equal(await opponent(2).getByText(/아군 합법 행동 우선순위 · 조건부 승률 100% ~ 100%/).count(),2);
@@ -102,6 +120,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
             const {runs}=JSON.parse(raw);
             assert.equal(runs.length,2);
             for(const {input,result} of runs){
+                assert(input.documents.some(doc=>doc.source.includes('(initial_gauge_random off)')));
                 assert.equal(input.teamSpec.inventory.files,undefined);
                 input.teamSpec.inventory.files=lobbyImport(teams[i],tables).files;
                 const nativeReply=await native(input);
@@ -253,6 +272,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         await button('콘텐츠 검증').click();
         await button('현재 편성 분석').click();
         if (!await panel.evaluate(el=>el.open)) await panel.locator('summary').first().click();
+        await gaugePolicy.selectOption('off');
         if(loc==='server')await field('계정 원본 및 인벤토리를 실행 서버로 보내기 허용',panel).check();
         await field('PvP 로비 JSON',panel).setInputFiles(file('pvp_info.json',JSON.stringify(lobby)));
         await panel.getByText(/상대 3 · 4자리/).waitFor();

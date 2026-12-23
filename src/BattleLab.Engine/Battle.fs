@@ -2269,18 +2269,33 @@ module Battle =
     let validateTriggers triggers state =
         registeredDefinitions triggers state |> Result.map ignore
 
-    let prepareEntryObserved observe contract rules (BattleTriggers(triggers, _) as definitions) state =
+    let internal prepareEntryWithGaugeObserved randomizeGauge observe contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
         |> Result.bind (fun registry ->
             match state.Order with
             | [] -> Ok(state, [])
             | first :: _ ->
                 let turn = { ActorId = first; Source = Normal }
+                let state, rolls =
+                    if not randomizeGauge then state, []
+                    else
+                        state.Units |> Map.fold (fun (current, rolls) id unit ->
+                            let site =
+                                { Kind = "initial_gauge"; SourceId = id; TargetId = Some id
+                                  Action = None; TriggerId = None; StatusInstanceId = None }
+                            let points, random = BattleRandom.rollInitialGauge site current.Random
+                            let gauge = Rational.add unit.Gauge (Rational.ofInt points)
+                            { current with Random = random; Units = Map.add id { unit with Gauge = gauge } current.Units },
+                            InitialGaugeRolled(id, points, gauge) :: rolls) (state, [])
                 let initial = executionFor observe (Some contract) triggers registry 0L turn state
+                let initial = List.foldBack (fun event current -> emit rules None event current) rolls initial
                 let emitted = state.Order |> List.fold (fun current id -> emit rules None (EnteredBattle id) current) initial
                 drain rules emitted |> Result.map (fun settled ->
                     let finished = flushGauge settled
                     finished.State, List.rev finished.Events))
+
+    let prepareEntryObserved observe contract rules triggers state =
+        prepareEntryWithGaugeObserved false observe contract rules triggers state
 
     let prepareEntry contract rules triggers state = prepareEntryObserved None contract rules triggers state
 

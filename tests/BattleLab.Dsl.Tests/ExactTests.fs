@@ -24,6 +24,85 @@ let private answers leaf = leaf.Route |> List.choose (function ExactStep.Random(
 let private total = Rational.ofInt 1
 let private zero = Rational.ofInt 0
 
+let private gaugeFixture policy speed gauge reversed =
+    let left, right = $"(fighter a probe blue (speed 230) (gauge {gauge}))", $"(fighter b probe red (speed {speed}))"
+    let fighters = if reversed then right + left else left + right
+    $"""
+(unit probe (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none)))
+(scenario (seed 42) (max_turns 1) {policy} {fighters})
+""" |> load |> ok
+
+[<TestCase(231, 15)>]
+[<TestCase(242, 1)>]
+[<TestCase(243, 0)>]
+let initialGaugeGridPreservesWeightAndSpeedOrdering speed expected =
+    let aStarts (view: EvaluationContext) =
+        view.Events |> List.exists (function TurnStarted turn -> turn.ActorId = "a" | _ -> false)
+    let request = { options 1 with Goal = goal aStarts }
+    for reversed in [false; true] do
+        let scenario = gaugeFixture "(initial_gauge_random on)" speed 0 reversed
+        let report = ExactAnalysis.run request scenario |> ok
+        eq 36 report.Leaves.Length
+        eq (fraction expected 36) report.Summary.Value.Success
+        eq total report.Summary.Value.Total
+        eq zero report.Summary.Value.Unexplored
+        let pairs =
+            report.Leaves |> List.map (fun leaf ->
+                eq (fraction 1 36) leaf.Weight
+                events leaf |> List.choose (function InitialGaugeRolled(id, points, _) -> Some(id, points) | _ -> None))
+        eq (set [ for a in 0..5 do for b in 0..5 -> ["a", a; "b", b] ]) (set pairs)
+        let truncated = ExactAnalysis.run { request with Budget = { request.Budget with MaxSplits = Some 2 } } scenario |> ok
+        eq (fraction 5 6) truncated.Summary.Value.Unexplored
+        eq total truncated.Summary.Value.Total
+
+[<Test>]
+let initialGaugeSeedAndOffAreReproducible () =
+    let firstActor scenario =
+        match Scenario.prepare scenario |> ok |> Scenario.advance |> ok with
+        | InputRequired decision -> decision.Action.Turn.ActorId
+        | step -> failwithf "Expected input, got %A" step
+    let implicitOff = gaugeFixture "" 231 0 false
+    let explicitOff = gaugeFixture "(initial_gauge_random off)" 231 0 false
+    eq "b" (firstActor implicitOff)
+    eq "b" (firstActor explicitOff)
+    eq "a" (firstActor (gaugeFixture "(initial_gauge_random off)" 231 1 false))
+    eq (Scenario.prepare implicitOff |> ok).InitialEvents (Scenario.prepare explicitOff |> ok).InitialEvents
+    let on = gaugeFixture "(initial_gauge_random on)" 231 0 false
+    let prepared = Scenario.prepare on |> ok
+    eq prepared.InitialEvents (Scenario.prepare on |> ok).InitialEvents
+    eq (firstActor on) (firstActor (gaugeFixture "(initial_gauge_random on)" 231 0 true))
+    eq 2 (prepared.InitialEvents |> List.filter (function InitialGaugeRolled _ -> true | _ -> false) |> List.length)
+
+[<Test>]
+let initialGaugePrecedesEntryEffectsAndUsesTheSeedStream () =
+    let source = """
+(unit entrant (stats (speed 230) (max_hp 100))
+ (passive (trigger entry entered_battle owner 1
+   (sequence (targets self (gauge 10)) (chance 50% (targets self (ap 7)) (targets self (ap 0))))))
+ (skill wait (input_targets none)))
+(unit neutral (stats (speed 231) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 42) (max_turns 1) (initial_gauge_random on)
+ (fighter a entrant blue (gauge 2)) (fighter b neutral red))
+"""
+    let scenario = source |> load |> ok
+    let a, random = BattleRandom.initialize 42UL |> BattleRandom.nextBelow 6I |> ok
+    let b, random = random |> BattleRandom.nextBelow 6I |> ok
+    let roll, random = random |> BattleRandom.roll (fraction 1 2) |> ok
+    let battle = Scenario.prepare scenario |> ok
+    match battle.InitialEvents with
+    | InitialGaugeRolled("a", pa, ga) :: InitialGaugeRolled("b", pb, gb) :: EnteredBattle "a" :: _ ->
+        eq (int a, int b) (pa, pb)
+        eq (Rational.ofInt (2 + pa), Rational.ofInt pb) (ga, gb)
+    | events -> failwithf "Unexpected entry order %A" events
+    eq (Rational.ofInt (12 + int a)) battle.State.Units["a"].Gauge
+    eq (if roll.Succeeded then 7 else 0) battle.State.Units["a"].ActionPoints
+    eq random.DrawCount battle.State.Random.DrawCount
+    let exact = ExactAnalysis.run (options 1) scenario |> ok
+    eq (fraction 1 2) exact.Summary.Value.Success
+    eq total exact.Summary.Value.Total
+    eq 72 exact.Leaves.Length
+
 [<Test>]
 let criticalContactReplaysOneExactOutcomeAcrossBothListeners () =
     let source = criticalContactFixture.Replace("RATE","50%").Replace("OPTIONS","roll_critical").Replace("SEED","0")

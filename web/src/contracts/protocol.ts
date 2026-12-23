@@ -147,12 +147,13 @@ const probabilitySite = z.object({ kind: z.string(), sourceId: z.string(), targe
     statusInstanceId: natural.nullable() });
 const probabilityRequest = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('bernoulli'), site: probabilitySite, probability: rationalSchema }),
-    z.object({ kind: z.literal('target'), site: probabilitySite, candidates: z.array(z.string()) })
+    z.object({ kind: z.literal('target'), site: probabilitySite, candidates: z.array(z.string()) }),
+    z.object({ kind: z.literal('initial_gauge'), site: probabilitySite })
 ]);
 const exactStep = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('action'), action: selectedAction }),
     z.object({ kind: z.literal('random'), request: probabilityRequest,
-        outcome: z.union([z.boolean(), z.string()]), conditionalWeight: rationalSchema })
+        outcome: z.union([z.boolean(), z.string(), z.int().min(0).max(5)]), conditionalWeight: rationalSchema })
 ]);
 const diagnosticReplay = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('seed'), seed: natural }),
