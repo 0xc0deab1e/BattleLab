@@ -4,7 +4,7 @@ type RandomError =
     | InvalidProbability of Rational
     | InvalidRandomBound of bigint
 
-module private InitialGaugeGrid =
+module internal InitialGaugeGrid =
     let size = 6
 
 type ProbabilitySite =
@@ -104,7 +104,7 @@ module BattleRandom =
         let value = second ^^^ (second >>> 31)
         value, { state with Stream = stream; Count = state.Count + 1I }
 
-    let private sampleBelow (bound: bigint) state =
+    let internal sampleBelow (bound: bigint) state =
         let bits = (bound - 1I).GetBitLength()
         let rec read remaining value current =
             if remaining = 0L then value, current

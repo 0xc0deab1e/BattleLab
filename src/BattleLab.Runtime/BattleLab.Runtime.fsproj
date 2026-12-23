@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="Projection.fs" />
     <Compile Include="AnalysisProtocol.fs" />
+    <Compile Include="InitialGaugeProtocol.fs" />
     <Compile Include="OuterplaneImport.fs" />
     <Compile Include="GearProtocol.fs" />
     <Compile Include="PartyProtocol.fs" />

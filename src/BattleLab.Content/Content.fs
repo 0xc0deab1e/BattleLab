@@ -386,6 +386,7 @@ type Simulation =
         { Current: BattleState
           BeforeEntry: BattleState
           RandomizeInitialGauge: bool
+          HasEntryTriggers: bool
           EntryEvents: BattleEvent list
           Rules: BattleRules
           Triggers: BattleTriggers
@@ -396,6 +397,7 @@ type Simulation =
           Outcome: BattleOutcome }
     member simulation.State = simulation.Current
     member internal simulation.EntryState = simulation.BeforeEntry
+    member internal simulation.EntryCanChangeOrder = simulation.HasEntryTriggers
     member simulation.InitialEvents = simulation.EntryEvents
     member simulation.TurnsCompleted = simulation.Turns
     member simulation.TurnLimit = simulation.MaxTurns
@@ -794,14 +796,30 @@ module Scenario =
         initial
         |> Result.map (fun initial ->
             { Current = initial; BeforeEntry = initial; RandomizeInitialGauge = scenario.RandomizeInitialGauge
+              HasEntryTriggers = allTriggers |> List.exists (fun (_, trigger) -> trigger.Event = OnEnteredBattle)
               EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
               MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
 
-    let private enter observe (simulation: Simulation) =
-        Battle.prepareEntryWithGaugeObserved simulation.RandomizeInitialGauge observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+    let private enterWithSelection select observe (simulation: Simulation) =
+        Battle.prepareEntryWithGaugeSelection select simulation.RandomizeInitialGauge observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
         |> Result.mapError (sprintf "%A")
         |> Result.map (fun (state, events) ->
             { simulation with Current = state; EntryEvents = events; Outcome = Battle.outcome state })
+
+    let private enter observe = enterWithSelection (fun _ rolled -> rolled) observe
+
+    let internal enterWithInitialGauge seed mode (initial: Simulation) =
+        let before = { initial.Current with Random = BattleRandom.initialize seed }
+        let input randomize state =
+            { initial with Current = state; BeforeEntry = state; RandomizeInitialGauge = randomize }
+        match mode with
+        | Choice1Of2 randomize -> enter None (input randomize before)
+        | Choice2Of2 (bonuses: Map<string, int>, true) ->
+            enterWithSelection (fun id _ -> bonuses[id]) None (input true before)
+        | Choice2Of2 (bonuses, false) ->
+            let units = before.Units |> Map.map (fun id unit ->
+                { unit with Gauge = Rational.add unit.Gauge (Rational.ofInt bonuses[id]) })
+            enter None (input false { before with Units = units })
 
     let prepareObserved observe scenario = build scenario |> Result.bind (enter observe)
 

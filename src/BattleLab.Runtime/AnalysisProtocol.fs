@@ -741,7 +741,7 @@ module internal AnalysisProtocol =
 
     let private variable = variableWith (fun _ _ -> invalid "Unsupported inverse search field.")
 
-    let private inversePolicy (scenario: Scenario) node =
+    let inversePolicy (scenario: Scenario) node =
         let row = objectValue node
         let selectFirst (view: PolicyContext) = Seq.tryHead view.Choices
         match text "kind" row with
