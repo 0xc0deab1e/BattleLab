@@ -318,7 +318,7 @@ let markedPeskethSelectedAttackPreservesManuallyChosenRecipient level (mode:stri
         eq 0 result.State.Units[other].ActionPoints
 
 [<Test>]
-let markedPeskethAssistStillUsesTheUnmarkedDamagePath () =
+let markedPeskethAssistUsesTheReceiverMultiplier () =
     let result = markedBattle $"""
 (unit d11-caller (stats (speed 500) (max_hp 1000))
  (skill call (input_targets enemies 1) (effect invite (targets other_allies (assist)))))
@@ -334,4 +334,4 @@ let markedPeskethAssistStillUsesTheUnmarkedDamagePath () =
     let trace = result.Events |> List.pick (function SkillUsed t when t.Action.ActorId = "a" -> Some t | _ -> None)
     eq Assist trace.Action.Kind
     eq "wire-bind" trace.Action.Choice.SkillId
-    eq 1250 (result.Events |> List.sumBy (function AttackHit hit when hit.TargetId = "y" -> hit.HpLost | _ -> 0))
+    eq 1437 (result.Events |> List.sumBy (function AttackHit hit when hit.TargetId = "y" -> hit.HpLost | _ -> 0))

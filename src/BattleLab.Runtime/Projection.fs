@@ -229,6 +229,8 @@ module internal Projection =
                      "defense",str (string input.Defense); "piercePowerRate",str (string input.PiercePowerRate)
                      "flatPiercePower",str (string input.FlatPiercePower); "elementRate",str (string input.ElementRate)
                      "finalDamageReduction",str (string (QuantifiedDamage.finalReduction input))
+                     if trace.ReceivedAttackMultiplier <> 1000 then
+                         "receivedAttackMultiplier",intNode trace.ReceivedAttackMultiplier
                      "finalDamageIncrease",str (string trace.FinalDamageIncrease)
                      "totalFactor",str (string clip.TotalFactor); "landedHits",str (string clip.LandedHits)
                      "referenceDamage",str (string clip.ReferenceDamage); "lastHitCorrection",str (string clip.LastHitCorrection)

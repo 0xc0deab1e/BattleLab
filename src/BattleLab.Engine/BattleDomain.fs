@@ -218,6 +218,7 @@ type StatusPolicy =
       AttackAdvantageAgainst: Set<Element>
       Immunities: Set<ImmunityRule>
       Interceptors: DamageInterceptor list
+      ReceivedAttackMultiplier: int
       Dispellable: bool
       BurstCostReduction: Rational }
 
@@ -247,6 +248,7 @@ module StatusPolicy =
           AttackAdvantageAgainst = Set.empty
           Immunities = Set.empty
           Interceptors = []
+          ReceivedAttackMultiplier = 1000
           Dispellable = true
           BurstCostReduction = Rational.ofInt 0 }
 
@@ -567,6 +569,7 @@ type DamageFormulaTrace =
       TargetId: string
       ActionId: ActionId option
       ReferenceInput: IntegerDamageInput
+      ReceivedAttackMultiplier: int
       FinalDamageIncrease: bigint
       Clip: ClipDamage }
 

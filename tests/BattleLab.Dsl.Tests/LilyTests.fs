@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
     [ read "units/lily.battle"
-      read "statuses/lily-marked-marker.battle"
+      read "statuses/outerplane-chain-marked.battle"
       read "statuses/lily-growth-damage.battle"
       read "statuses/outerplane-speed-down.battle"
       read "statuses/outerplane-attack-down.battle" ]
