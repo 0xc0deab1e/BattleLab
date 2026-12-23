@@ -114,7 +114,7 @@ export async function verifyLibrary(request, compare) {
         assert.equal(pveWg('shichifuja-very-hard-non-mage', 'shichifuja'), 60);
         for (const id of ['shichifuja-very-hard-wg', 'shichifuja-very-hard-non-mage'])
             assert(results.get('outerplane/' + id).events.some(event =>
-                event.kind === 'unquantified_attack_hit' && event.data.sourceId === 'shichifuja'));
+                event.kind === 'attack_hit' && event.data.context.actorId === 'shichifuja'));
 
         for (const [suffix, wg, targets] of [
             ['mage', 60, ['z-mage', 'attacker']],
@@ -123,8 +123,8 @@ export async function verifyLibrary(request, compare) {
             const id = 'shichifuja-very-hard-left-' + suffix;
             assert.equal(pveWg(id, 'shichifuja'), wg, id);
             const events = results.get('outerplane/' + id).events;
-            assert.deepEqual(events.filter(event => event.kind === 'unquantified_attack_hit' &&
-                event.data.sourceId === 'shichifuja').map(event => event.data.targetId), targets, id);
+            assert.deepEqual(events.filter(event => event.kind === 'attack_hit' &&
+                event.data.context.actorId === 'shichifuja').map(event => event.data.context.targetId), targets, id);
             assert.deepEqual(events.filter(event => event.kind === 'weakness_gauge_changed' &&
                 event.data.unitId === 'shichifuja').map(event => [event.data.before, event.data.after]),
                 [[55, 60]], id);
@@ -132,7 +132,7 @@ export async function verifyLibrary(request, compare) {
 
         const newBossModel = await run({ op: 'batch', documents: [...documents(['outerplane/shichifuja-very-hard']),
             { file: 'shichifuja-turn-start-and-poison.battle', source: `
-              (unit probe (battle_type mage) (stats (speed 1) (max_hp 10000) (resilience 1000))
+              (unit probe (battle_type mage) (stats (speed 1) (max_hp 100000) (resilience 1000))
                 (innate_immunity shichifuja-poison outerplane-defense-down outerplane-speed-down)
                 (skill ordinary (input_targets none)))
               (scenario (seed 12) (max_turns 4)
@@ -147,7 +147,7 @@ export async function verifyLibrary(request, compare) {
             assert.deepEqual(target.statuses.filter(row => row.id === 'shichifuja-poison'
                 || ['outerplane-defense-down', 'outerplane-speed-down'].includes(row.id)).map(row => [row.id, row.remainingTurns]).sort(),
                 [['outerplane-defense-down', 5], ['outerplane-speed-down', 5], ['shichifuja-poison', 3]]);
-            assert.equal(target.hp, 10000);
+            assert(target.hp < 100000 && target.hp > 0);
         }
         assert(newBossModel.events.filter(event => event.kind === 'effect_activated'
             && event.data.triggerId === 'ordinary-priority').length === 2);

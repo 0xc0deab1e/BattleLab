@@ -13,7 +13,7 @@
       "id": "shichifuja-very-hard-poison-guard",
       "file": "scenarios/shichifuja-very-hard-poison-guard.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer"],
-      "description": "시치후샤 S2의 중독 대상만 방어·속도 감소하는 조건을 검산하는 합성 상태. 피해·클리어는 미산정."
+      "description": "시치후샤 S2의 중독 대상만 방어·속도 감소하는 조건을 검산하는 합성 상태. 피해는 공개 계수에 기반한 합성 정산이며 실전 클리어는 미관측."
     },
     {
       "id": "chimera-13-turn-order",
@@ -59,13 +59,13 @@
       "id": "shichifuja-very-hard-left-mage",
       "file": "scenarios/shichifuja-very-hard-left-mage.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
-      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 상한 도달): 같은 두 아군 중 마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 상한 도달): 같은 두 아군 중 마법형을 맨 왼쪽에 배치. 정량 피해는 공개 계수의 합성 정산이며 실전 클리어는 미관측."
     },
     {
       "id": "shichifuja-very-hard-left-non-mage",
       "file": "scenarios/shichifuja-very-hard-left-non-mage.battle",
       "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer", "outerplane/eternal"],
-      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 이미 상한 도달): 같은 두 아군 중 비마법형을 맨 왼쪽에 배치. 정량 피해·클리어는 미산정."
+      "description": "시치후샤 기본기 직후 WG 55→60 검산(턴 시작 회복으로 이미 상한 도달): 같은 두 아군 중 비마법형을 맨 왼쪽에 배치. 정량 피해는 공개 계수의 합성 정산이며 실전 클리어는 미관측."
     },
     {
       "id": "chimera-13-break-opening",
@@ -199,7 +199,9 @@
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-speed-down",
         "outerplane/shichifuja-opener-attack-loss",
-        "outerplane/shichifuja-poison"
+        "outerplane/shichifuja-poison",
+        "outerplane/shichifuja-mage-vulnerability",
+        "outerplane/shichifuja-ultimate-growth"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -207,7 +209,7 @@
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 일반 적 스킬의 AG +20%p, 최대 WG 60에서 턴 시작 +6, S1의 중독과 왼쪽 직업별 WG 전량 회복, 중독 대상 S2 약화.",
+      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 일반 적 스킬의 AG +20%p, 최대 WG 60에서 턴 시작 +6, S1의 중독과 왼쪽 직업별 WG 전량 회복, 중독 대상 S2 약화, 마법형 피해율과 기본 S1–3 피해·중독 틱, S3 사용 누적.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
@@ -215,7 +217,7 @@
         }
       ],
       "limitations": [
-        "맨 왼쪽 결원·사망, 실제 Break 중 WG 회복, 중독 틱 피해·중첩 및 점수는 미확인."
+        "맨 왼쪽 결원·사망, 실제 Break 중 WG 회복, 중독 재부여, 실제 클립·절삭, 격노 및 점수는 미확인."
       ],
       "omissions": [
         {
@@ -223,7 +225,7 @@
           "specification": "공개 가이드에 모드 기믹이 기재됨.",
           "missing": "완전한 효과 순서, 피해 계산 및 모드 종료·정산 계약 미확정.",
           "required": "버전에 맞는 전투 데이터와 범용 모드 계약.",
-          "impact": "보스 접촉은 미산정. 생존·클리어·순위 점수 예측에 사용하지 않음.",
+          "impact": "기본 공격은 공개 합산 계수로 정산하고 격노와 모드 정산은 미산정. 생존·클리어·순위 점수 예측에 사용하지 않음.",
           "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
         }
       ]
@@ -259,9 +261,9 @@
     {
       "id": "shichifuja-poison",
       "kind": "status",
-      "name": "Shichifuja Poisoned (unquantified)",
+      "name": "Shichifuja Poisoned",
       "localizedNames": {
-        "ko": "시치후샤 중독 (피해 미산정)"
+        "ko": "시치후샤 중독"
       },
       "statusCategory": "Debuff",
       "file": "statuses/shichifuja-poison.battle",
@@ -272,7 +274,7 @@
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "S1 접촉 후 3턴 중독 상태 및 S2 약화 조건.",
+      "scope": "S1 접촉 후 3턴, 시전자 ATK 755‰ 중독, 시전자 사망 시 제거.",
       "evidence": [
         {"rule": "베리 하드 기본기의 중독 3턴과 저항·면역 무시", "level": "SourceDerived"}
       ],
@@ -281,11 +283,11 @@
       ],
       "omissions": [
         {
-          "subject": "중독 틱 피해 및 폭발",
+          "subject": "중독 재부여 및 폭발 경계",
           "specification": "공개 명세가 중독 3턴을 밝힌다.",
-          "missing": "틱 계수·기준 및 중첩 정책 미확인.",
+          "missing": "실게임 중첩·폭발 정책 미확인.",
           "required": "버전이 일치하는 원본 효과 정의 또는 정제된 직접 관측.",
-          "impact": "상태 표지만 부여하고 틱 또는 폭발 피해를 계산하지 않는다.",
+          "impact": "공개 계수를 공통 poison DoT에 적용. 폭발 및 중첩의 실게임 동치 미관측.",
           "observation": "공개 자료 대조 및 합성 검증. 실게임 미관측."
         }
       ]
@@ -299,14 +301,14 @@
       },
       "statusCategory": "Debuff",
       "file": "statuses/shichifuja-opener-attack-loss.battle",
-      "dependencies": [],
+      "dependencies": ["outerplane/shichifuja-mage-vulnerability"],
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia 2026-12 가이드",
-      "scope": "다른 공격력 비율 보정이 없는 단일 아군 재현용 -90% 보정.",
+      "scope": "적 공격력 -90%, 마법형의 시치후샤 대상 공격 피해율 +5000‰.",
       "evidence": [
         {
           "rule": "공격력 90% 감소 수치",
@@ -315,6 +317,62 @@
       ],
       "limitations": [
         "실게임 복합 공격력 보정의 합성 순서는 가정하지 않음."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "shichifuja-mage-vulnerability",
+      "kind": "status",
+      "name": "Shichifuja mage vulnerability",
+      "localizedNames": {
+        "ko": "시치후샤 마법형 피해율 대상"
+      },
+      "statusCategory": "Unique",
+      "file": "statuses/shichifuja-mage-vulnerability.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia GV 1.11.802/903",
+      "scope": "마법형의 공격 피해율 +5000‰ 대상 표지.",
+      "evidence": [
+        {
+          "rule": "공개 원본 피해율",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "합성 모델, 실게임 미관측."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "shichifuja-ultimate-growth",
+      "kind": "status",
+      "name": "Shichifuja ultimate growth",
+      "localizedNames": {
+        "ko": "시치후샤 결계 피해 누적"
+      },
+      "statusCategory": "Unique",
+      "file": "statuses/shichifuja-ultimate-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia GV 1.11.802/903",
+      "scope": "S3 이후 +200‰, 최대 99스택.",
+      "evidence": [
+        {
+          "rule": "공개 원본 피해율",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "합성 모델, 실게임 미관측."
       ],
       "omissions": []
     }

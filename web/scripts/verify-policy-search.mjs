@@ -149,11 +149,13 @@ export async function verifyPolicySearch(native, browser) {
     const load = url => readFile(url, 'utf8');
     const definitions = await Promise.all((await readdir(statuses)).filter(file => file.endsWith('.battle')).sort()
         .map(file => load(new URL(file, statuses))));
-    // D17.1 public Shichifuja model (#507). Gauge and probe stats are synthetic.
-    // Creeping Toxin records contact only, so it cannot establish whether the probe survives to attack.
+    // Synthetic unquantified-contact boss; real Shichifuja now has quantified attacks (#616).
+    // The search regression deliberately needs an unquantified attack.
     const bossDocuments = [
         { file: 'statuses.battle', source: definitions.join('\n') },
-        { file: 'shichifuja-very-hard.battle', source: await load(new URL('units/shichifuja-very-hard.battle', content)) },
+        { file: 'unquantified-boss.battle', source: `(unit unquantified-boss (element dark) (stats (speed 200) (max_hp 2000000))
+            (skill creeping-toxin (input_targets none) (damage_policy area allow_revival)
+                (effect hit (targets enemies (attack_contact)))))` },
         { file: 'c25-boss.battle', source: `
             (unit probe (stats (speed 300) (max_hp 100))
                 (skill delay (input_targets none) (cooldown 3))
@@ -161,7 +163,7 @@ export async function verifyPolicySearch(native, browser) {
                 (skill gamble (input_targets enemies 1) (effect hit (each chosen (chance 50% (scaled_damage 10000000 1 (critical never)) (damage 0))))))
             (scenario (seed 12) (max_turns 3)
                 (fighter p probe blue (gauge 100))
-                (fighter boss shichifuja-very-hard red (gauge 99.75) (weakness_gauge 60 55))
+                (fighter boss unquantified-boss red (gauge 99.75) (weakness_gauge 60 55))
                 (act p delay) (act boss creeping-toxin) (act p finish boss))
         ` }
     ];

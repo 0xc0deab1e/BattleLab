@@ -366,18 +366,24 @@ const opponentFields = {
 type OpponentFields = z.infer<z.ZodObject<typeof opponentFields>>;
 type OpponentEvaluation<Mode extends 'seed' | 'exact'> =
     Omit<Extract<InverseSearchRequest, { mode: Mode }>, 'op' | 'variables' | 'policy' | 'objective'> & OpponentFields;
-export type OpponentEvaluationRequest = OpponentEvaluation<'seed'> | OpponentEvaluation<'exact'>;
+type StratifiedOpponentEvaluation = OpponentFields & Pick<InitialGaugeRequest, 'documents' | 'seed' |
+    'maxSamples' | 'maxSensitivity' | 'maxDepth' | 'maxNodes' | 'maxMilliseconds'> & {
+    mode: 'stratified'; minSuccess: number | z.infer<typeof rationalSchema>;
+};
+export type OpponentEvaluationRequest = OpponentEvaluation<'seed'> | OpponentEvaluation<'exact'> | StratifiedOpponentEvaluation;
 const probabilityBounds = z.object({ lower: rationalSchema, upper: rationalSchema });
 const hypothesisAggregate = z.object({ mean: probabilityBounds, worst: probabilityBounds, weighted: probabilityBounds.nullable() });
 const opponentWitness = z.object({
-    replay: diagnosticReplay, actions: z.array(selectedAction), initialState: stateSchema.nullable(),
+    replay: z.union([z.object({ kind: z.literal('seed'), seed: natural,
+        initialGaugeBonuses: z.record(z.string(), z.int().min(0).max(5)) }), diagnosticReplay]),
+    actions: z.array(selectedAction), initialState: stateSchema.nullable(),
     state: stateSchema, outcome: outcomeSchema, events: z.array(eventSchema), damageCoverage
 });
 export type OpponentWitness = z.infer<typeof opponentWitness>;
 const opponentEvidence = z.object({
     verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
     goalObservations: z.array(z.object({ name: z.string(), observed: z.array(z.enum(['Yes', 'No', 'Unknown'])) })),
-    evidence: inverseEvidence, success: probabilityBounds, observedMass: rationalSchema,
+    evidence: z.union([inverseEvidence, initialGaugeResult.extend({ complete: z.boolean() })]), success: probabilityBounds, observedMass: rationalSchema,
     victoryRate: rationalSchema.nullable(), expectedSurvivors: rationalSchema.nullable(), expectedDamage: rationalSchema.nullable(),
     witnesses: z.object({ win: opponentWitness.nullable(), loss: opponentWitness.nullable() }).optional()
 });
@@ -393,8 +399,8 @@ export type OpponentEvaluationResult = z.infer<typeof opponentResult>;
 
 export type SlotSpecProfile = { id: string; effectiveLevel?: number; transcendence?: number;
     skills?: Partial<Record<'first' | 'second' | 'ultimate', number>> };
-type OpponentTeamSpec<Mode extends 'seed' | 'exact'> =
-    Omit<OpponentEvaluation<Mode>, 'op' | 'hypotheses'> & {
+type OpponentTeamSpec<Mode extends OpponentEvaluationRequest['mode']> =
+    Omit<Extract<OpponentEvaluationRequest, { mode: Mode }>, 'op' | 'hypotheses'> & {
         op: 'evaluate_opponent_team_specs';
         teamSpec: {
             inventory: Omit<ImportRequest, 'op' | 'includeInventory'>;
@@ -403,7 +409,7 @@ type OpponentTeamSpec<Mode extends 'seed' | 'exact'> =
             budget: number;
         } & OpponentSidePolicy;
     };
-export type OpponentTeamSpecRequest = OpponentTeamSpec<'seed'> | OpponentTeamSpec<'exact'>;
+export type OpponentTeamSpecRequest = OpponentTeamSpec<'seed'> | OpponentTeamSpec<'exact'> | OpponentTeamSpec<'stratified'>;
 // The workspace stores shared documents and the projected opponent inventory once per comparison.
 const savedLobbySide = z.object({ legalPolicy: legalOpponentPolicy.optional(), firstLegal: z.literal(true).optional() });
 const savedLobbyProfile = z.object({
