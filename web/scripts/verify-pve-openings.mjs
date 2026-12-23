@@ -56,8 +56,8 @@ try {
                 return (await fetch(url, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ op: 'analyze_conditions', mode: 'seed', documents,
-                        horizon: { maxDepth: 2 }, goals: [{ name: 'Ally HP after unquantified hit',
-                            checkpointAfter: { event: { kind: 'unquantified_contact' }, number: 1 },
+                        horizon: { maxDepth: 2 }, goals: [{ name: 'Ally HP after quantified hit',
+                            checkpointAfter: { event: { kind: 'hp_changed', actorId: 'attacker' }, number: 1 },
                             condition: { kind: 'compare', metric: { kind: 'state', field: 'hp', actorId: 'attacker' },
                                 operator: 'gte', value: 1 }
                         }] })
@@ -65,16 +65,16 @@ try {
             }, { url: analysisUrl.href, documents: batch.documents });
             const analysis = evaluated.response ?? evaluated;
             assert(analysis.ok, JSON.stringify(analysis.error));
-            assert(analysis.data.statistics.indeterminatePaths > 0);
-            assert.equal(analysis.data.statistics.successPaths, 0);
+            assert.equal(analysis.data.statistics.indeterminatePaths, 0);
+            assert(analysis.data.statistics.successPaths > 0);
         }
         const result = payload.response ?? payload;
         assert(result.ok, JSON.stringify(result.error));
         const state = result.data.state;
         assert.equal(state.units.find(unit => unit.id === 'shichifuja').weaknessGauge.current, wg);
-        const contacts = result.data.events.filter(event => event.kind === 'unquantified_attack_hit' &&
-            event.data.sourceId === 'shichifuja');
-        if (order) assert.deepEqual(contacts.map(event => event.data.targetId), order, id);
+        const contacts = result.data.events.filter(event => event.kind === 'attack_hit' &&
+            event.data.context.actorId === 'shichifuja');
+        if (order) assert.deepEqual(contacts.map(event => event.data.context.targetId), order, id);
         else assert(contacts.length > 0, id);
     }
     // A public model is also a normal Red-team participant, not just a replay.

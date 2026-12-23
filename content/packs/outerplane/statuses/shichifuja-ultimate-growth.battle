@@ -1,0 +1,3 @@
+; GV802/GV903 event_monster_buff_202: +200 permille to subsequent S3 per use.
+(status shichifuja-ultimate-growth (category unique) (duration permanent) (dispellable false)
+  (stacking add_stacks 99))
