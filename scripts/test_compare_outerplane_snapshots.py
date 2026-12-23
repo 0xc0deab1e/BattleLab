@@ -70,6 +70,31 @@ def minimal(version):
     }
 
 
+def extend_source(source, version="1.11.903"):
+    """Synthetic shape of the pinned GV902/903 export, no upstream data copied."""
+    for doc in source.values():
+        if "resVersion" in doc:
+            doc["resVersion"] = version
+    dc = source["damage/characters.json"]
+    form = json.loads(json.dumps(dc["characters"]["70001"]))
+    form.update(id="70009", baseId="70001", changeType="FORM_CHANGE", dailyGiftBuffId="buff")
+    form["skills"] = [{"slot": 1, "id": "99"}]
+    dc["forms"] = {"70009": form}
+    dc["skills"]["99"] = {**dc["skills"]["10"], "id": "99"}
+    dc["characters"]["70001"]["dailyGiftBuffId"] = "buff"
+    buffs = source["damage/buffs.json"]
+    buffs["groups"] = {"1": {"buffIds": ["buff"], "rates": [1000]}}
+    buffs["tooltipGroups"] = {"1": [1, 1001]}
+    buffs["buffs"]["group"] = [{"level": 1, "type": "BT_GROUP", "value": 1}]
+    source["damage/growth.json"]["personalGift"] = [{
+        "id": "1001", "groupId": "6", "groupType": "PERSONAL", "nodeType": "ANT_MAIN",
+        "applyType": "AAT_NONE", "applyTypeValue": 0, "requireMainNodeId": "0",
+        "requireMainNodeLevel": 0, "levels": [{"level": 1, "optionType": "IOT_BUFF",
+                                             "value": 0, "buffId": "buff"}],
+    }]
+    return source
+
+
 class SnapshotCli(unittest.TestCase):
     def setUp(self):
         task = tempfile.TemporaryDirectory()
@@ -201,6 +226,120 @@ class SnapshotCli(unittest.TestCase):
         (self.after / "game-version.json").write_text(
             '{"resVersion":"9.9.2","resVersion":"9.9.3"}', encoding="utf-8")
         self.error("duplicate key")
+
+    def test_extended_profile_preserves_playable_index_and_separates_new_data(self):
+        for version in ("1.11.902", "1.11.903"):
+            with self.subTest(version=version):
+                base = minimal("1.11.802")
+                ext = extend_source(minimal("1.11.802"), version)
+                # Same playable inputs remain, with one new form skill; no invented playable registration.
+                self.save(self.before, base)
+                self.save(self.after, ext)
+                data = self.success()
+                self.assertEqual(data["before"]["sourceProfile"], "base")
+                self.assertEqual(data["after"]["sourceProfile"], "extended")
+                self.assertEqual(data["after"]["extensionRows"],
+                                 {"forms": 1, "groups": 1, "tooltipGroups": 1, "personalGift": 1})
+                self.assertEqual(data["registrationCandidates"], [])
+                self.assertEqual(data["sourceIdReplacements"], [])
+                self.assertEqual(data["updateCandidates"], [])
+                form_skill = next(row for row in data["changes"]
+                                  if row["table"] == "skills" and row["sourceId"] == "99")
+                self.assertEqual(form_skill["formOwnerIds"], ["70009"])
+                self.assertIn("not playable registration", form_skill["reviewScope"])
+                self.assertEqual({row["table"] for row in data["changes"] if row.get("reviewScope")},
+                                 {"forms", "groups", "tooltipGroups", "personalGift", "skills", "characters"})
+                self.assertEqual(self.success(self.after, self.after)["changes"], [])
+
+    def test_extended_profile_rejects_mixed_layouts_unknown_fields_and_invalid_references(self):
+        mutations = [
+            ("incomplete extended source tables", lambda x: x["damage/characters.json"].pop("forms")),
+            ("unsupported schema", lambda x: x["damage/buffs.json"].update(unknown={})),
+            ("missing referenced base character", lambda x: x["damage/characters.json"]["forms"]["70009"].update(baseId="123")),
+            ("form ID overlaps", lambda x: x["damage/characters.json"]["forms"].update(
+                {"70001": x["damage/characters.json"]["characters"]["70001"]})),
+            ("missing referenced damage skill", lambda x: x["damage/characters.json"]["forms"]["70009"]["skills"][0].update(id="777")),
+            ("missing referenced buff", lambda x: x["damage/characters.json"]["characters"]["70001"].update(dailyGiftBuffId="bogus")),
+            ("missing referenced buff", lambda x: x["damage/buffs.json"]["groups"]["1"].update(buffIds=["bogus"])),
+            ("invalid group rate vector", lambda x: x["damage/buffs.json"]["groups"]["1"].update(rates=[10, 20])),
+            ("missing referenced buff group", lambda x: x["damage/buffs.json"]["buffs"]["group"][0].update(value=999)),
+            ("expected numeric tooltip IDs", lambda x: x["damage/buffs.json"]["tooltipGroups"].update({"1": ["1"]})),
+            ("missing or invalid personal gift prerequisite", lambda x: x["damage/growth.json"]["personalGift"][0].update(requireMainNodeId="999")),
+            ("duplicate source row", lambda x: x["damage/growth.json"]["personalGift"].append(x["damage/growth.json"]["personalGift"][0])),
+            ("missing referenced buff", lambda x: x["damage/growth.json"]["personalGift"][0]["levels"][0].update(buffId="bogus")),
+        ]
+        for phrase, mutate in mutations:
+            with self.subTest(phrase=phrase):
+                ext = extend_source(minimal("9.9.1"))
+                mutate(ext)
+                self.save(self.after, ext)
+                self.error(phrase)
+
+    def test_presentation_only_metadata_and_level_text_are_not_effect_changes(self):
+        base, ext = minimal("1.11.802"), extend_source(minimal("1.11.802"))
+        ext["skills.json"]["10"]["levels"][0]["desc"] = {"kr": "Synthetic text"}
+        ext["damage/buffs.json"]["buffs"]["buff"][0]["noIcon"] = True
+        self.save(self.before, base)
+        self.save(self.after, ext)
+        cases = {(r["table"], r["sourceId"], r["path"]): r["change"] for r in self.success()["changes"]}
+        self.assertEqual(cases[("publicSkills", "10", "/levels")], "presentation")
+        self.assertEqual(cases[("buffs", "buff", "")], "presentation")
+        ext["skills.json"]["10"]["levels"][0]["vars"] = {"effect": {"t": "2"}}
+        ext["damage/buffs.json"]["buffs"]["buff"][0]["value"] = 20
+        self.save(self.after, ext)
+        cases = {(r["table"], r["sourceId"], r["path"]): r["change"] for r in self.success()["changes"]}
+        self.assertEqual(cases[("publicSkills", "10", "/levels")], "manual")
+        self.assertEqual(cases[("buffs", "buff", "")], "effect")
+
+    def test_extended_group_changes_refuse_an_existing_reviewed_binding(self):
+        self.stage_refresh()
+        # Base snapshot already had a BT_GROUP row but lacked the group table.
+        for root in (self.before, self.after):
+            files = {str(file.relative_to(root)): json.loads(file.read_text()) for file in root.rglob("*.json")}
+            files["damage/buffs.json"]["buffs"]["buff"][0].update(type="BT_GROUP", value=1)
+            if root == self.after:
+                extend_source(files)
+                files["damage/buffs.json"]["buffs"]["child"] = [{"level": 1, "value": 5}]
+                files["damage/buffs.json"]["groups"]["1"]["buffIds"] = ["child"]
+                for row in files["damage/characters.json"]["skills"]["10"]["levels"]:
+                    row.update(cool=2, wgReduce=1)
+            self.save(root, files)
+        key = "scripts/outerplane-static-bindings.json"
+        data = json.loads((self.repo / key).read_text())
+        binding = data["bindings"][0]
+        old_skill = json.loads((self.before / "damage/characters.json").read_text())["skills"]["10"]
+        old_skill["levels"] = {str(row["level"]): dict(row, damageFactor=None, cool=None, wgReduce=None)
+                               for row in old_skill["levels"]}
+        old_buff = json.loads((self.before / "damage/buffs.json").read_text())["buffs"]["buff"]
+        binding["sourceContextSha256"] = digest([old_skill, {"buff": old_buff}])
+        self.save(self.repo, {key: data})
+        original = self.dsl.read_bytes()
+        result = self.invoke(mode="--plan")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["refresh"]["files"], [])
+        self.assertIn("source context changed", report["refresh"]["outcomes"][0]["reason"])
+        self.assertTrue(next(row for row in report["updateCandidates"]
+                             if row["sourceId"] == "10")["relatedGroupChanges"])
+        self.assertEqual(self.invoke(mode="--apply").returncode, 0)
+        self.assertEqual(original, self.dsl.read_bytes())
+
+    def test_form_shared_skill_is_not_an_isolated_scalar_candidate_or_binding(self):
+        self.stage_refresh()
+        ext = {str(file.relative_to(self.after)): json.loads(file.read_text())
+               for file in self.after.rglob("*.json")}
+        extend_source(ext)
+        ext["damage/characters.json"]["forms"]["70009"]["skills"][0]["id"] = "10"
+        for row in ext["damage/characters.json"]["skills"]["10"]["levels"]:
+            row.update(cool=2, wgReduce=1)
+        self.save(self.after, ext)
+        result = self.invoke(mode="--plan")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["updateCandidates"], [])
+        self.assertEqual(report["refresh"]["files"], [])
+        self.assertIn("ownership or slot", report["refresh"]["outcomes"][0]["reason"])
+        self.assertEqual(self.invoke(mode="--apply").returncode, 0)
 
     def stage_refresh(self):
         base = minimal("9.9.1")
