@@ -11,6 +11,7 @@
     <Compile Include="AnalysisAst.fs" />
     <Compile Include="Sweep.fs" />
     <Compile Include="SeedAnalysis.fs" />
+    <Compile Include="InitialGaugeAnalysis.fs" />
     <Compile Include="ExactAnalysis.fs" />
     <Compile Include="InverseSearch.fs" />
     <Compile Include="AnalysisDiagnostics.fs" />

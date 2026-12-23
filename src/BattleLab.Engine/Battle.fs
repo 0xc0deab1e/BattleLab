@@ -2269,7 +2269,7 @@ module Battle =
     let validateTriggers triggers state =
         registeredDefinitions triggers state |> Result.map ignore
 
-    let internal prepareEntryWithGaugeObserved randomizeGauge observe contract rules (BattleTriggers(triggers, _) as definitions) state =
+    let internal prepareEntryWithGaugeSelection selectGauge randomizeGauge observe contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
         |> Result.bind (fun registry ->
             match state.Order with
@@ -2283,7 +2283,8 @@ module Battle =
                             let site =
                                 { Kind = "initial_gauge"; SourceId = id; TargetId = Some id
                                   Action = None; TriggerId = None; StatusInstanceId = None }
-                            let points, random = BattleRandom.rollInitialGauge site current.Random
+                            let rolled, random = BattleRandom.rollInitialGauge site current.Random
+                            let points = selectGauge id rolled
                             let gauge = Rational.add unit.Gauge (Rational.ofInt points)
                             { current with Random = random; Units = Map.add id { unit with Gauge = gauge } current.Units },
                             InitialGaugeRolled(id, points, gauge) :: rolls) (state, [])
@@ -2293,6 +2294,9 @@ module Battle =
                 drain rules emitted |> Result.map (fun settled ->
                     let finished = flushGauge settled
                     finished.State, List.rev finished.Events))
+
+    let internal prepareEntryWithGaugeObserved randomizeGauge observe contract rules triggers state =
+        prepareEntryWithGaugeSelection (fun _ rolled -> rolled) randomizeGauge observe contract rules triggers state
 
     let prepareEntryObserved observe contract rules triggers state =
         prepareEntryWithGaugeObserved false observe contract rules triggers state

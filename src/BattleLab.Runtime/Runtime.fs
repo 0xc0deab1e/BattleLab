@@ -406,6 +406,15 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "initial_gauge_analysis" ->
+                        let scenario = measure "parseMs" (fun () ->
+                            let scenario = documents request |> Dsl.loadMany |> compile
+                            if scenario.Units.Length > InitialGaugeAnalysis.MaxParticipants then
+                                fail "scenario_limit" $"Initial gauge analysis supports at most {InitialGaugeAnalysis.MaxParticipants} units."
+                            checkScenario scenario)
+                        measure "analysisMs" (fun () ->
+                            try InitialGaugeProtocol.run scenario request
+                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
                     | "optimize_multi_party" ->
                         measure "analysisMs" (fun () ->
                             let evaluate (battle: JsonObject) =

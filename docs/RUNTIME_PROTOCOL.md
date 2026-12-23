@@ -12,6 +12,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | --- | --- |
 | `catalog` | `documents`의 콘텐츠를 검증하고 정의·원본 위치와 콘텐츠 문서를 조회한다 |
 | `analyze_turn_order` | `participants: [{id, team, speed, gauge}]`, `actionCount`로 단순 행동 순서를 분석한다 |
+| `initial_gauge_analysis` | 초기 AG 민감도와 층화 승률을 명시 정책으로 평가한다 |
 | `analyze_prefix` | `documents`의 `act`에서 앞 `prefix`개 행동을 재제출하고 다음 결정에서 `depth`만큼 탐색한다 |
 | `analyze_conditions` | [선언적 조건과 실행 예산](ANALYSIS_RUNTIME_AST.md)을 받는다 |
 | `optimize_multi_party` | [복수 전투 파티·장비 공동 배정](MULTI_PARTY_RUNTIME.md)을 평가한다 |
@@ -77,6 +78,17 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 초기 AG 난수는 시나리오 DSL의 `initial_gauge_random`으로 설정한다. ON의 입장 사건 `initial_gauge_rolled`는 `unitId`, 정수 %p `bonus`, 입장 효과 적용 전의 유리수 `gauge`를 보존한다. Seed 실행의 준비 상태·기보에는 기존 Seed와 함께 기록된다. Exact에서는 `initial_gauge` 요청과 수치 결과가 분기 경로에 남으며 기존 시도·분기 한도에서 미탐색 질량을 보존한다. PvP 로비는 ON을 기본 제안하며 조건부 승률은 입력 모델을 따른다. [DSL](DSL_GUIDE.md#전투-객체와-구성)
 
 `evaluate_opponents`의 선택 필드 `witness: { policyId, hypothesisId }`는 지정한 결과 행에 `witnesses.win`과 `witnesses.loss`를 하나씩 반환한다. 각 기보는 같은 예산과 정책으로 관측한 Seed 또는 Exact 분기, 선택 행동, 입장 직후 상태, 최종 상태, 결과와 순서가 보존된 사건을 담는다. 미탐색·정책 거부·미확정 경로, 무승부와 제약 제외는 승패 기보에서 제외한다. 관측되지 않은 방향은 `null`이다. 결과 화면은 실행 시점의 문서·정책·가설 입력을 보존하며 기보를 기존 전투 타임라인에서 연다.
+
+### 초기 AG 층화 평가
+
+`initial_gauge_analysis`는 `initial_gauge_random on`인 최대 8명 시나리오의 `documents`, 승률을 집계할 `winTeam`, 기존 역탐색과 같은 `policy`(`first_legal`, `recorded`, `priorities`), 부호 없는 64비트 정수 문자열 `seed`를 받는다. `mode: "stratified"`는 순서별 조건부 표본을 실행하고 `mode: "seed"`는 같은 루트 Seed에서 생성한 일반 Seed를 실행한다. [정책 입력](INVERSE_RUNTIME.md)
+
+- `maxSamples`(1~4096), `maxDepth`(1~250), `maxNodes`(1~5000)를 지정한다. 선택 필드 `maxSensitivity`(0~256, 기본 0)는 별도의 민감도 전투 예산이다. 두 전투 예산의 합에 `maxNodes`를 곱한 값은 2,000,000 이하다. `maxMilliseconds`(1~60000)는 엔진 준비와 사전 분류부터 적용하는 선택 실행 한도다. 이미 시작한 전투를 끝내고 다음 실행 전에 시간을 확인한다. DSL 로딩 및 응답 투영 시간은 전체 Runtime 시간에 포함된다.
+- `actors`는 참가자 순서다. `reversiblePairs`는 입장 효과 전 유효 속도와 초기 AG로 양방향 선행이 가능한 쌍이다. 기본 AG 0에서 느린 쪽의 +5%p가 따라잡을 수 있는 속도비 경계는 100/95다. 정확히 경계이면 높은 속도가 먼저 행동한다. 둘 다 준비 상태이면 높은 AG, 동률이면 높은 속도와 참가자 순서를 적용한다.
+- `strategy`가 `group_orders`이면 각 층의 `orders`에 입장 전 역전 관계가 연결된 그룹별 실현 순서가 들어간다. 독립 그룹의 조합은 각 질량을 곱한다. 예산에 비해 가능한 순서 상한이나 분류 작업이 크면 `first_actor`의 공동 조건으로 집계한다. 입장 효과는 기존 엔진으로 적용하며, 입장 전 분류와 실제 첫 행동자가 달라도 표본을 원래 층에 집계한다. 두 값을 비교한 표본 수는 `firstActorCompared`, 서로 다른 수는 `firstActorMismatches`다. 층이 하나뿐이면 원래 격자와 분포가 같으므로 `seed_single_layer`에서 일반 Seed로 실행한다. 그 외에는 호출자가 같은 예산의 전투 결과를 비교해 `mode`를 선택할 수 있다.
+- `gridPoints`는 원래 독립 균등 격자의 전체 또는 층별 격자점 수다. `classificationAssignments`는 전체 순서 모드의 그룹별 열거 격자점 합 또는 첫 행동자 모드의 후보별 AG 값 검사 수다. 각 층에서 복원 추출한다. 층을 한 번씩 실행한 뒤 두 번째 표본을 배정하고 이후 질량 대비 표본이 적은 층을 우선한다. 전투에는 원래 AG 결정에 사용하는 RNG 소비와 입장 사건을 유지한 채 선택한 보너스를 적용한다.
+- `mass`의 `win`, `loss`, `draw`, `unrun`, `unresolved`, `error`는 합이 1인 유리수다. 실행한 층은 결과 종류별 표본 비율을 원래 층 질량으로 가중하고 표본이 없는 층의 질량은 `unrun`으로 반환한다. 전투나 정책 지평에서 결론이 없거나 미산정 피해가 하나라도 있으면 `unresolved`로 집계한다. 표본별 `seed`, `bonuses`(참가자 순서), 입장 전 예상 첫 행동자, 실제 턴 순서, 미산정 접촉 수 `unquantifiedContacts`, 결과와 탐색 노드를 제공한다. `samples`와 `sampleBudgetRemaining`으로 실행 수를 확인할 수 있다. 결과는 표본 추정치이며 시간 한도는 완료한 표본 수를 바꿀 수 있다.
+- `sensitivity`는 동일 Seed에서 초기 AG 난수를 끈 기준과 단독 +5%p, 순서 대표, 중간 AG 사례를 담는다. 각 값은 원래 초기 AG에 더하는 %p다. 승패 및 턴 순서의 변화를 별도로 표시하며 미실행 대표 수는 `unrunSensitivity`다. 같은 초기 순서 내에서도 잔여 AG와 후속 사건으로 결과가 달라질 수 있으므로 대표 사례의 승패는 질량 계산에 포함하지 않는다. [#624 비교 실험](RESEARCH_INITIAL_GAUGE_624.md)
 
 ### 네 자리 상대 스펙 가설
 

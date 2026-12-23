@@ -252,6 +252,32 @@ const inversePolicy = z.discriminatedUnion('kind', [
         actorId: z.string(), choices: z.array(inverseChoice).min(1).max(16)
     })).min(1).max(32) })
 ]);
+const initialGaugeRequest = z.object({
+    op: z.literal('initial_gauge_analysis'), documents: z.array(documentSchema), policy: inversePolicy,
+    mode: z.enum(['stratified', 'seed']), seed: natural, winTeam: z.string().min(1),
+    maxSamples: z.int().min(1).max(4096), maxSensitivity: z.int().min(0).max(256).optional(),
+    maxDepth: z.int().min(1).max(250), maxNodes: z.int().min(1).max(5000),
+    maxMilliseconds: z.int().min(1).max(60000).optional()
+});
+const initialGaugeTrial = z.object({
+    seed: natural, bonuses: z.array(z.int().min(0).max(5)), predictedFirst: z.string().nullable(),
+    turns: z.array(z.string()), outcome: z.enum(['won', 'lost', 'draw', 'unresolved', 'error']),
+    error: z.string().nullable(), nodes: natural, unquantifiedContacts: z.int().nonnegative()
+});
+export const initialGaugeResult = z.object({
+    kind: z.literal('initial_gauge_analysis'), strategy: z.enum(['group_orders', 'first_actor', 'seed', 'seed_single_layer']),
+    actors: z.array(z.string()), reversiblePairs: z.array(z.tuple([z.string(), z.string()])),
+    gridPoints: z.int().positive(), classificationAssignments: z.int().nonnegative(),
+    samples: z.int().nonnegative(), sampleBudgetRemaining: z.int().nonnegative(),
+    firstActorCompared: z.int().nonnegative(), firstActorMismatches: z.int().nonnegative(),
+    strata: z.array(z.object({ orders: z.array(z.array(z.string())), gridPoints: z.int().positive(),
+        mass: rationalSchema, trials: z.array(initialGaugeTrial) })),
+    mass: z.object({ win: rationalSchema, loss: rationalSchema, draw: rationalSchema, unrun: rationalSchema,
+        unresolved: rationalSchema, error: rationalSchema }),
+    sensitivity: z.array(z.object({ kind: z.string(), trial: initialGaugeTrial, changedOrder: z.boolean(), changedOutcome: z.boolean() })),
+    unrunSensitivity: z.int().nonnegative(), classificationMs: z.number(), samplingMs: z.number(), sensitivityMs: z.number()
+});
+export type InitialGaugeRequest = z.infer<typeof initialGaugeRequest>;
 const inverseVariable = z.intersection(
     z.discriminatedUnion('field', [
         z.object({ field: z.enum(['speed', 'initial_gauge', 'initial_ap', 'attack', 'defense']) }),
@@ -672,7 +698,7 @@ const dataSchema = z.discriminatedUnion('kind', [
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     opponentResult, opponentTeamSpecResult,
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
-    boundaryResult, policyResult,
+    boundaryResult, policyResult, initialGaugeResult,
     z.object({ kind: z.literal('released') }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
@@ -706,6 +732,7 @@ export type Request =
     | MultiPartyOptimizationRequest
     | ImportRequest
     | InverseSearchRequest
+    | InitialGaugeRequest
     | OpponentEvaluationRequest
     | OpponentTeamSpecRequest
     | GearOptimizationRequest
