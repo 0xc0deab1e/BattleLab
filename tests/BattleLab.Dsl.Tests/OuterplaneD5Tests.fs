@@ -298,7 +298,7 @@ let shichifujaBasicUsesFirstDeployedPositionRatherThanIdSpeedOrAnyMage left star
     let scenario = registered.Replace("(weakness_gauge 60 55)", $"(weakness_gauge 60 {startWg})")
     let result = run ["shichifuja-very-hard"; "aer"; "eternal"] [] scenario
     let contacts = result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, target, _) when trace.Action.ActorId = "shichifuja" -> Some target
+        | AttackHit h when h.Result.Context.SourceId = "shichifuja" -> Some h.TargetId
         | _ -> None)
     let expectedOrder = if left = "mage" then ["z-mage"; "attacker"] else ["attacker"; "z-mage"]
     eq expectedOrder contacts
@@ -324,7 +324,7 @@ let shichifujaOrdinarySkillPriorityComposesBeforeBossTurnStartRecovery () =
 [<Test>]
 let shichifujaFirstSkillPoisonBypassesImmunityAndEnablesSecondSkill () =
     let result = run ["shichifuja-very-hard"] [] """
-      (unit mage (battle_type mage) (stats (speed 1) (max_hp 10000) (resilience 1000))
+      (unit mage (battle_type mage) (stats (speed 1) (max_hp 100000) (resilience 1000))
         (innate_immunity shichifuja-poison outerplane-defense-down outerplane-speed-down)
         (skill wait (input_targets none)))
       (scenario (seed 12) (max_turns 2)
@@ -337,10 +337,10 @@ let shichifujaFirstSkillPoisonBypassesImmunityAndEnablesSecondSkill () =
         | _ -> None)
     eq [("shichifuja-poison", "boss", Some 3); ("outerplane-defense-down", "boss", Some 5); ("outerplane-speed-down", "boss", Some 5)] statuses
     eq [(50, 56); (56, 60)] (result.Events |> List.choose (function WeaknessGaugeChanged("boss", before, after, _) -> Some(before, after) | _ -> None))
-    eq 10000 result.State.Units["a"].Hp
+    eq true (result.State.Units["a"].Hp < 100000)
 
 [<Test>]
-let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage () =
+let shichifujaSecondSkillWeakensOnlyPoisonedContacts () =
     let _, scenario = document (Path.Combine(outerplane, "scenarios/shichifuja-very-hard-poison-guard.battle"))
     let result = run ["shichifuja-very-hard"; "aer"] [] scenario
     let debuffs =
@@ -354,9 +354,70 @@ let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage
         ("poisoned", "outerplane-speed-down", "boss", Some 5)] debuffs
     let contacts =
         result.Events
-        |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
+        |> List.choose (function AttackHit h when h.Result.Context.SourceId = "boss" -> Some h.TargetId | _ -> None)
     eq (set ["poisoned"; "control"]) (Set.ofList contacts)
     eq 60 result.State.Units["boss"].WeaknessGauge.Value.Current
+
+[<TestCase("mage", 7056)>]
+[<TestCase("striker", 1056)>]
+let shichifujaMageVulnerabilityMatchesRawRate kind expected =
+    let result = run ["shichifuja-very-hard"] [] $"""
+      (unit attacker (battle_type {kind}) (element light) (stats (speed 100) (max_hp 100000) (attack 10000) (critical_rate 0%%))
+        (skill test (input_targets none) (damage_policy area allow_revival)
+          (effect hit (targets enemies (scaled_damage 1000 normal)))))
+      (unit control (element dark) (combat_tags boss) (stats (speed 1) (max_hp 2000000) (defense 0) (damage_reduction 12%%))
+        (skill wait (input_targets none)))
+      (scenario (seed 12) (max_turns 1)
+        (fighter a attacker blue (gauge 100))
+        (fighter boss shichifuja-very-hard red)
+        (fighter control control red)
+        (act a test))"""
+    let damage = result.Events |> List.choose (function AttackHit h when h.Result.Context.SourceId = "a" -> Some(h.TargetId, h.HpLost) | _ -> None) |> Map.ofList
+    // Effective ATK 1000, Light/Dark rate 1200‰; ordinary reduction 120‰
+    // subtracts from damage rate, hence 1000 × 1.2 × (1 - .12 + 5).
+    eq 1056 damage["control"]
+    eq expected damage["boss"]
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let shichifujaPoisonTicksAndEndsOnCasterDeath kill =
+    let action = if kill then "(act a kill boss)" else "(act a wait) (act boss creeping-toxin)"
+    let result = run ["shichifuja-very-hard"] [] $"""
+      (unit probe (battle_type mage) (stats (speed 150) (max_hp 100000) (resilience 1000))
+        (innate_immunity shichifuja-poison)
+        (skill wait (input_targets none))
+        (skill kill (input_targets enemies 1) (effect defeat (targets chosen (damage 10000000)))))
+      (scenario (seed 12) (max_turns 3)
+        (fighter a probe blue (gauge 99))
+        (fighter boss shichifuja-very-hard red (gauge 100))
+        (act boss creeping-toxin) {action})"""
+    let ticks = result.Events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = PeriodicDamage -> Some row.Context.Requested | _ -> None)
+    eq [3775] ticks
+    eq (not kill) (Map.containsKey "shichifuja-poison" result.State.Units["a"].Statuses)
+    if kill then
+        eq true (result.Events |> List.exists (function StatusRemoved("a", "shichifuja-poison", _, SourceDeath) -> true | _ -> false))
+
+[<Test>]
+let shichifujaUltimateRateIsTargetScopedAndGrowsAfterUse () =
+    let result = run ["shichifuja-very-hard"] [] """
+      (status test-poison (category debuff) (duration permanent) (stacking refresh_duration)
+        (periodic_damage poison owner_turn_start source_attack 1 dynamic once))
+      (unit probe (element dark) (stats (max_hp 1000000) (speed 1)) (skill wait (input_targets none)))
+      (unit poisoned (element dark) (stats (max_hp 1000000) (speed 1))
+        (passive (trigger initial entered_battle owner 1 (targets self (apply test-poison))))
+        (skill wait (input_targets none)))
+      (scenario (seed 12) (max_turns 7)
+        (fighter a probe blue)
+        (fighter b poisoned blue)
+        (fighter boss shichifuja-very-hard red (gauge 100) (critical_rate 0%) (damage_increase 0%))
+        (act boss higashiyama-master) (act boss miasmic-restriction)
+        (act boss creeping-toxin) (act boss creeping-toxin)
+        (act boss creeping-toxin) (act boss creeping-toxin) (act boss miasmic-restriction))"""
+    let hits = result.Events |> List.choose (function AttackHit h when h.Result.Context.SourceId = "boss" -> Some h.Result.Context.Requested | _ -> None)
+    // ATK 5000, neutral element, zero DEF. S2 1200‰, S3 1500‰ with
+    // +1000‰ for poisoned and +200‰ after the first S3 only.
+    eq [6000; 6000; 7500; 15000; 5000; 5000; 5000; 5000; 5000; 5000; 5000; 5000; 16500; 16500] hits
+    eq 2 result.State.Units["boss"].Statuses["shichifuja-ultimate-growth"].Head.Stacks
 
 [<Test>]
 let santaSelectedBurstDepletesWgBeforeBreakAndExtraTurnUsesClassApNotPveCp () =

@@ -5,6 +5,10 @@
   (innate_immunity outerplane-stun outerplane-freeze outerplane-petrify outerplane-silence outerplane-taunt)
   (passive (trigger attack-loss entered_battle owner 1
     (targets enemies (apply shichifuja-opener-attack-loss))))
+  (passive (trigger initial-damage-rules entered_battle owner 1
+    (targets self (apply shichifuja-mage-vulnerability))))
+  (passive (trigger initial-ultimate-cooldown entered_battle owner 1
+    (targets self (set_cooldown miasmic-restriction 1))))
   ; Keep the exclusions in sync with received_ordinary. skill_used is once
   ; per executed skill, not per hit or target (and includes non-attack skills).
   (passive (trigger ordinary-priority skill_used enemy (per_action 1)
@@ -17,7 +21,7 @@
   (passive (trigger natural-wg-recovery turn_started owner unlimited
     (targets self (recover_wg 6))))
   (skill creeping-toxin (slot 1) (display_name 엄습하는 맹독) (input_targets none) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact)))
+    (effect attack (targets enemies (scaled_damage 1000 roll)))
     (effect poison (each (contacts action)
       (attempt shichifuja-poison skip ignore ignore (apply shichifuja-poison))))
     ; Select by deployed order before excluding dead slots. The source does not
@@ -26,11 +30,14 @@
       (and (> (stat (single (limit (life enemies any) 1)) hp) 0)
            (not (battle_type (single (limit (life enemies any) 1)) mage))))
       (targets self (restore_wg)))))
-  ; Guide confirms these debuffs independently from the unquantified attack.
+  ; Public aggregate factors; clip partition is not published.
   (skill higashiyama-master (slot 2) (display_name 히가시야마의 주인) (input_targets none) (cooldown 2) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact)))
+    (effect attack (targets enemies (scaled_damage 1200 roll)))
     (effect poisoned-debuffs (each (where (contacts action) (or (has_status target shichifuja-poison) (> (dot_count target poison) 0)))
       (attempt outerplane-defense-down skip ignore ignore (apply_for outerplane-defense-down 5))
       (attempt outerplane-speed-down skip ignore ignore (apply_for outerplane-speed-down 5)))))
   (skill miasmic-restriction (slot 3) (display_name 독안개의 결계) (input_targets none) (cooldown 5) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact)))))
+    (effect attack (targets enemies (scaled_damage 1500 roll
+      (damage_rate (if (> (dot_count target poison) 0) 1000 0))
+      (damage_rate (* (status_stacks actor shichifuja-ultimate-growth) 200)))))
+    (effect growth (targets self (apply shichifuja-ultimate-growth)))))

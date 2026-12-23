@@ -1,7 +1,9 @@
 ; Joint Challenge December 2026, Very Hard, two-action snapshot.
 ; https://outerpedia.com/guides/joint-challenge/shichifuja
 ; Only one blue unit: leftmost position equals the sole participating unit.
-; HP damage for the boss's skill and league scoring are not modeled.
+; The corresponding mage-only damage rate applies against the marked boss.
 (status shichifuja-opener-attack-loss
   (category debuff) (dispellable false) (duration permanent)
-  (modifier attack rate -90% always dynamic))
+  (modifier attack rate -90% always dynamic)
+  (damage_rate_modifier mage-vulnerability
+    (when (and (battle_type actor mage) (has_status target shichifuja-mage-vulnerability))) 5000))

@@ -6,8 +6,8 @@
   },
   "hp": {
     "boss": 2000000,
-    "poisoned": 1000,
-    "control": 1000
+    "poisoned": 92920,
+    "control": 96957
   },
   "skills": [
     "higashiyama-master"
