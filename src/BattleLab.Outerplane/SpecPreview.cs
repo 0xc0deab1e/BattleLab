@@ -42,6 +42,12 @@ public static class SpecPreview
         var equipped = SpecLoadout.Assess(tables, actor, original, snapshot, includeDisplayPower: true);
         var rows = new List<SpecPreviewRow> { Witness("equipped", equipped, original) };
 
+        bool HasOpaquePassive(ItemInstance item) =>
+            tables.CombatPassives.Contains(item.DefinitionId) ||
+            (tables.EquipmentPassives.TryGetValue(item.DefinitionId, out var tiers) && tiers.Length == 0 &&
+             !NormalEquipmentPassives.Supports(tables.FindEquipment(item.DefinitionId)?.Slot ?? "",
+                 item.DefinitionId, item.Breakthrough));
+
         ItemInstance? selected = null;
         ItemInstance[]? availableReplacement = null;
         if (swapItemId is { } uid)
@@ -108,9 +114,7 @@ public static class SpecPreview
                 if (transition.Candidate is not { } grown) continue;
                 changed.Add(item.Id, grown);
                 activated |= grown.SingularityStep == 1 && item.SingularityStep == 0;
-                unresolvedTierPassive |= grown.Breakthrough != item.Breakthrough &&
-                    (tables.CombatPassives.Contains(identity.Id) ||
-                     (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length == 0));
+                unresolvedTierPassive |= grown.Breakthrough != item.Breakthrough && HasOpaquePassive(grown);
             }
             var after = original.Select(row => changed.GetValueOrDefault(row.Id, row)).ToArray();
             AssemblyResult? projected = null;
@@ -198,12 +202,11 @@ public static class SpecPreview
                 if (projection is not null && equipped.SnapshotProjection is { } before &&
                     !before.DeferredEffects.SequenceEqual(projection.DeferredEffects))
                     effects.Add("growth-deferred-effects-changed");
-                var changedDefinitionIds = original.Select(x => x.DefinitionId)
-                    .Except(projectedItems.Select(x => x.DefinitionId))
-                    .Concat(projectedItems.Select(x => x.DefinitionId).Except(original.Select(x => x.DefinitionId)))
-                    .Concat(changedSpecial);
-                if (changedDefinitionIds.Any(id => tables.CombatPassives.Contains(id) ||
-                    (tables.EquipmentPassives.TryGetValue(id, out var tiers) && tiers.Length == 0)))
+                var beforeIds = original.Select(x => x.DefinitionId).ToHashSet();
+                var afterIds = projectedItems.Select(x => x.DefinitionId).ToHashSet();
+                var changedItems = original.Where(x => !afterIds.Contains(x.DefinitionId))
+                    .Concat(projectedItems.Where(x => !beforeIds.Contains(x.DefinitionId) || changedSpecial.Contains(x.DefinitionId)));
+                if (changedItems.Any(HasOpaquePassive))
                     effects.Add("growth-opaque-equipment-effects");
                 var row = Row(kind, rejected ? "RejectedByCheckedRules" : unresolved ? "Undetermined" : "ConformsToCheckedRules",
                     projection, projectedItems, inputDiagnostics.Concat(effects));

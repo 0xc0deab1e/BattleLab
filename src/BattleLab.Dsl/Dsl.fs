@@ -43,9 +43,10 @@ module Dsl =
             match parts field with
             | "stars", [value] when rank.Stars.IsNone -> { rank with Stars = Some(integer 1 Int32.MaxValue value) }
             | "enhancement", [value] when rank.Enhancement.IsNone -> { rank with Enhancement = Some(natural value) }
-            | _ -> fail field "Expected a single (stars N) or (enhancement N)"
+            | "breakthrough", [value] when rank.Breakthrough.IsNone -> { rank with Breakthrough = Some(integer 0 4 value) }
+            | _ -> fail field "Expected one field per rank: (stars N), (enhancement N), (breakthrough 0..4)"
         if List.isEmpty fields then fail node "Expected at least one equipment rank field"
-        List.fold add { Stars = None; Enhancement = None } fields
+        List.fold add { Stars = None; Enhancement = None; Breakthrough = None } fields
 
     let private actionKind n =
         match atom n with
@@ -230,6 +231,7 @@ module Dsl =
         | "event_critical", [] -> EventWasCritical
         | "event_resolved_advantage", [] -> EventResolvedAdvantage
         | "event_area", [] -> EventWasArea
+        | "event_single_target", [] -> EventHasSingleTarget
         | "action_area", [] -> ActionIsArea
         | "event_skill_class", [kind] ->
             match atom kind with
@@ -1577,7 +1579,10 @@ module Dsl =
                     | "fighter", id :: _ -> Map.tryFind (atom id) replacements |> Option.defaultValue node
                     | _ -> node)
             let definitions = unitRows |> Map.map (fun _ -> fst)
-            let equipmentDefinitions = equipmentRows |> Map.map (fun _ -> fst)
+            let equipmentDefinitions =
+                equipmentRows |> Map.fold (fun built id (definition, position) ->
+                    if (NormalEquipment.slot id).IsSome then fail (Atom(position, id)) "Reserved normal equipment ID"
+                    Map.add id definition built) NormalEquipment.definitions
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
@@ -1671,6 +1676,9 @@ module Dsl =
                         let ranks =
                             equipment |> List.choose (fun (id, rank) -> rank |> Option.map (fun (node, details) -> id, node, details))
                             |> unique "equipment rank"
+                        let normalSlots = equipment |> List.choose (fst >> NormalEquipment.slot)
+                        if (List.distinct normalSlots).Length <> normalSlots.Length then
+                            fail n "Equip at most one normal weapon and one normal accessory"
                         let input =
                             { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = initialAp; MaxAp = maxAp
                               InitialWeaknessGauge = weaknessGauge

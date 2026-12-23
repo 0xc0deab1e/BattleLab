@@ -80,7 +80,9 @@ module internal GearProtocol =
              "equipment",obj (input.Equipment |> Set.toList |> List.map (fun id ->
                  let rank = Map.tryFind id input.EquipmentRanks
                  id,obj ["stars",optional intNode (rank |> Option.bind _.Stars)
-                         "enhancement",optional intNode (rank |> Option.bind _.Enhancement)]))]
+                         "enhancement",optional intNode (rank |> Option.bind _.Enhancement)
+                         if rank |> Option.exists (fun value -> value.Breakthrough.IsSome) then
+                            "breakthrough",intNode rank.Value.Breakthrough.Value]))]
 
     let private score objective (units: Map<string, BattleStatInput>) evidence =
         match objective with
@@ -222,12 +224,12 @@ module internal GearProtocol =
                     | null -> Error (built.Diagnostics |> Seq.map _.Code |> Seq.distinct |> String.concat ", ")
                     | stats ->
                         let items = account.Items.Values |> Seq.filter (fun row -> row.EquippedTo = Nullable character.Id)
-                        let exclusive, shared, ranks = OuterplaneImport.equippedGear tables items |> OuterplaneImport.equippedEffects character
+                        let exclusive, shared, normal, ranks = OuterplaneImport.equippedGear tables items |> OuterplaneImport.equippedEffects character
                         let original = units[actor]
                         match shared |> List.tryFind (fun id -> not (Map.containsKey id original.EquipmentDefinitions)) with
                         | Some id -> Error $"Include the combat equipment definition {id} in the documents."
                         | None ->
-                            reconfigure stats built.Progress.DisplayStars (exclusive @ shared) ranks original.Input.Levels original
+                            reconfigure stats built.Progress.DisplayStars (exclusive @ shared @ normal) ranks original.Input.Levels original
                             |> Result.map (fun unit ->
                                 Map.add actor unit configured, Map.add actor stats statInputs,
                                 Map.add actor (built.DeferredEffects |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))

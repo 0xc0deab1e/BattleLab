@@ -2,8 +2,10 @@
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
   <ItemGroup>
     <Compile Include="Syntax.fs" />
+    <Compile Include="NormalEquipment.fs" />
     <Compile Include="Dsl.fs" />
     <ProjectReference Include="../BattleLab.Content/BattleLab.Content.fsproj" />
+    <ProjectReference Include="../BattleLab.Outerplane/BattleLab.Outerplane.csproj" />
     <PackageReference Include="FParsec" Version="1.1.1" />
   </ItemGroup>
 </Project>

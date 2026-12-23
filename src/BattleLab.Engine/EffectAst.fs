@@ -96,6 +96,7 @@ module EffectAst =
     and Condition =
         | HasElementAdvantage of UnitReference * UnitReference
         | SameElement of UnitReference * UnitReference
+        | OpposingTeams of UnitReference * UnitReference
         | IsAlive of UnitReference
         | IsBreakActive of UnitReference
         | HasStatus of UnitReference * statusId: string
@@ -104,6 +105,8 @@ module EffectAst =
         | EventResolvedAdvantage
         | EventWasArea
         | ActionIsArea
+        | ActionIsBasicSkill
+        | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
         | EventStatusIs of statusId: string
@@ -166,7 +169,8 @@ module EffectAst =
             | ActionKindIs _ | SkillIs _ -> actionPolicy
             | IsBreakActive role
             | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
-            | HasElementAdvantage(a,b) | SameElement(a,b) -> validRole actionPolicy scoped a && validRole actionPolicy scoped b
+            | HasElementAdvantage(a,b) | SameElement(a,b) | OpposingTeams(a,b) ->
+                validRole actionPolicy scoped a && validRole actionPolicy scoped b
             | Compare(a,_,b) -> validValue actionPolicy scoped a && validValue actionPolicy scoped b
             | IsEmpty target -> validTarget actionPolicy scoped target
             | And(a,b) | Or(a,b) -> validCondition actionPolicy scoped a && validCondition actionPolicy scoped b

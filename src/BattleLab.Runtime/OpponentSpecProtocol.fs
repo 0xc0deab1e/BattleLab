@@ -101,11 +101,11 @@ module internal OpponentSpecProtocol =
                 Error (if diagnostics.IsEmpty then "missing-assembled-stats" else String.concat ", " diagnostics)
             else
                 let items = account.Items.Values |> Seq.filter (fun item -> item.EquippedTo = Nullable character.Id)
-                let exclusive, sharedGear, ranks = OuterplaneImport.equippedGear tables items |> OuterplaneImport.equippedEffects character
+                let exclusive, sharedGear, normal, ranks = OuterplaneImport.equippedGear tables items |> OuterplaneImport.equippedEffects character
                 match sharedGear |> List.tryFind (fun id -> not (Map.containsKey id unit.EquipmentDefinitions)) with
                 | Some id -> Error $"missing-combat-equipment: {id}"
                 | None ->
-                    GearProtocol.reconfigure stats built.Progress.DisplayStars (exclusive @ sharedGear) ranks levels unit
+                    GearProtocol.reconfigure stats built.Progress.DisplayStars (exclusive @ sharedGear @ normal) ranks levels unit
                     |> Result.mapError (sprintf "%A")
                     |> Result.map (fun configured ->
                         let unsupported = built.DeferredEffects |> Seq.map _.Key |> Seq.distinct |> Seq.toList

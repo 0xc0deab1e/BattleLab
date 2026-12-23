@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import dslLimits from '../../../contracts/dsl-limits.json';
 import importLimits from '../../../contracts/import-limits.json';
-import { growthLimits, importProgressSchema, specEvidence, specPreviewResult } from './specPreview';
+import { breakthroughSchema, equipmentRanksSchema, growthLimits, importProgressSchema, specEvidence, specPreviewResult } from './specPreview';
 
 export const outerplaneImportLimits = importLimits;
 export const importVersionSchema = z.object({ schema: z.int(), resource: z.string(), hash: z.string() });
@@ -9,8 +9,7 @@ const importDiagnostic = z.object({ code: z.string(), impact: z.string() });
 export { importProgressSchema } from './specPreview';
 export const importGearSchema = z.object({ definitionId: z.int(), slot: z.string().nullable(), name: z.string().nullable(),
     enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable() });
-export const equipmentRanksSchema = z.record(z.string(), z.object({ stars: z.int().positive().optional(),
-    enhancement: z.int().nonnegative().optional() }));
+export { equipmentRanksSchema } from './specPreview';
 const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
@@ -556,7 +555,8 @@ export const jointResult = z.object({
                 growth: z.int().nonnegative(), hp: z.int().positive(), ap: z.int().nonnegative(), gauge: z.string(),
                 levels: z.record(z.string(), z.int().positive()),
                 equipment: z.record(z.string(), z.object({
-                    stars: z.int().nonnegative().nullable(), enhancement: z.int().nonnegative().nullable()
+                    stars: z.int().nonnegative().nullable(), enhancement: z.int().nonnegative().nullable(),
+                    breakthrough: breakthroughSchema.optional()
                 }))
             })).nullish()
         }) })

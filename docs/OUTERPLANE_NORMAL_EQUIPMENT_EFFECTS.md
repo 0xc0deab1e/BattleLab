@@ -38,3 +38,21 @@
 | [#659](https://github.com/0xc0deab1e/BattleLab/issues/659) | 행동·턴 시작·치명·피격 누적 스탯 | #652 |
 
 일반적인 효과는 기존 DSL로 먼저 구현하고, 실행 문맥이 실제로 부족할 때만 범용 계약을 별도 등록한다. 피해 분담, 부활, 피해 감소 무시, 손실 HP 복합 반격의 합성·선후관계는 그 원본과 기존 계약을 먼저 대조한다. #639 반격 세트가 일반 장비 반격 확률과 어떤 공통 경로를 구성하는지도 확인한다. 현재 분류 결과를 전체 구현 완료나 전체 후속 Issue 목록으로 해석하지 않는다.
+
+## #652 지원 범위
+
+GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원본 ID를 등록했다. 대표 6성 ID는 굵게 표시했다. 나머지 ID는 같은 장비의 성급·획득 변형이며, 설명의 발동 조건과 다섯 단계 수치가 모두 일치한다. [GV802 장비 정의](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json) · [GV802 패시브](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)
+
+| 장비 및 효과 | 원본 정의 ID | T0 / T1 / T2 / T3 / T4 |
+| --- | --- | --- |
+| Last Hope · Reliability | 22, 172, 322, 472, 622, **772**, 92181, 92182, 92183, 93481, 93482, 93483 | 기본 공격과 기본기 버스트 피해 +20/25/30/35/40% |
+| Snow-white Embrace · Assurance | 19, 169, 319, 469, 619, **769**, 92151, 92152, 92153, 93381, 93382, 93383 | 소유자 HP 70% 이상에서 적에게 주는 피해 +20/25/30/35/40% |
+| Talisman of Animosities · Momentum | 5, 155, 305, 455, 605, **755**, 92011, 92012, 92013 | 단일 대상 스킬 사용 시 소유자 AG +5/6/7.5/8.5/10%p |
+
+대표 장비 세 가지의 슬롯은 모두 무기다. Last Hope와 Snow-white Embrace의 조건과 T0은 공식 패치에서, T4는 공개 장비 페이지에서 확인했다. Momentum의 단일 대상 조건과 T4도 공개 페이지와 일치한다. 중간 돌파 수치는 GV802 행을 사용했다. [공식 패치](https://annoucements.outerplane.major7.kr/2025/12/15/update-12-16-tue-patch-note/) · [Last Hope](https://es.outerpedia.com/equipment/last-hope) · [Snow-white Embrace](https://outerpedia.com/equipment/snow-white-embrace) · [Talisman of Animosities](https://outerpedia.com/equipment/talisman-of-animosities)
+
+- Reliability와 Assurance는 기존 일반 피해율로 적 대상 스킬 피해 요청마다 평가한다. Reliability는 기본기 슬롯의 스킬을 기준으로 버스트와 같은 기본기를 실행하는 반격을 포함하며 협공과 스킬 체인은 제외한다. Assurance는 각 피해 요청에서 정확한 현재 HP 비율을 비교하며 70%를 포함한다.
+- Momentum은 선택한 스킬의 `skill_used` 사건에서 한 번 지급하고 기존 행동 후 Trigger 경계에서 AG를 더한다. 해결된 선택 대상이 하나이고 광역 표시가 없는 경우를 단일 대상으로 본다. 이 조건을 만족하는 기본기·버스트도 포함한다. 협공·반격·스킬 체인 및 별도 입력 대상 없는 스킬은 제외한다. 피해·명중 여부와 지급을 연동하지 않는다.
+- 이 발동 단위와 경계는 개발 가정이며 실제 전투 관측은 미확보 상태다.
+
+원본 ID·슬롯·단계별 수치는 [등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)에 있고, [공통 효과 선언](../src/BattleLab.Dsl/NormalEquipment.fs)이 기존 장비 Trigger와 피해율에 연결한다. 무기와 장신구의 각 슬롯을 독립적으로 공급한다. 정적 패시브 행과 특이점은 스탯 조립이 계속 계산한다. 등록 대상 밖의 설명형 효과는 `equipment-passive/<ID>` deferred로 표시한다. [삼중 호스트 검증](../web/scripts/verify-normal-equipment.mjs)은 수동 DSL, 두 장착 슬롯, 성장 투영, 후보·상대 가설 평가, 브라우저 저장과 복원을 합성 입력으로 실행한다.

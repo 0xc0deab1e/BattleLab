@@ -12,6 +12,7 @@ module EffectEvaluator =
           PendingAdvantageRewards: BattleOperation list
           IsChainOpener: bool
           IsArea: bool
+          IsBasicSkill: bool
           State: BattleState
           Roles: EffectRoles
           CurrentTarget: BattleUnit option
@@ -27,6 +28,7 @@ module EffectEvaluator =
           PendingAdvantageRewards = []
           IsChainOpener = false
           IsArea = false
+          IsBasicSkill = false
           State = state
           Roles = roles
           CurrentTarget = None
@@ -363,6 +365,9 @@ module EffectEvaluator =
         | SameElement(left, right) ->
             resolveUnit context left |> Result.bind (fun a ->
                 resolveUnit context right |> Result.map (fun b -> EffectiveStats.element a = EffectiveStats.element b))
+        | OpposingTeams(left, right) ->
+            resolveUnit context left |> Result.bind (fun a ->
+                resolveUnit context right |> Result.map (fun b -> a.Team <> b.Team))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | IsBreakActive reference ->
             resolveUnit context reference |> Result.map (fun unit -> unit.IsBreakActive && not unit.IsDead && unit.Hp > 0)
@@ -404,6 +409,10 @@ module EffectEvaluator =
                     | PolicyAttackContact(_, _, _, _, policy) -> policy.IsArea
                     | _ -> signal.Origin |> Option.exists _.IsArea) |> Ok
         | ActionIsArea -> Ok context.IsArea
+        | ActionIsBasicSkill -> Ok context.IsBasicSkill
+        | EventHasSingleTarget ->
+            context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.exists (fun trace ->
+                not trace.IsArea && List.length trace.Action.Choice.Targets = 1) |> Ok
         | EventSkillClassifiedAs classification ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.bind _.SkillClassification
             |> (=) (Some classification) |> Ok
@@ -501,7 +510,7 @@ module EffectEvaluator =
                     | _ -> Error(InvalidEffectValue("targets hit", targets))))
 
     let compileDamageRates ownerId modifiers : DamageRateEvaluator =
-        fun roles action state target ->
+        fun roles action isBasicSkill state target ->
             let owner = state.Units[defaultArg ownerId action.ActorId]
             let actor = state.Units[action.ActorId]
             let eligible (scope, _) =
@@ -509,7 +518,9 @@ module EffectEvaluator =
                 | OwnDamageRate -> owner.Id = actor.Id
                 | OtherAlliesDamageRate -> owner.Id <> actor.Id && owner.Team = actor.Team && LifeFilter.matches LivingOnly owner
                 | ReceivedDamageReduction -> owner.Id = target.Id
-            let context = { initial action state [] { roles with OwnerId = owner.Id } with CurrentTarget = Some target }
+            let context =
+                { initial action state [] { roles with OwnerId = owner.Id } with
+                    CurrentTarget = Some target; IsBasicSkill = isBasicSkill }
             modifiers |> List.filter eligible |> traverse (fun (scope, (modifier: DamageRateModifier)) ->
                 let contribution = if scope = ReceivedDamageReduction then ReduceDamageRate else IncreaseDamageRate
                 condition context modifier.Condition |> Result.bind (fun applies ->
@@ -541,7 +552,7 @@ module EffectEvaluator =
             traverse (conditionalDamageRate context) skill.RateBonuses
             |> Result.bind (fun local ->
                 runtime.DamageRatesFor actor
-                |> traverse (fun evaluate -> evaluate context.Roles context.Action state target)
+                |> traverse (fun evaluate -> evaluate context.Roles context.Action runtime.IsBasicSkill state target)
                 |> Result.map (fun contributions ->
                     List.concat contributions |> List.fold (fun (increases, reductions) -> function
                         | IncreaseDamageRate amount -> amount :: increases, reductions

@@ -775,7 +775,7 @@ type EffectEvaluationError =
 
 type DamageRateContribution = IncreaseDamageRate of bigint | ReduceDamageRate of bigint
 
-type DamageRateEvaluator = EffectRoles -> PendingAction -> BattleState -> BattleUnit -> Result<DamageRateContribution list, EffectEvaluationError>
+type DamageRateEvaluator = EffectRoles -> PendingAction -> bool -> BattleState -> BattleUnit -> Result<DamageRateContribution list, EffectEvaluationError>
 
 type TargetResolution =
     { TargetIds: string list
