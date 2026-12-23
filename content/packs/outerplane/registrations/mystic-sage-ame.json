@@ -97,6 +97,10 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -156,9 +160,9 @@
         {
           "subject": "스킬 체인",
           "specification": "피니셔 WG +5, 협공 고정 피해 2%, 강화 피해 및 WG",
-          "missing": "체인 전용 실행",
-          "required": "CP·WG와 체인 상태·협공 역할 구분",
-          "impact": "체인 피해와 자원 변화를 계산할 수 없음",
+          "missing": "선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "CP·WG와 체인 상태·협공 역할 구분; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 미산정 경계는 예측하지 않는다.",
           "observation": "체인·일반 협공 분리 관측"
         }
       ]

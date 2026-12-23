@@ -1,5 +1,7 @@
 # 메네
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/mene.battle)와 [등록 메타데이터](../registrations/mene.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 수속성 회복형 세이지, 태생 3성. 2023-07-18 출시.
 출처: [한국어 Outerpedia](https://kr.outerpedia.com/characters/mene), [영어 Outerpedia](https://outerpedia.com/characters/mene) (GV 1.11.702, 2026-12-07 조회), [초월 단계](https://outerplane.fandom.com/wiki/Mene), [GameWith 초월표](https://gamewith.jp/outerplane-jp/528298), [강화 부활 정의](https://games.mtlv.tech/outerplane/). Outerpedia 초상화 IMG_2000054.webp를 근거로 Import ID 2000054를 추론했으며 실제 계정 파일은 미검증이다.
 

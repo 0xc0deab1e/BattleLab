@@ -1,5 +1,7 @@
 # 일반 스카디: 팀 지원과 아군 쿨타임
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/skadi.battle)와 [등록 메타데이터](../registrations/skadi.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/skadi) · [영어 도감](https://outerpedia.com/characters/skadi) · [고정 원본 2000101](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000101.json)
 - 일반 스카디 2000101, 명속성 속도형 택티션. 미드나이트 러시는 2000114로 별도.
 - GV 1.11.702의 원본 `true_desc_levels` 및 `cd`를 우선 사용했습니다. 스킬 도감 화면에 보이는 최대 강화값을 기본값으로 적용하지 않았습니다. 직접 전투 관측은 아닙니다.

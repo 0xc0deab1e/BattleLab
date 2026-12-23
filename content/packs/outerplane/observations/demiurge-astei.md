@@ -1,5 +1,7 @@
 # 데미우르고스 아스테
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/demiurge-astei.battle)와 [등록 메타데이터](../registrations/demiurge-astei.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 ## 근거와 참조 입력
 
 - S2 기본 CT는 2026년 1월 한국어 공식 패치의 9턴을 사용한다. 강화 후 CT는 9/8/8/7/7턴이고 부활 HP는 20/20/20/35/50%다. Lv.3부터 게이지 80%p, Lv.5에서 S3 초기화가 적용된다. [한국어 공식 패치](https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/) · [Outerpedia 한국어](https://kr.outerpedia.com/characters/demiurge-astei)

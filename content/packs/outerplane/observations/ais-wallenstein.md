@@ -1,5 +1,7 @@
 # 아이즈 발렌슈타인 (2000096)
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/ais-wallenstein.battle)와 [등록 메타데이터](../registrations/ais-wallenstein.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/ais-wallenstein) · [영어 도감](https://outerpedia.com/characters/ais-wallenstein) · [레벨별 고정 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json)
 - GV 1.11.702, 현재 도감과 고정 원본을 비교했습니다. 렌더링 도감은 최종 스킬 강화 수치를 우선 보여 줍니다. 레벨 수치는 고정 원본의 `true_desc_levels`·기본 `cd` 및 강화표를 사용했고, 직접 게임 관측은 없습니다.
 

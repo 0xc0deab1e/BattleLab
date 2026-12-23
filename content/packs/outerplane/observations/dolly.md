@@ -1,5 +1,7 @@
 # 돌리 (Dolly) — 콘텐츠 근거와 제약
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/dolly.battle)와 [등록 메타데이터](../registrations/dolly.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 확인한 자료: [한국어 도감](https://kr.outerpedia.com/characters/dolly), [단계별 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000013.json), [전용장비 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json), [1/27 공식 변경](https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/). 기준 GV 1.11.702. 공개 자료 대조 및 합성 테스트만 수행했으며 실제 게임 관측은 없다. 한국어 페이지의 기본 표시가 Lv.5일 수 있어 원본 `true_desc_levels`와 `cd`를 사용했다.
 
 | 스킬 | 반영한 값 |

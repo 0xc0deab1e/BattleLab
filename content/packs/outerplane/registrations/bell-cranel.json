@@ -42,6 +42,10 @@
         {
           "rule": "#344 채택 규칙: S2 Lv.5 자동 발동 자체의 적 반격·복수·신속 대응 억제",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,9 +55,9 @@
         {
           "subject": "weakness-gauge-chain-backup",
           "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
-          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
-          "required": "weakness-gauge-chain-backup",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "missing": "별도 전투 백업 계약은 미검증. 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "D1/D5/D6 및 전투 백업 경계 검증; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
           "observation": "observations/bell-cranel.md"
         },
         {

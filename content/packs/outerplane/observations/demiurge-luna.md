@@ -1,5 +1,7 @@
 # Demiurge Luna 분석 모델 기록
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/demiurge-luna.battle)와 [등록 메타데이터](../registrations/demiurge-luna.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 기준일 2026-12-03 KST · Partial / Tested
 - 합성 회귀 사례는 엔진 동작을 검증한다. 아래 직접 관측은 극야 S3의 집계 기준에 한정된다. 전체 시뮬레이션 결과를 실제 게임과 대조한 사례는 아직 없다.
 

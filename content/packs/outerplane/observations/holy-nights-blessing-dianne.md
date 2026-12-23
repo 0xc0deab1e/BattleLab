@@ -1,5 +1,7 @@
 # 성야의 축복 다이안 (2000093)
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/holy-nights-blessing-dianne.battle)와 [등록 메타데이터](../registrations/holy-nights-blessing-dianne.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비
 
 ## 원본과 검증 범위

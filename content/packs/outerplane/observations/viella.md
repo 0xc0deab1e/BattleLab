@@ -1,5 +1,7 @@
 # 비엘라: 정화·회복·반격 지원 모델
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/viella.battle)와 [등록 메타데이터](../registrations/viella.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 신규 출시와 분류: [공식 2025-10-23 업데이트](https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/).
 - 코드와 단계별 수치: [한국어 도감](https://kr.outerpedia.com/characters/viella), [고정 원본 2000108](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json), GV 1.11.702. 일반 비엘라만 포함하며 그노시스 비엘라(2000109)는 별개다.
 - 도감 Lv.120/6★ 속도 122에서 아군 초월 +5/+5를 빼 수동 입력을 112로 둔다. 4★ 및 6★의 팀 속도를 각각 적용하되, 조립 입력은 비엘라 자신의 속도 보정을 반복하지 않는다. 6★ 시작 AP +25는 두 입력에서 적용한다. 도감의 나머지 수동 기준 스탯은 그대로 사용한다.

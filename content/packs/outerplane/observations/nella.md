@@ -1,5 +1,7 @@
 # 넬라 (일반)
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/nella.battle)와 [등록 메타데이터](../registrations/nella.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 암속성 회복형 릴리버, 태생 3성, 2024-09-24 출시. 그노시스 넬라와 별도 정의.
 근거: [한국어 Outerpedia](https://kr.outerpedia.com/characters/nella), [영어 Outerpedia](https://outerpedia.com/characters/nella), [Gacha.gg](https://www.gacha.gg/outerplane/characters/nella) (2026-12-07 조회).
 

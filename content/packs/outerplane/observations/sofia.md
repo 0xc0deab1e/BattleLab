@@ -1,5 +1,7 @@
 # 소피아: 행동 게이지와 협공
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/sofia.battle)와 [등록 메타데이터](../registrations/sofia.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 캐릭터](https://kr.outerpedia.com/characters/sofia) · [영어 대조](https://outerpedia.com/characters/sofia)
 - [고정된 단계별 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000006.json) · [전용장비 질풍](https://kr.outerpedia.com/equipment/tempest)
 - Outerpedia GV 1.11.702, 2026-12-07 확인. 페이지의 기본 스킬 표시가 최대 강화값이므로 단계별 수치는 원본의 `true_desc_levels`, 쿨타임은 `cd` 및 강화 감소량을 사용한다. 직접 게임 관측은 아니다.

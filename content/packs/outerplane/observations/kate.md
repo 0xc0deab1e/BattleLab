@@ -1,5 +1,7 @@
 # 케이트: 효과 지원과 기절
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/kate.battle)와 [등록 메타데이터](../registrations/kate.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/kate) · [영어 대조](https://outerpedia.com/characters/kate) · [고정 레벨별 자료](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000030.json) · [전용장비 자료](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json).
 - GV 1.11.702, 2026-12-07. 공개 원본을 통한 구현이며 인게임 직접 관측이 아닙니다. 케이트(2000030)는 케이와 별개입니다.
 - S1: 단일 접촉과 아군 전체 1턴 효과 적중. Lv.1~4 20%, Lv.5 30%. 협공에서는 공통 2턴 효과 적중을 자신에게 적용합니다.

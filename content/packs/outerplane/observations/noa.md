@@ -1,5 +1,7 @@
 # 노아: 치명 접촉과 카이저 에너지
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/noa.battle)와 [등록 메타데이터](../registrations/noa.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 게임 데이터 GV 1.11.702, 캐릭터 `2000022` 확인. [한국어 도감](https://kr.outerpedia.com/characters/noa) · [영어 대조](https://outerpedia.com/characters/noa) · [고정 단계별·초월 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000022.json)
 - 도감 Lv.120·6성·Geas ON 표시값을 수동 참조로 사용한다. 표시 치명 피해 188%에서 본인 포함 초월 보너스 8%p를 빼고, 전투에서 성장에 따라 한 번만 부여한다. assembled의 본인 스탯은 그대로 사용하고 팀 보너스는 다른 아군에만 부여한다.
 

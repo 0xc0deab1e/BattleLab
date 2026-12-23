@@ -48,6 +48,10 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.·자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
@@ -86,9 +90,9 @@
         {
           "subject": "WG and chain",
           "specification": "Weakness Gauge damage, chain and finisher and growth WG",
-          "missing": "Not represented",
-          "required": "WG/chain engine contract and observation of eligibility",
-          "impact": "Cannot forecast break/chain turns.",
+          "missing": "선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 미확인 체인 타격 클립은 비정량 유지. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "WG/chain engine contract and observation of eligibility; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 미산정 경계는 예측하지 않는다.",
           "observation": "observations/core-fusion-veronica.md"
         }
       ]

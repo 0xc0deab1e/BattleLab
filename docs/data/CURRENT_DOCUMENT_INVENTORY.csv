@@ -1,0 +1,497 @@
+path,type,purpose,review_status,uncertainty_marker_lines
+AGENTS.md,markdown,current guide/reference,scanned; no new correction claimed,1
+README.md,markdown,current guide/reference,scanned; no new correction claimed,0
+content/packs/outerplane/observations/adelie.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/aer.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/ais-wallenstein.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/aisla.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/akari.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/alice.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/alpha.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/ame.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/anarky.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/astei.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/bell-cranel.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/beth.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/bleu.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/bryn.md,markdown,character/observation evidence,separate Bryn review,1
+content/packs/outerplane/observations/caren.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/chain-audit-gv1-11-801.md,markdown,character/observation evidence,scanned; no new correction claimed,7
+content/packs/outerplane/observations/chain-audit-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,3
+content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/chain-completion-d6-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,1
+content/packs/outerplane/observations/charlotte.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/christina.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/cindy.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/claire.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/content-completion-gv1.11.801.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/core-fusion-epsilon.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/core-fusion-eternal.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/core-fusion-lisha.md,markdown,character/observation evidence,scanned; no new correction claimed,4
+content/packs/outerplane/observations/core-fusion-notia.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/core-fusion-snow.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/core-fusion-veronica.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/d7-blocker-registry.csv,ledger,current blocker registry,confirmed current discrepancy; corrected in #653,13
+content/packs/outerplane/observations/d7-content-coverage-gv1.11.801.json,ledger,versioned evidence ledger,scanned; no new correction claimed,2
+content/packs/outerplane/observations/d71-content-coverage-gv1.11.801.json,ledger,versioned evidence ledger,scanned; no new correction claimed,2
+content/packs/outerplane/observations/dahlia.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/damage-policy-audit-gv1-11-801.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/damage-policy-audit-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,103
+content/packs/outerplane/observations/damage-policy-audit-notes-gv1.11.801.json,ledger,versioned evidence ledger,scanned; no new correction claimed,2
+content/packs/outerplane/observations/delta.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/demiurge-astei.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/demiurge-delta.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/demiurge-drakhan.md,markdown,character/observation evidence,corrected/qualified,5
+content/packs/outerplane/observations/demiurge-lambda.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/demiurge-luna.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/demiurge-saeran.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/demiurge-stella.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/demiurge-vlada.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/dianne.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/dolly.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/drakhan.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/edelweiss.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/eliza.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/ember.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/epsilon.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/eris.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/eternal.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/eva.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/faenan.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/fatal.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/fenrir.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/flamberge.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/fortuna.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/fran.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/francesca.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/gnosis-beth.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/gnosis-dahlia.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/gnosis-domine.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/gnosis-nella.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/gnosis-viella.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/guizam.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/hanbyul-lee.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/heatwave-cop-delta.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/hilde.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/holy-nights-blessing-dianne.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/idith.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/iota.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/iris.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/k.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/kanon.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/kappa.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/kate.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/kitsune-of-eternity-tamamo-no-mae.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/kuro.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/laine.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/lambda.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/laplace.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/leo.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/lily.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/liselotte.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/lisha.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/luna.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/lyla.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/marian.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/maxie.md,markdown,character/observation evidence,corrected/qualified,1
+content/packs/outerplane/observations/maxwell.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/mene.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/mero.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/midnight-rush-skadi.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/monad-eva.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/monad-iota.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/mystic-sage-ame.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/naru-kang.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/nella.md,markdown,character/observation evidence,corrected/qualified,5
+content/packs/outerplane/observations/noa.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/notia.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/omega-nadja.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/orox.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/parti.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/pesketh.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/philia.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/poolside-trickster-regina.md,markdown,character/observation evidence,corrected/qualified,4
+content/packs/outerplane/observations/primine.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/regina.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/remaining-roster-gv1.11.801.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/remaining-source-audit-d41-gv1-11-801.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/remaining-source-audit-d41-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,9
+content/packs/outerplane/observations/resonance-eliza.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/resonance-hanbyul-lee.md,markdown,character/observation evidence,scanned; no new correction claimed,3
+content/packs/outerplane/observations/resonance-rin.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/resource-audit-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,0
+content/packs/outerplane/observations/resource-audit-gv1.11.801.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/resource-auto-action-d5-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,10
+content/packs/outerplane/observations/resource-auto-action-d5-gv1.11.801.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/rey.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/rhona.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/rico.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/rin.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/ritri.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/roxie.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/ryu-lion.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/saeran.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/santa-sweetheart-luna.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/selected-s1-wg-audit-d5-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,0
+content/packs/outerplane/observations/shu.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/sigma.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/skadi.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/snow.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/sofia.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/stella.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/sterope.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/summer-knights-dream-ember.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/talisman-audit-gv1-11-801.md,markdown,character/observation evidence,scanned; no new correction claimed,8
+content/packs/outerplane/observations/talisman-audit-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,26
+content/packs/outerplane/observations/talisman-team-options-gv1.11.801.csv,ledger,versioned evidence ledger,scanned; no new correction claimed,0
+content/packs/outerplane/observations/tamamo-no-mae.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/tamara.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/tanya.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/tio.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/observations/titia.md,markdown,character/observation evidence,scanned; no new correction claimed,1
+content/packs/outerplane/observations/valentine.md,markdown,character/observation evidence,corrected/qualified,2
+content/packs/outerplane/observations/vera.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/veronica.md,markdown,character/observation evidence,scanned; no new correction claimed,0
+content/packs/outerplane/observations/viella.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/vlada.md,markdown,character/observation evidence,corrected/qualified,3
+content/packs/outerplane/observations/yuri.md,markdown,character/observation evidence,scanned; no new correction claimed,2
+content/packs/outerplane/pack.json,registry,live machine-readable registry,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/adelie.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/aer.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/ais-wallenstein.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/aisla.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/akari.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/alice.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/alpha.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/ame-luna-order.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/ame.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/anarky.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/astei.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/bell-cranel.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/beth.json,registration,live catalog metadata,scanned; no new correction claimed,2
+content/packs/outerplane/registrations/bleu.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/bryn.json,registration,live catalog metadata,separate Bryn review,0
+content/packs/outerplane/registrations/caren.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/chain-statuses.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/charlotte.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/christina.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/cindy.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/claire.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/core-fusion-epsilon.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/core-fusion-eternal.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/core-fusion-lisha.json,registration,live catalog metadata,scanned; no new correction claimed,3
+content/packs/outerplane/registrations/core-fusion-notia.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/core-fusion-snow.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/core-fusion-veronica.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/d10-ais-equipment-rank.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d11-marked-role.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/d11-shared-supply.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d114-damage-rate-equipment.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d12-dahlia-rank.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d13-equipment-families.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d14-team-boss-rate.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d15-ranked-gear-damage.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d16-lineup-analysis.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d18-lineup-analysis.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d4-luna-policy.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d41-raptor-punishment.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d8-hanbyul-gear-rank.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d9-earth-ultimate-cooldown.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/d9-find-weakness.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/dahlia.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/delta-ame-luna-ether-burst.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/delta.json,registration,live catalog metadata,corrected/qualified,5
+content/packs/outerplane/registrations/demiurge-astei.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/demiurge-delta.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/demiurge-drakhan.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/demiurge-lambda.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/demiurge-luna.json,registration,live catalog metadata,corrected/qualified,5
+content/packs/outerplane/registrations/demiurge-saeran.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/demiurge-stella.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/demiurge-vlada.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/dianne.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/dolly.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/drakhan.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/edelweiss.json,registration,live catalog metadata,corrected/qualified,1
+content/packs/outerplane/registrations/eliza.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/ember.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/epsilon.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/eris.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/eternal.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/eva.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/faenan.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/fatal.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/fenrir.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/flamberge.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/fortuna.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/fran.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/francesca.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/gnosis-beth.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/gnosis-dahlia.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/gnosis-domine.json,registration,live catalog metadata,corrected/qualified,5
+content/packs/outerplane/registrations/gnosis-nella.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/gnosis-viella.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/guizam.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/gustav-wg-opening.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/hanbyul-lee.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/heatwave-cop-delta.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/hilde.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/holy-nights-blessing-dianne.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/idith.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/iota.json,registration,live catalog metadata,corrected/qualified,1
+content/packs/outerplane/registrations/iris.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/k.json,registration,live catalog metadata,scanned; no new correction claimed,2
+content/packs/outerplane/registrations/kanon.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/kappa.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/kate.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/kitsune-of-eternity-tamamo-no-mae.json,registration,live catalog metadata,corrected/qualified,1
+content/packs/outerplane/registrations/kuro.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/laine.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/lambda.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/laplace.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/leo.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/lily.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/liselotte.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/lisha.json,registration,live catalog metadata,scanned; no new correction claimed,2
+content/packs/outerplane/registrations/luna.json,registration,live catalog metadata,corrected/qualified,5
+content/packs/outerplane/registrations/lyla.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/marian.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/maxie.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/maxwell.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/mene.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/mero.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/midnight-rush-skadi.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/monad-eva.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/monad-iota.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/mystic-sage-ame.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/naru-kang.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/nella.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/noa.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/notia.json,registration,live catalog metadata,scanned; no new correction claimed,5
+content/packs/outerplane/registrations/omega-nadja.json,registration,live catalog metadata,corrected/qualified,7
+content/packs/outerplane/registrations/orox.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/outerplane-attack-down.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-attack-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-critical-damage-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-critical-down.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-critical-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-debuff-immunity.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-defense-down.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-defense-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-ee-target-damage-plus10.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-ee-wg-bonus.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-effect-resistance.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-effectiveness-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-ether-boost.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-extra-skill-seal.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-freeze.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-heal-block.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-immortality.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-invincibility.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-penetration-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-petrify.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-resilience-down.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-revival.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-silence.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-speed-down.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-speed-up.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-stun.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-sustained-recovery.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/outerplane-taunt.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/parti.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/pesketh.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/philia.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/poolside-trickster-regina.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/primine.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/pve-glicys.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/pve-opening-models.json,registration,live catalog metadata,scanned; no new correction claimed,5
+content/packs/outerplane/registrations/regina.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/resonance-eliza.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/resonance-hanbyul-lee.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/resonance-rin.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/resource-ledger-c1.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/rey.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/rhona.json,registration,live catalog metadata,scanned; no new correction claimed,2
+content/packs/outerplane/registrations/rico.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/rin.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/ritri.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/roxie.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/ryu-lion.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/saeran.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/santa-sweetheart-luna.json,registration,live catalog metadata,scanned; no new correction claimed,2
+content/packs/outerplane/registrations/shared-battle-documents.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/shu.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/sigma.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/skadi.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/snow.json,registration,live catalog metadata,corrected/qualified,4
+content/packs/outerplane/registrations/sofia.json,registration,live catalog metadata,corrected/qualified,5
+content/packs/outerplane/registrations/stella.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/sterope.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/summer-knights-dream-ember.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/talismans.json,registration,live catalog metadata,corrected/qualified,0
+content/packs/outerplane/registrations/tamamo-no-mae.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/tamara.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/tanya.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/tio.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/titia.json,registration,live catalog metadata,scanned; no new correction claimed,1
+content/packs/outerplane/registrations/valentine.json,registration,live catalog metadata,corrected/qualified,3
+content/packs/outerplane/registrations/vera.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/veronica.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/viella.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/vlada-delta-ame-luna.json,registration,live catalog metadata,scanned; no new correction claimed,0
+content/packs/outerplane/registrations/vlada.json,registration,live catalog metadata,corrected/qualified,2
+content/packs/outerplane/registrations/yuri.json,registration,live catalog metadata,corrected/qualified,3
+docs/ANALYSIS_RUNTIME_AST.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/ANALYSIS_TEXT.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/ARCHITECTURE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/BATTLE_BOUNDARY_UI.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/BENCHMARKS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/C19_RESOURCE_SETTLEMENT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/CHARACTER_AUTHORING_GUIDE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/CI_CHANGE_IMPACT.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/COMBAT_CONTRIBUTIONS.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/CONTENT_LIBRARY_GUIDE.md,markdown,current guide/reference,scanned; no new correction claimed,1
+docs/CONTENT_OBSERVATION_TEMPLATE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/D20_JOINT_OPTIMIZATION_UI.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/D374_PVP_LOBBY_DOGFOOD.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/D38_DOGFOODING_UX_DESIGN.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/D41_TRAINING_AND_VIRTUAL_STATS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/D42_WORKBENCH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/D44_CANDIDATE_PRESETS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/DAMAGE_DATA.md,markdown,current guide/reference,scanned; no new correction claimed,2
+docs/DEVELOPMENT_WAIT.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/DSL_GUIDE.md,markdown,current guide/reference,corrected/qualified,6
+docs/ENGINE_GUIDE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/ENGINE_INTEGRATION_AUDIT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/EXECUTION_CLIENTS.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/GEAR_OPTIMIZATION.md,markdown,current guide/reference,confirmed current discrepancy; corrected in #653,1
+docs/INVERSE_RUNTIME.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/MANUAL_BATTLE_OBSERVATION.md,markdown,current guide/reference,scanned; no new correction claimed,1
+docs/MULTI_PARTY_RUNTIME.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/OUTERPLANE_BATTLE_POWER.md,markdown,current guide/reference,scanned; no new correction claimed,3
+docs/OUTERPLANE_CONTENT_AUDIT.md,markdown,versioned research/audit/handoff,corrected/qualified,3
+docs/OUTERPLANE_CONTENT_BLOCKERS_FOLLOWUP.md,markdown,current guide/reference,historical basis confirmed; current ledger reference qualified,2
+docs/OUTERPLANE_D07_OFFLINE_INTAKE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/OUTERPLANE_D10_EQUIPMENT_RANKS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D111_MARKED.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D112_SHARED_SUPPLY.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D113_FIND_WEAKNESS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D114_DAMAGE_RATE_GEAR.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D12_EQUIPMENT_EXCEPTIONS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D13_STATIC_EQUIPMENT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D14_DAMAGE_RATE_USE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D15_RESIDUAL_EFFECTS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D16_LINEUP_ANALYSIS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D17_ANALYSIS_VALIDATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D18_LINEUP_ANALYSIS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D19_CONTENT_CONTRACT_HANDOFF.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D20_RUNTIME_VALIDATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D21_INVERSE_SEARCH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D22_ANALYSIS_WORKFLOW.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D24_GEAR_CANDIDATES.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,3
+docs/OUTERPLANE_D26_INVERSE_UI.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D27_GAUGE_SCHEDULING.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,3
+docs/OUTERPLANE_D30_GOAL_WORKFLOW.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D30_PUBLIC_EVIDENCE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D31_LOCAL_WORKSPACE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D32_SERVER_WORKSPACE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/OUTERPLANE_D34_STAT_COMPARISON.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,3
+docs/OUTERPLANE_D35_DATA_REFRESH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D37_COLLECTION_EVIDENCE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D71_COVERAGE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D71_VERIFIER.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/OUTERPLANE_D7_CONTENT_STATUS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,5
+docs/OUTERPLANE_D7_FOLLOWUP.md,markdown,versioned research/audit/handoff,confirmed current discrepancy; corrected in #653,4
+docs/OUTERPLANE_D8_CONTENT_REVIEW.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/OUTERPLANE_D8_ENGINE_HANDOFF.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/OUTERPLANE_D9_C7_CONTENT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,2
+docs/OUTERPLANE_DB04_TEMPORAL_DATA.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/OUTERPLANE_GAME_INPUT_EVIDENCE.md,markdown,current guide/reference,scanned; no new correction claimed,4
+docs/OUTERPLANE_GROWTH_BATTLE.md,markdown,current guide/reference,scanned; no new correction claimed,2
+docs/OUTERPLANE_GROWTH_COST.md,markdown,current guide/reference,scanned; no new correction claimed,2
+docs/OUTERPLANE_IMPORT.md,markdown,current guide/reference,confirmed current discrepancy; corrected in #653,9
+docs/OUTERPLANE_OPPONENT_HYPOTHESES_UI.md,markdown,current guide/reference,corrected/qualified,1
+docs/OUTERPLANE_PLAY_OBSERVATION_WITNESSES.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/OUTERPLANE_PVE_OPENINGS.md,markdown,current guide/reference,scanned; no new correction claimed,8
+docs/OUTERPLANE_SPEC_SPACE.md,markdown,current guide/reference,scanned; no new correction claimed,12
+docs/PARTY_OPTIMIZATION.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PRODUCT_EVIDENCE_SUMMARY.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PRODUCT_EXACT_GOAL_PROOF.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PRODUCT_POLICY_PREFIX.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PRODUCT_SEED_PREPARATION.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PROPERTY_TESTING.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/PUBLIC_OPPONENT_SPEC.md,markdown,current guide/reference,corrected/qualified,1
+docs/README.md,markdown,current guide/reference,current index; reconciliation reference added,0
+docs/RESEARCH_C05_INTRA_ACTION_RESUME.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C08_PARETO.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C09_CONTENT_EFFECT_IR.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C10_ENGINE_STORAGE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C11_SEED_SAMPLING.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C12_BATTLE_REPEAT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C20_CONSTRAINED_ALLOCATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C22_FUNCTIONAL_TRANSITIONS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C24_BATTLE_ACTION_SEARCH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C26_PRODUCT_STATE_STORAGE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_C27_OBSERVATION_INFERENCE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB01_BATTLE_STORAGE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB02_QUERY_PLANS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB03_BATTLE_MINING.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB05_RESULT_REUSE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,1
+docs/RESEARCH_DB061_POSTGRES.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB06_STORAGE_ENGINES.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_DB07_TRANSACTIONS.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EFFECT_IR.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EVALUATION_ABSTRACT.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EVALUATION_INTEGRATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EVALUATION_OBJECTIVES.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EVALUATION_REUSE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EXACT_RESUME.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_EXPLORATORY_DISCOVERY.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_IMPERFECT_INFORMATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_INITIAL_GAUGE_624.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_JOINT_INVENTORY_SEARCH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_PROJECTION_COST.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_REPEAT_STATE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_RUNTIME_PROFILE.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_SEARCH_COMPARISON.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_SPEC_SPACE_SEARCH.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_STATE_REPRESENTATION.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/RESEARCH_STATUS_TRIGGER_COST.md,markdown,versioned research/audit/handoff,scanned; no new correction claimed,0
+docs/ROADMAP.md,markdown,current guide/reference,confirmed current discrepancy; corrected in #653,5
+docs/RUNTIME_PROTOCOL.md,markdown,current guide/reference,scanned; no new correction claimed,3
+docs/SCENARIO_BUILDER_GUIDE.md,markdown,current guide/reference,confirmed current discrepancy; corrected in #653,0
+docs/SCENARIO_MATRIX.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/SERVER_RUNTIME.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/SERVER_STORAGE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/SIMULATION_GUIDE.md,markdown,current guide/reference,scanned; no new correction claimed,2
+docs/UI_GUIDE.md,markdown,current guide/reference,corrected/qualified,0
+docs/WASM_GUIDE.md,markdown,current guide/reference,scanned; no new correction claimed,0
+docs/adr/0001-functional-engine.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0002-evidence-and-model-hypotheses.md,markdown,historical design decision,scanned; no new correction claimed,2
+docs/adr/0003-data-provenance-and-import.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0004-exact-gauge-scheduling.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0005-battle-settlement-and-events.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0006-effect-ast-and-scope.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0007-trigger-and-action-contracts.md,markdown,historical design decision,scanned; no new correction claimed,2
+docs/adr/0008-status-instance-and-modifiers.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0009-damage-pipeline.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0010-deterministic-randomness.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0011-application-policy.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0012-content-and-external-dsl.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0013-validated-stepped-simulation.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0014-testing-and-measured-optimization.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0015-runtime-protocol-and-handles.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0016-wasm-worker-and-aot.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0017-planned-application-stack.md,markdown,historical design decision,scanned; no new correction claimed,1
+docs/adr/0018-ui-runtime-ownership.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0019-scenario-builder-input-and-provenance.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0020-content-library-registration.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/0021-entry-burst-and-unquantified-attacks.md,markdown,historical design decision,scanned; no new correction claimed,0
+docs/adr/HISTORY.md,markdown,historical design decision,scanned; no new correction claimed,2
+docs/adr/README.md,markdown,historical design decision,scanned; no new correction claimed,2
+docs/data/OUTERPLANE_SPEC_SPACE.json,registry,live machine-readable registry,scanned; no new correction claimed,0
+docs/game/DAMAGE_FORMULA.md,markdown,game specification/evidence,scanned; no new correction claimed,2
+docs/game/GAME_RULES.md,markdown,game specification/evidence,scanned; no new correction claimed,3
+docs/game/STATUS_APPLICATION.md,markdown,game specification/evidence,scanned; no new correction claimed,0
+docs/project_spec.md,markdown,current guide/reference,scanned; no new correction claimed,1

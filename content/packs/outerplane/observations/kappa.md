@@ -1,5 +1,7 @@
 # 카파 콘텐츠 근거
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/kappa.battle)와 [등록 메타데이터](../registrations/kappa.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/kappa), [영어 대조](https://outerpedia.com/characters/kappa), [고정 원본 2000077](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000077.json). GV 1.11.702, 2026-12-07 기준 공개 자료입니다. 인게임 관측을 했다는 의미는 아닙니다. 화면의 최고 강화 표시 대신 원본 단계별 필드를 사용합니다.
 - 일반 카파는 지속성 방어형, 스위퍼, 태생 3성입니다. 수동 기본 스탯은 도감의 Lv.120 표를 시작점으로 하고, 별도 초월 피해 감소 수치는 제외한 뒤 성장에 따라 적용합니다. 조립 입력의 카파 자기 피해 감소와 장비 방어력은 중복 보정하지 않습니다. 다른 아군의 초월 지원은 두 입력 모두 유지합니다.
 - S1은 단일 접촉, B2부터 기존 후속 행동으로 S2 추방을 한 번 실행합니다. 버스트 80/120/160 AP, B2는 3성, B3는 5성 조건입니다. 원본은 버스트를 S1의 `burnEffect`에 연결합니다.

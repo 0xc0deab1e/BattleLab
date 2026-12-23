@@ -1,5 +1,7 @@
 # OUTERPLANE 신규 콘텐츠 독립 검수
 
+> 이 문서는 아래 고정 커밋의 역사적 검수 결과이다. 당시 미지원·오류를 현재 blocker로 재사용하지 말고 [현행 DSL](DSL_GUIDE.md), [D7 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv) 및 현재 등록 정의를 대조한다.
+
 기준은 `main`의 [934f002](https://github.com/0xc0deab1e/BattleLab/commit/934f002)이다. #2–#11과 #13–#18, #20, #22, #23, #26–#30, #34–#36, #38–#39의 병합본을 사용했다. #4의 프리미네 수정과 #12의 등록 구조 변경은 기준에 포함했다. 브랜치의 중간 구현이나 squash 이전 커밋을 오류로 집계하지 않았다.
 
 레벨별 기대값은 공개 패치, 렌더링 페이지, 고정된 원본의 `true_desc_levels` 및 기본 `cd`·강화표를 대조해 산출했다. 도감 화면의 단일 숫자는 최고 강화일 수 있다. 스킬 및 참가자 ID는 DSL 선언, Import 매핑과 로컬 정적 정의를 대조했다. 수명·타깃·반응은 실제 데이터와 테스트를 함께 읽었다. 실제 계정 파일이나 비공개 실행 기록을 보고서에 포함하지 않았다. [고정된 공개 레벨별 자료](https://github.com/Sevih/outerpediaV2/tree/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character)

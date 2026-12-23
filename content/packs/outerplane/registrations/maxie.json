@@ -53,6 +53,10 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -70,9 +74,9 @@
         {
           "subject": "속성 전용 주옵션과 WG/체인",
           "specification": "지속성 대상 효과 적중, WG와 체인/협공 고유 보정",
-          "missing": "대상별 전용장비 주옵션과 WG/체인 모델이 미확인 또는 미지원",
-          "required": "대상별 장비·체인 계약과 결과 관측",
-          "impact": "대상별 적중 및 체인/협공 효과 별도 미산출",
+          "missing": "대상별 전용장비 주옵션 미확인; 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "대상별 장비·체인 계약과 결과 관측; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
           "observation": "observations/maxie.md"
         }
       ]
