@@ -127,6 +127,9 @@ type UnitConfig =
       Growth: int
       AssembledStats: bool
       BreakDamageBonusPermille: int
+      ArmorEntryAp: int
+      ArmorEntryImmunity: bool
+      ArmorDamageReductionPermille: int
       TeamStatOptions: TeamStatOption list
       Equipment: Set<string>
       EquipmentRanks: Map<string, EquipmentRank>
@@ -463,11 +466,36 @@ module Scenario =
                         else None, trigger)
                     |> Content.scopedPassives "rule" rule.Definition.Id (fun _ -> true)
                 owners |> List.collect (fun owner -> scoped |> List.map (fun trigger -> owner.Combatant.Id, trigger)))
+        let armorImmunity =
+            { Policy = { StatusPolicy.create "armor-set-18-immunity" with
+                            Category = Buff; Immunities = Set.singleton DebuffImmunity; Duration = OwnerTurnEnd 1 }
+              Triggers = []; DamageRateModifiers = [] }
+        let armorReduction =
+            { Policy = { StatusPolicy.create "armor-set-18-damage-reduction" with
+                            Duration = Permanent; Dispellable = false; EndsOnHolderDeath = false
+                            Modifiers = [{ Stat = DamageReductionStat; Condition = Always
+                                           Amount = Flat(Rational.ofDecimal 0.30m) }] }
+              Triggers = []; DamageRateModifiers = [] }
+        let armorTriggers =
+            scenario.Units |> List.choose (fun unit ->
+                let input = unit.Input
+                let effects =
+                    [ if input.ArmorEntryImmunity then ApplyDefined(armorImmunity.Policy.Id, number 0)
+                      if input.ArmorDamageReductionPermille = 300 then ApplyDefined(armorReduction.Policy.Id, number 0)
+                      if input.ArmorEntryAp > 0 then ChangeActionPoints(number input.ArmorEntryAp) ]
+                    |> List.map (fun effect -> ForTargets(Target.create Self, effect))
+                if effects.IsEmpty then None
+                else
+                    let trigger = Trigger.create "armor-set-entry" OnEnteredBattle (Sequence effects)
+                    Some(input.Participant.Combatant.Id, { trigger with Source = Owner }))
         let triggerRows =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
-        let allTriggers = triggerRows @ sharedTriggers
+        let allTriggers = armorTriggers @ triggerRows @ sharedTriggers
         let triggers =
-            TriggerEvaluator.compileWithStatuses scenario.Statuses allTriggers
+            let statuses =
+                [ if scenario.Units |> List.exists (fun unit -> unit.Input.ArmorEntryImmunity) then armorImmunity
+                  if scenario.Units |> List.exists (fun unit -> unit.Input.ArmorDamageReductionPermille = 300) then armorReduction ]
+            TriggerEvaluator.compileWithStatuses (scenario.Statuses @ statuses) allTriggers
         let modifiers =
             scenario.Units |> List.collect (fun unit ->
                 unit.WeaknessModifiers |> List.map (fun modifier -> unit.Input.Participant.Combatant.Id, modifier))

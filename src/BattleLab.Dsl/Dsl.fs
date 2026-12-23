@@ -1597,7 +1597,8 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"
+                                           "armor_entry_ap";"armor_entry_immunity";"armor_damage_reduction"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1680,6 +1681,12 @@ module Dsl =
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
                               AssembledStats = assembled
                               BreakDamageBonusPermille = stat "break_damage_bonus" natural 0
+                              ArmorEntryAp = stat "armor_entry_ap" (integer 0 25) 0
+                              ArmorEntryImmunity = stat "armor_entry_immunity" (integer 0 1) 0 = 1
+                              ArmorDamageReductionPermille = stat "armor_damage_reduction" (fun value ->
+                                  let points = integer 0 300 value
+                                  if points <> 0 && points <> 300 then fail value "Expected 0 or 300 permille of armor set reduction"
+                                  points) 0
                               TeamStatOptions =
                                   Map.tryFind "team_talisman" opts |> Option.defaultValue []
                                   |> List.map (fun field ->

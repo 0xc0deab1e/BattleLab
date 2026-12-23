@@ -135,6 +135,9 @@ public static class StatAssembly
             var result = Result(progress, sheet, definition.Identity.Id) with
             {
                 BreakDamageBonusPermille = gear.BreakDamageBonusPermille,
+                ArmorEntryAp = gear.ArmorEntryAp,
+                ArmorEntryImmunity = gear.ArmorEntryImmunity,
+                ArmorDamageReductionPermille = gear.ArmorDamageReductionPermille,
                 TeamTalismanOptions = gear.TeamTalismanOptions.ToArray(),
                 PersonalBattleStats = gear.TeamTalismanOptions.Count == 0 ? null : Sheet(false)
             };

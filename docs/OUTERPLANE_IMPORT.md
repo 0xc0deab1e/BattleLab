@@ -31,6 +31,14 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 Import와 장비 후보 재조립은 지원되는 세트 보정을 `stats.break_damage_bonus`(정수 퍼밀)로 전달한다. 빌더가 생성하는 `(break_damage_bonus N)`은 장착자의 일반 공격이 활성 Break 대상에게 가하는 피해율에 합산된다. WG 고갈만으로는 적용되지 않으며 Break 회복 후에는 해제된다. 지원한 세트 17 효과는 미지원 목록에서 제외한다.
 
+### 입장형 방어구 세트
+
+GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST_ENTER_AP` +25, T4 2부위 +15, T4 4부위 추가 +10을 지정한다. 기본 4부위의 `ignoreLowSet`은 같은 스탯·적용 방식의 T4 2부위 보정을 대체하므로 T4 두 부위와 기본 두 부위의 합은 +25다. 18번 세트는 2부위 `BT_IMMUNE` 약화 면역 1턴과 T4 4부위 `BT_DMG_REDUCE` 300‰를 지정한다. 공개 장비 설명에서 T4 수치와 면역 지속을 대조했다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [버스트 세트](https://outerpedia.com/equipment/bursting-set) · [면역 세트](https://kr.outerpedia.com/equipment/immunity-set)
+
+조립은 두 번째와 네 번째로 높은 부위 티어에서 효과를 한 번씩 읽는다. Import, 조립 카드, 장비·성장 재조립과 상대 가설은 같은 전투 투영을 쓴다. 수동 DSL의 `(armor_entry_ap N)`, `(armor_entry_immunity 1)`, `(armor_damage_reduction 300)`은 이 투영에 해당한다. 새 후보에서 빠진 효과는 재조립 시 제거한다.
+
+소유자의 입장 사건에 AP와 상태를 적용한다. AP는 지정된 초기 AP에 더하고 기존 상한을 사용한다. 면역은 소유자의 첫 턴 종료에 만료된다. 해제 불가 300‰는 공통 일반 피해 감소 Modifier로 정산한다. 혼합 돌파 및 같은 전투의 다른 입장 효과와의 순서는 기존 조립·입장 절차를 적용한 개발 가정이다. 실게임에서 그 경계는 미관측이다.
+
 ## Runtime 요청
 
 ### 장착 효과와 강화 입력

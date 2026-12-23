@@ -7,6 +7,9 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal StatBlock TeamDisplayPremium { get; } = new();
     internal List<TalismanTeamOption> TeamTalismanOptions { get; } = [];
     internal int BreakDamageBonusPermille { get; private set; }
+    internal int ArmorEntryAp { get; private set; }
+    internal bool ArmorEntryImmunity { get; private set; }
+    internal int ArmorDamageReductionPermille { get; private set; }
 
     internal void Read(CharacterInstance character, IEnumerable<ItemInstance> equipped)
     {
@@ -185,11 +188,20 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             var source = "sets/" + group.Key;
             if (two.Two is { } small &&
                 !(four is { IgnoreLowSet: true, Four: { } larger } && small.Stat == larger.Stat && small.Apply == larger.Apply))
-                Apply(small, small.Value, Ordinary, source + "/2");
-            if (four?.Four is { } large) Apply(large, large.Value, Ordinary, source + "/4");
+                ApplySetOption(group.Key, 2, small, source);
+            if (four?.Four is { } large) ApplySetOption(group.Key, 4, large, source);
             ReadSetCombat(source, 2, two.TwoCombat);
             if (four is not null) ReadSetCombat(source, 4, four.FourCombat);
         }
+    }
+
+    private void ApplySetOption(string setId, int pieces, Option option, string source)
+    {
+        if (setId == "14" && option is { Stat: "ST_ENTER_AP", Apply: "OAT_ADD", Buff: null }
+            && ((pieces == 2 && option.Value == 15) || (pieces == 4 && option.Value is 10 or 25)))
+            ArmorEntryAp += (int)option.Value!.Value;
+        else
+            Apply(option, option.Value, Ordinary, source + "/" + pieces);
     }
 
     private void ReadSetCombat(string source, int pieces, SetCombatEffect[] effects)
@@ -201,6 +213,12 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                 effect is { Type: "BT_DMG_TARGET_BREAK", Apply: "OAT_RATE", Target: "ME", Value: > 0 and <= 700 and { } amount } &&
                 effects.Count(row => row.Key == key) == 1)
                 BreakDamageBonusPermille += amount;
+            else if (source == "sets/18" && pieces == 2 &&
+                effect is { Key: "BID_ITEM_UO_SET_18", Type: "BT_IMMUNE", Apply: "OAT_NONE", Target: "ME", Value: null })
+                ArmorEntryImmunity = true;
+            else if (source == "sets/18" && pieces == 4 &&
+                effect is { Key: "BID_ITEM_UO_SET_18_1", Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ME", Value: 300 })
+                ArmorDamageReductionPermille = 300;
             else
                 deferred.Add(new(source + "/" + pieces, effect.Key));
         }

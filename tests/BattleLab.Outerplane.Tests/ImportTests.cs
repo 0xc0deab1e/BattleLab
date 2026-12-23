@@ -14,6 +14,88 @@ public sealed class ImportTests
     private const string Prophet = "talisman-prophets-charm";
     private const string Mage = "talisman-mages-charm";
 
+    [TestCase("14", "", 0, false, false)]
+    [TestCase("14", "4", 0, false, false)]
+    [TestCase("14", "00", 0, false, false)]
+    [TestCase("14", "44", 15, false, false)]
+    [TestCase("14", "0000", 25, false, false)]
+    [TestCase("14", "4400", 25, false, false)]
+    [TestCase("14", "4444", 25, false, false)]
+    [TestCase("18", "4", 0, false, false)]
+    [TestCase("18", "00", 0, true, false)]
+    [TestCase("18", "4440", 0, true, false)]
+    [TestCase("18", "4444", 0, true, true)]
+    public void EntryArmorSetsUseActiveTiersAndReachBattle(string set, string tiers, int ap, bool immunity, bool reduction)
+    {
+        var files = TalismanImportFiles();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        string[] slots = ["helmet", "armor", "gloves", "shoes"];
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        foreach (var (slot, index) in slots.Select((slot, index) => (slot, index)))
+        {
+            gear[(501 + index).ToString()] = JsonSerializer.SerializeToNode(new { slot, grade = "test", star = 5, armorSetId = set });
+            enhance["expCurves"]![$"{slot}|test|5"] = JsonSerializer.SerializeToNode(new[] { 0, 100, 200 });
+        }
+        files["equipment.json"] = gear.ToJsonString();
+        files["enhance.json"] = enhance.ToJsonString();
+        // Subset of schema 2 GV 1.11.802, 9e04e03d6be5, Gear Solver abbd3d93. Synthetic items and account.
+        var sets = JsonNode.Parse(files["sets.json"])!.AsObject();
+        sets["14"] = JsonNode.Parse("""
+            {"levels":[
+              {"level":1,"breakLimitCounts":[0,1,2,3],"ignoreLowSet":true,"p4":{"st":"ST_ENTER_AP","ap":"OAT_ADD","v":25}},
+              {"level":2,"breakLimitCounts":[4],"p2":{"st":"ST_ENTER_AP","ap":"OAT_ADD","v":15},"p4":{"st":"ST_ENTER_AP","ap":"OAT_ADD","v":10}}]}
+            """);
+        sets["18"] = JsonNode.Parse("""
+            {"levels":[
+              {"level":1,"breakLimitCounts":[0,1,2,3],"combatEffects":{"p2":[{"buffId":"BID_ITEM_UO_SET_18","type":"BT_IMMUNE","ap":"OAT_NONE","target":"ME"}]}},
+              {"level":2,"breakLimitCounts":[4],"combatEffects":{"p2":[{"buffId":"BID_ITEM_UO_SET_18","type":"BT_IMMUNE","ap":"OAT_NONE","target":"ME"}],
+                 "p4":[{"buffId":"BID_ITEM_UO_SET_18_1","type":"BT_DMG_REDUCE","ap":"OAT_RATE","target":"ME","v":300}]}}]}
+            """);
+        files["sets.json"] = sets.ToJsonString();
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = tiers.Select((tier, i) => Fixture.Item(301 + i, 501 + i, tier - '0', main: [11])) });
+        var inventory = files["user_item.json"];
+        var imported = ImportRows(files)[DeltaId];
+        var stats = imported.GetProperty("stats");
+        Assert.That(stats.TryGetProperty("armor_entry_ap", out var entryAp) ? int.Parse(entryAp.GetString()!) : 0, Is.EqualTo(ap));
+        Assert.That(stats.TryGetProperty("armor_entry_immunity", out _), Is.EqualTo(immunity));
+        Assert.That(stats.TryGetProperty("armor_damage_reduction", out _), Is.EqualTo(reduction));
+        Assert.That(imported.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()),
+            Has.None.Matches<string>(value => value is "ST_ENTER_AP" or "BID_ITEM_UO_SET_18" or "BID_ITEM_UO_SET_18_1"));
+        var fields = string.Join(" ", stats.EnumerateObject().Where(x => x.Name is not ("speed" or "defense" or "max_hp"))
+            .Select(x => $"({x.Name} {x.Value.GetString()})"));
+        var documents = new[] { new { file = "armor-entry.battle", source = $$"""
+            (status slow (category debuff) (duration owner_turn_end 1))
+            (unit probe (stats (speed 100) (max_hp 5000))
+              (passive (trigger own-entry entered_battle owner 1 (targets self (ap 5))))
+              (skill wait (input_targets none) (burst 1 85 0))
+              (skill strike (input_targets enemies 1)
+                (effect hit (targets chosen (integer_damage 1000 normal (hit 1000 1 reuse))))
+                (effect weaken (each chosen (attempt (status slow) skip ignore check (apply slow))))))
+            (scenario (seed 7) (max_turns 3)
+              (fighter d probe blue (speed 105) (defense 0) (max_hp 5000) {{fields}} (stat_source assembled) (ap 67) (max_ap 90))
+              (fighter a probe red (speed 100) (gauge 100) (attack 1000))
+              (act a strike d) (act d wait) (act a strike d))
+            """ } };
+        var result = RuntimeData(new { op = "batch", documents });
+        var events = result.GetProperty("events").EnumerateArray().ToArray();
+        var defender = result.GetProperty("state").GetProperty("units").EnumerateArray().Single(unit => unit.GetProperty("id").GetString() == "d");
+        Assert.That(defender.GetProperty("actionPoints").GetInt32(), Is.EqualTo(Math.Min(90, 72 + ap)));
+        Assert.That(events.Count(eventRow => eventRow.GetProperty("kind").GetString() == "status_applied" &&
+            eventRow.GetProperty("data").GetProperty("statusId").GetString() == "slow"), Is.EqualTo(immunity ? 1 : 2));
+        var damage = events.Where(row => row.GetProperty("kind").GetString() == "damage_resolved")
+            .Select(row => row.GetProperty("data").GetProperty("hpLost").GetInt32()).ToArray();
+        Assert.That(damage, Is.EqualTo(Enumerable.Repeat(reduction ? 700 : 1000, 2)));
+        if (ap > 0)
+        {
+            var burstDocuments = documents.Select(doc => new { doc.file, source = doc.source.Replace("(act d wait)", "(act d wait (burst 1))") });
+            var burst = RuntimeData(new { op = "batch", documents = burstDocuments });
+            var afterBurst = burst.GetProperty("state").GetProperty("units").EnumerateArray()
+                .Single(unit => unit.GetProperty("id").GetString() == "d");
+            Assert.That(afterBurst.GetProperty("actionPoints").GetInt32(), Is.EqualTo(Math.Min(90, 72 + ap) - 85));
+        }
+        Assert.That(files["user_item.json"], Is.EqualTo(inventory));
+    }
+
     [Test]
     public void TalismanImportUsesEquippedDefinitionRankAndNotOwnedItemOrInstanceId()
     {
