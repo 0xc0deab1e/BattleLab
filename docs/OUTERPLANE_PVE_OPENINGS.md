@@ -91,3 +91,7 @@
 In the observed PvE mode, an omitted maximum uses the selected definition's published stage maximum, if available; an explicitly blank maximum disables WG. A manually set maximum and initial WG belong to the battle slot. Party and joint candidates preserve both fields; definition defaults follow the incoming definition and invalid combinations are rejected, never clamped. Saved drafts with an explicit number keep that number, since previous drafts did not record whether it was entered manually. Resetting to the definition default clears both overrides. Changing battle mode retains the fields but emits WG only in observed PvE.
 
 The DSL supports `(weakness_gauge MAXIMUM [INITIAL])` with `1 <= INITIAL <= MAXIMUM`; setup at WG zero or initially active Break is not supported. An omitted gauge is not active Break. Boss coefficients absent from the public skill table remain unquantified; modeled damage dealt to the boss and scripted/observable actions are not evidence of survivability or a real clear.
+
+### 시치후샤 체인 외 고정 피해와 저주
+
+[베리 하드 공개 패시브](https://outerpedia.com/guides/joint-challenge/shichifuja)의 1,000 상한을 수신 피해 요청마다 실드 전에 적용한다. 일반 공격·추가 피해 중 고정값 요청과 독립적인 `curse` 틱이 해당한다. 체인 개시·참가가 직접 만든 고정 피해에는 상한을 적용하지 않는다. 체인에서 부여된 저주도 이후 보유자 턴에 독립 틱으로 실행되면 상한을 적용한다. 저주 폭발, 실게임 정산 단위, 체인 도중 별도 틱의 실제 사례는 미확인이다. 이번 모델은 폭발을 상한에 포함하지 않는다.

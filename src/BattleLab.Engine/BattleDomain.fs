@@ -129,6 +129,8 @@ type DamageCondition =
     | DamageFromStatusSource
     | DamageFromHolderAlly
     | DamageBasisIs of DamageBasis
+    | DamageFromChain of bool
+    | DamageHasAction of bool
     | DamageIsAttackHit of bool
     | DamageIsCritical of bool
     | DamageIsArea of bool
@@ -151,6 +153,7 @@ type DamageIntervention =
     | ShareDamageByMaxHp of Rational
     | AbsorbWithStatusValue
     | RetainHp of minimum: int
+    | CapIncomingRequest of maximum: int
     | SharedTurnBudget of DamageBudgetPolicy
 
 type DamageInterceptor =

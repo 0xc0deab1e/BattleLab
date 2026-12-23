@@ -22,6 +22,7 @@ module internal Damage =
             Rational.compare factor zero >= 0 && Rational.compare factor (Rational.ofInt 1) <= 0
             && rule.Scope = OtherAllyIncoming
         | RetainHp floor -> floor >= 0
+        | CapIncomingRequest maximum -> maximum >= 0 && rule.Scope = Incoming
         | AbsorbWithStatusValue -> rule.Scope = Incoming
         | SharedTurnBudget policy ->
             rule.Scope = Incoming && policy.MaxHpFraction.Numerator >= 0I
@@ -47,6 +48,10 @@ module internal Damage =
                 state.Units |> Map.tryFind context.SourceId
                 |> Option.exists (fun source -> source.Team = state.Units[instance.HolderId].Team)
             | DamageBasisIs basis -> context.Basis = basis
+            | DamageFromChain expected ->
+                let chain = context.Origin |> Option.exists (fun trace -> trace.IsChainOpener || trace.Action.Kind = ChainMember)
+                chain = expected
+            | DamageHasAction expected -> context.Origin.IsSome = expected
             | DamageIsAttackHit expected -> context.Profile.IsAttackHit = expected
             | DamageIsCritical expected -> context.Profile.IsCritical = expected
             | DamageIsArea expected -> context.Profile.Policy.IsArea = expected
@@ -159,7 +164,13 @@ module internal Damage =
                                 |> Option.defaultValue 0
                     min current (max 0 (scale target.MaxHp policy.MaxHpFraction - spent))
                 else current) amount
-        let shieldInput = cap HpLossAndShield receiving
+        let requestCapped =
+            rules |> List.fold (fun current (instance, rule) ->
+                match rule.Intervention with
+                | CapIncomingRequest maximum when current > maximum && condition state target context instance current rule.Condition ->
+                    maximum
+                | _ -> current) receiving
+        let shieldInput = cap HpLossAndShield requestCapped
         let afterShield, _, absorptions =
             rules
             |> List.fold (fun (amount, unit, absorptions) (binding, rule) ->

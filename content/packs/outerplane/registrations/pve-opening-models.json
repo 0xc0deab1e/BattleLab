@@ -80,6 +80,40 @@
   ],
   "entries": [
     {
+      "id": "shichifuja-incoming-damage-cap",
+      "kind": "status",
+      "name": "Shichifuja incoming damage cap",
+      "statusCategory": "Unique",
+      "file": "statuses/shichifuja-incoming-damage-cap.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia 2026-12 Very Hard guide (GV 1.11.903)",
+      "scope": "1,000 per non-chain fixed request and independent Curse tick",
+      "evidence": [
+        {
+          "rule": "Fixed damage and Cursed are capped at 1,000 outside Skill Chains.",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "Per-request pre-shield placement is a development assumption."
+      ],
+      "omissions": [
+        {
+          "subject": "Curse detonation and chain-adjacent ticks",
+          "specification": "The guide describes damage and the chain exception.",
+          "missing": "Settlement units, detonation and tick timing in game",
+          "required": "Observed logs covering these boundaries",
+          "impact": "Action-bound Curse detonations keep their existing behavior",
+          "observation": "docs/OUTERPLANE_PVE_OPENINGS.md"
+        }
+      ]
+    },
+    {
       "id": "unidentified-chimera-13",
       "kind": "unit",
       "name": "Unidentified Chimera",
@@ -156,6 +190,7 @@
       },
       "file": "units/shichifuja-very-hard.battle",
       "dependencies": [
+        "outerplane/shichifuja-incoming-damage-cap",
         "outerplane/outerplane-stun",
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-petrify",

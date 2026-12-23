@@ -157,8 +157,8 @@ export async function verifyPolicySearch(native, browser) {
         { file: 'c25-boss.battle', source: `
             (unit probe (stats (speed 300) (max_hp 100))
                 (skill delay (input_targets none) (cooldown 3))
-                (skill finish (input_targets enemies 1) (effect hit (targets chosen (damage 10000000))))
-                (skill gamble (input_targets enemies 1) (effect hit (each chosen (chance 50% (damage 10000000) (damage 0))))))
+                (skill finish (input_targets enemies 1) (effect hit (targets chosen (scaled_damage 10000000 1 (critical never)))))
+                (skill gamble (input_targets enemies 1) (effect hit (each chosen (chance 50% (scaled_damage 10000000 1 (critical never)) (damage 0))))))
             (scenario (seed 12) (max_turns 3)
                 (fighter p probe blue (gauge 100))
                 (fighter boss shichifuja-very-hard red (gauge 99.75) (weakness_gauge 60 55))
