@@ -88,3 +88,78 @@ export function recordRuns(record: PvpRecord): LobbyRun[] {
             ...(input.teamSpec.firstLegal ? { firstLegal: true as const } : { legalPolicy: input.teamSpec.legalPolicy! }) } }
     }));
 }
+
+// A comparison is one archive item. Documents (including static tables) are
+// interned by exact contents to avoid repeating large public tables per cell.
+const reference = z.int().nonnegative();
+const packedRecord = pvpRecordSchema.omit({ documents:true, inventory:true, actual:true }).extend({
+    documentRefs:z.array(reference).min(1), inventoryRef:reference
+});
+const packedInventory = inventoryShape.omit({ tables:true }).extend({ tableRefs:z.array(reference).min(1).max(outerplaneImportLimits.maxFiles-2) });
+const comparisonCell = z.object({
+    lineupIndex:z.int().min(0).max(3), slot:z.int().min(1).max(12),
+    record:packedRecord.optional(), error:z.string().max(1000).optional()
+});
+export const pvpComparisonSchema = z.object({
+    comparison:z.literal(true), capturedAt:z.iso.datetime(),
+    lineups:z.array(z.string().min(1).max(60)).min(2).max(4),
+    slots:z.array(z.int().min(1).max(12)).min(1).max(12),
+    documents:z.array(documentSchema), inventories:z.array(packedInventory),
+    cells:z.array(comparisonCell).min(2).max(48),
+    actual:actualResult.extend({ lineupIndex:z.int().min(0).max(3), slot:z.int().min(1).max(12) }).optional()
+});
+export const pvpArchiveSchema = z.union([pvpComparisonSchema,pvpRecordSchema]);
+export type PvpComparison = z.infer<typeof pvpComparisonSchema>;
+export type PvpArchive = z.infer<typeof pvpArchiveSchema>;
+export type PvpComparisonCell = {lineupIndex:number;slot:number;record?:PvpRecord;error?:string};
+export const isPvpComparison = (value:PvpArchive): value is PvpComparison => 'comparison' in value;
+
+export function comparisonRecords(value:PvpComparison):PvpComparisonCell[] {
+    const getDocuments=(refs:number[])=>refs.map(index=>{
+        const doc=value.documents[index];if(!doc)throw new Error('저장된 비교 문서 참조를 확인하세요.');return doc;
+    });
+    return value.cells.map(cell=>{
+        if(!cell.record)return {lineupIndex:cell.lineupIndex,slot:cell.slot,error:cell.error};
+        const {documentRefs,inventoryRef,...fields}=cell.record;
+        const packed=value.inventories[inventoryRef];
+        if(!packed)throw new Error('저장된 비교 인벤토리 참조를 확인하세요.');
+        const {tableRefs,...inventory}=packed;
+        const record=canonicalPvp(pvpRecordSchema.parse({...fields,documents:getDocuments(documentRefs),
+            inventory:{...inventory,tables:getDocuments(tableRefs)}}));
+        if(record.slot!==cell.slot)throw new Error('저장된 비교 상대 참조를 확인하세요.');
+        return {lineupIndex:cell.lineupIndex,slot:cell.slot,record,error:cell.error};
+    });
+}
+export function captureComparison(lineups:string[],slots:number[],cells:PvpComparisonCell[],capturedAt:string,actual?:PvpComparison['actual']):PvpComparison {
+    // Every requested pair must be explicitly represented, including an assembly
+    // failure. Only one actual game is associated with the recorded comparison.
+    const keys=new Set(cells.map(cell=>cell.lineupIndex+':'+cell.slot));
+    if(keys.size!==cells.length||new Set(slots).size!==slots.length||new Set(lineups).size!==lineups.length||
+        keys.size!==lineups.length*slots.length||!lineups.every((_,i)=>slots.every(slot=>keys.has(i+':'+slot)))||
+        cells.some(cell=>!cell.record&&!cell.error)||actual&&!keys.has(actual.lineupIndex+':'+actual.slot))
+        throw new Error('저장할 비교의 편성·상대·실제 경기 참조가 유효하지 않습니다.');
+    const documents:z.infer<typeof documentSchema>[]=[];
+    const inventories:z.infer<typeof packedInventory>[]=[];
+    const docs=new Map<string,number>(), invs=new Map<string,number>();
+    function intern<T>(array:T[],index:Map<string,number>,item:T){
+        const key=JSON.stringify(item);
+        const known=index.get(key);
+        if(known!==undefined)return known;
+        const next=array.length;array.push(item);index.set(key,next);return next;
+    }
+    const docRefs=(values:z.infer<typeof documentSchema>[])=>values.map(doc=>intern(documents,docs,doc));
+    const packedCells=cells.map(({record,...cell})=>{
+        if(!record)return cell;
+        const {documents:defs,inventory,actual:_actual,...fields}=canonicalPvp(pvpRecordSchema.parse(record));
+        if(record.slot!==cell.slot)throw new Error('저장할 비교 상대 참조를 확인하세요.');
+        const {tables,...rest}=inventory;
+        return {...cell,record:{...fields,documentRefs:docRefs(defs),inventoryRef:intern(inventories,invs,{...rest,tableRefs:docRefs(tables)})}};
+    });
+    return pvpComparisonSchema.parse({comparison:true,capturedAt,lineups,slots,documents,inventories,cells:packedCells,actual});
+}
+export function canonicalPvpArchive(value:PvpArchive):PvpArchive {
+    return isPvpComparison(value)?captureComparison(value.lineups,value.slots,comparisonRecords(value),value.capturedAt,value.actual):canonicalPvp(value);
+}
+export function archiveRecords(value:PvpArchive):PvpRecord[]{
+    return isPvpComparison(value)?comparisonRecords(value).flatMap(cell=>cell.record?[cell.record]:[]):[value];
+}

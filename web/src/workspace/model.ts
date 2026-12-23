@@ -8,7 +8,7 @@ import { kifuSchema } from '../simulator/kifu';
 import { snapshotSchema } from '../simulator/model';
 import { exportObservation, observationSchema, sharedObservationFormat } from '../manual-observation/model';
 
-import { canonicalPvp, pvpRecordSchema } from '../scenario-builder/pvpRecord';
+import { archiveRecords, canonicalPvpArchive, pvpArchiveSchema } from '../scenario-builder/pvpRecord';
 
 export const maxBytes = 20_000_000;
 export const workspaceFormat = 'battlelab-local-workspace';
@@ -38,7 +38,7 @@ const payload = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('kifu'), record: kifuSchema }),
     z.object({ kind: z.literal('batch'), run: batchRun }),
     comparison,
-    z.object({ kind: z.literal('pvp'), record: pvpRecordSchema }),
+    z.object({ kind: z.literal('pvp'), record: pvpArchiveSchema }),
     z.object({ kind: z.literal('observation'), observation: observationSchema })
 ]);
 export type Payload = z.infer<typeof payload>;
@@ -102,7 +102,7 @@ export function safePayload(value: unknown): Payload {
     const checked = payload.safeParse(value);
     if (!checked.success) fail('지원하는 작업 자료 형식이 아니거나 필수 필드가 손상되었습니다.');
     const parsed = checked.data!;
-    if (parsed.kind === 'pvp') return { ...parsed, record: canonicalPvp(parsed.record) };
+    if (parsed.kind === 'pvp') return { ...parsed, record: canonicalPvpArchive(parsed.record) };
     if (parsed.kind === 'party') return { ...parsed, result: redactParty(parsed.result) };
     if (parsed.kind === 'gear') return { ...parsed, result: redactGear(parsed.result) };
     if (parsed.kind === 'comparison') return { ...parsed, runs: parsed.runs.map(canonicalRun) as [Run, Run] };
@@ -111,14 +111,14 @@ export function safePayload(value: unknown): Payload {
 }
 
 export function versionInfo(value: Payload): Info['versions'] {
-    const engine = value.kind === 'pvp' ? value.record.runs.find(run => run.result?.evaluation)?.result?.evaluation?.engine
+    const engine = value.kind === 'pvp' ? [...new Set(archiveRecords(value.record).flatMap(r=>r.runs.flatMap(run=>run.result?.evaluation?.engine?[run.result.evaluation.engine]:[])))].join(' / ')
         : value.kind === 'observation' ? value.observation.model?.engine : 'result' in value ? value.result.engine : value.kind === 'kifu' ? value.record.engine
         : value.kind === 'comparison' ? [...new Set(value.runs.flatMap(r => r.kind === 'kifu' ? [r.record.engine]
             : r.snapshot.provenance?.engine ? [r.snapshot.provenance.engine] : []))].join(' / ')
             : value.kind === 'batch' ? value.run.snapshot.provenance?.engine : undefined;
     const packs = (r: { entries: { pack: string; version: string }[] } | undefined) =>
         [...new Set(r?.entries.map(e => e.pack + ' ' + e.version) ?? [])].join(' / ');
-    const content = value.kind === 'pvp' ? value.record.inventory.version.resource + ' / ' + value.record.inventory.version.hash
+    const content = value.kind === 'pvp' ? [...new Set(archiveRecords(value.record).map(r=>r.inventory.version.resource+' / '+r.inventory.version.hash))].join(' / ')
         : value.kind === 'gear' ? value.result.inventoryVersion.resource + ' / ' + value.result.inventoryVersion.hash
         : value.kind === 'kifu' ? packs(value.record.library) : value.kind === 'batch' ? packs(value.run.snapshot.provenance?.library)
         : value.kind === 'lineup' ? [...new Set(value.draft?.participants.flatMap(p => p.imported

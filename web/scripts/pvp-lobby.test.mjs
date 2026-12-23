@@ -44,3 +44,39 @@ test('mismatch, duplicate, and blind teams remain unassessable; other teams stil
     const result=parsePvpLobby(JSON.stringify(other));
     assert(result[0].problem&&!result[1].problem&&!result[2].problem);
 });
+
+import { thresholdSummary } from '../src/scenario-builder/pvpDecision.ts';
+const rat = n => ({numerator:String(n),denominator:'100'});
+const fixtureDecision = (bounds, opts={})=>{
+    const input={teamSpec:{slots:[{profiles:bounds.map(()=>({}))}],accountProfiles:[{}]},policies:[{id:'p'}]};
+    const omitted=opts.omit??0;
+    const declared=bounds.slice(0,bounds.length-omitted);
+    const result={coverage:{total:bounds.length,attempted:declared.length,unexplored:omitted,unassemblable:0},
+        candidates:declared.map((_,i)=>({id:'h'+i,status:'evaluated'})),
+        evaluation:{hypotheses:declared.map((_,i)=>({id:'h'+i})),policies:[{id:'p',results:declared.map(([low,high])=>({
+            success:{lower:rat(low),upper:rat(high)},evidence:{kind:'exact',complete:!opts.incomplete,
+                unexplored:rat(opts.incomplete?high-low:0),indeterminate:rat(0),policyRejected:rat(opts.rejected??0),
+                error:rat(0),constraintExcluded:rat(0)}
+        }))}]}};
+    return [{policy:'r',input,result}];
+};
+test('attack threshold: exact boundary, all misses, mixed, partial and policy rejection',()=>{
+    assert.equal(thresholdSummary(fixtureDecision([[90,90],[50,50]]),50).decision,'met');
+    assert.equal(thresholdSummary(fixtureDecision([[20,20],[49,49]]),50).decision,'not_met');
+    assert.equal(thresholdSummary(fixtureDecision([[100,100],[0,0]]),50).decision,'uncertain');
+    assert.equal(thresholdSummary(fixtureDecision([[55,100]],{incomplete:true}),50).decision,'uncertain');
+    const missing=thresholdSummary(fixtureDecision([[100,100],[100,100]],{omit:1}),50);
+    assert.deepEqual(missing,{decision:'uncertain',expected:2,evaluated:1,missing:1,incomplete:0});
+    assert.equal(thresholdSummary(fixtureDecision([[10,10]],{rejected:90}),50).decision,'uncertain');
+    assert.equal(thresholdSummary([],50).decision,'uncertain');
+});
+import { profileInput } from '../src/scenario-builder/pvpProfiles.ts';
+test('profile forms preserve omitted versus explicitly empty account assumptions',()=>{
+    const knownOnly=profileInput.parse({accountProfiles:[{id:'known-only'}]});
+    assert(!('gifts' in knownOnly.accountProfiles[0]));
+    const explicit=profileInput.parse({accountProfiles:[{id:'none',gifts:{}}]});
+    assert.deepEqual(explicit.accountProfiles[0].gifts,{});
+    assert.throws(()=>profileInput.parse({accountProfiles:[{id:'same'},{id:'same'}]}));
+    assert.throws(()=>profileInput.parse({accountProfiles:[{id:'bad',gifts:{'2147483648':1}}]}));
+    assert.throws(()=>profileInput.parse({slots:Array.from({length:4},()=>[{id:'bad',skills:{first:6}}])}));
+});

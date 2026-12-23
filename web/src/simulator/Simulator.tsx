@@ -20,7 +20,7 @@ import type { Comparison, Payload } from '../workspace/model';
 import { openDraft, saveDraft, type Draft } from '../scenario-builder/draft';
 import type { GoalSheet } from '../scenario-builder/GoalAnalysis';
 import { fromBatch } from './compare';
-import type { PvpRecord } from '../scenario-builder/pvpRecord';
+import type { PvpArchive } from '../scenario-builder/pvpRecord';
 import { newObservation } from '../manual-observation/model';
 
 function sessionStorageOrNone() {
@@ -58,7 +58,7 @@ export function Simulator() {
     const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
     const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
     const [workspacePlace, setWorkspacePlace] = useState<WorkspacePlace>('local');
-    const [pvpSave, setPvpSave] = useState<PvpRecord>();
+    const [pvpSave, setPvpSave] = useState<PvpArchive>();
     const [currentParty, setCurrentParty] = useState<Extract<Payload, { kind: 'party' }>>();
     const [currentGear, setCurrentGear] = useState<Extract<Payload, { kind: 'gear' }>>();
     const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
