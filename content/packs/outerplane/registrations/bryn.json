@@ -212,7 +212,8 @@
       "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/bryn",
-        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/equipment.json"
       ],
       "baseline": "GV1.11.903",
       "scope": "실드 잔량이 양수인 아군 실행자의 일반 피해율 +300‰, +10 +600‰",
@@ -240,7 +241,8 @@
       "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/bryn",
-        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/equipment.json"
       ],
       "baseline": "GV1.11.903",
       "scope": "실드 잔량이 양수인 아군 실행자의 일반 피해율 +600‰",
@@ -259,5 +261,14 @@
       "omissions": []
     }
   ],
-  "scenarios": []
+  "scenarios": [
+    {
+      "id": "bryn-ee-shield-aura",
+      "file": "scenarios/bryn-ee-shield-aura.battle",
+      "definitions": [
+        "outerplane/bryn"
+      ],
+      "description": "브린 +10 전용장비와 실제 S2 실드: 공급자 사망 시 1000, 부활 시 1600; 고정/DoT 불변의 합성 재현."
+    }
+  ]
 }

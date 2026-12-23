@@ -37,3 +37,5 @@
 - [GV1.11.903 원본](https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json)의 BID_CEQUIP_2000076 / _CHANGE는 MY_TEAM, OWNER_HAS_BUFF(29=실드), BT_DMG, SKT_ALL로 300‰/600‰를 정의합니다. [공개 캐릭터 도감](https://kr.outerpedia.com/characters/bryn)과 대조했습니다. +0~9는 300‰, +10은 600‰로 교체하며 합산하지 않습니다.
 - 일반 피해율을 계산할 때 실제 실행자가 실드 잔량을 보유한지 판정합니다. MY_TEAM은 self와 other_allies 두 기존 장비 범위로 표현하므로 장착자 자신도 포함하며, 장착자가 사망하면 다른 아군 공급이 중단되고 부활하면 기존 생존 공급 계약에 따라 재개됩니다. 부여자나 실드 종류를 제한하지 않습니다. 실드의 전량 흡수·해제 후에는 적용되지 않으며 고정 피해와 DoT는 그대로입니다.
 - 기존 Import의 2000076 전용장비 게이트/강화값과 명시 랭크, +10 별칭은 같은 피해율을 선택합니다. 기본과 별칭이 동시에 들어와도 중복 적용하지 않습니다. 실제 지급 순서·중첩은 실게임 미관측입니다. 카리스마 관련 별도 반응은 이 변경 범위가 아닙니다.
+
+- [GV1.11.903 장비 원본](https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/equipment.json) 2000076은 6성 고유 등급(IG_UNIQUE), 브린 전용 슬롯, 레벨 1 / 10 고유 옵션을 각각 지정합니다(isAdd=false). 별도의 FIRE 주옵션은 #651의 실드 고유 효과 범위 밖입니다. 등록 합성 전투 bryn-ee-shield-aura는 이 +10 랭크·별칭 동시 입력의 실제 S2, 공급자 사망·부활, 고정/DoT를 Native/WASM 공통 회귀 대상으로 지정합니다.
