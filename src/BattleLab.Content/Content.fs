@@ -130,6 +130,9 @@ type UnitConfig =
       RevengeSetTier: int
       PatienceSetTier: int
       SwiftnessSetTier: int
+      FortificationCharges: int
+      WeaknessDamageBonusPermille: int
+      AugmentationDamageBonusPermille: int
       ArmorEntryAp: int
       ArmorEntryImmunity: bool
       ArmorDamageReductionPermille: int
@@ -299,10 +302,14 @@ module Content =
                     let innateBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None)
                     let equipmentBonuses =
                         equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessBonuses |> List.map snd)
-                    let breakDamageBonus =
-                        if input.BreakDamageBonusPermille = 0 then []
-                        else [OwnDamageRate, { Condition = IsBreakActive CurrentTarget
-                                               Amount = Number (Rational.ofInt input.BreakDamageBonusPermille) }]
+                    let armorDamageBonuses =
+                        let hasStatus unit category = Compare(StatusCount(unit, category), Greater, number 0)
+                        [ IsBreakActive CurrentTarget, input.BreakDamageBonusPermille
+                          hasStatus CurrentTarget Debuff, input.WeaknessDamageBonusPermille
+                          hasStatus Actor Buff, input.AugmentationDamageBonusPermille ]
+                        |> List.choose (fun (condition, amount) ->
+                            if amount = 0 then None
+                            else Some(OwnDamageRate, { Condition = condition; Amount = Number (Rational.ofInt amount) }))
                     let advantageReward select =
                         equipped |> List.tryPick (fun gear ->
                             select gear.Contribution
@@ -318,7 +325,7 @@ module Content =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
                             @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessModifiers |> List.map snd))
                          DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd)
-                         DamageRateModifiers = breakDamageBonus @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd)) })
+                         DamageRateModifiers = armorDamageBonuses @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd)) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
 
@@ -496,12 +503,25 @@ module Scenario =
                   "patience", DefenseStat, 1600, input.PatienceSetTier
                   "swiftness", SpeedStat, 1000, input.SwiftnessSetTier ]
                 |> List.choose definition)
+        let fortificationProtection =
+            { Policy = { StatusPolicy.create "armor-set-8-protection" with
+                            Dispellable = false; UsesAttackContactCharges = true }
+              Triggers = []; DamageRateModifiers = [] }
+        let fortificationSlow =
+            { Policy = { StatusPolicy.create "armor-set-8-speed-decrease" with
+                            Category = Debuff; Duration = OwnerTurnEnd 1; Dispellable = false
+                            Modifiers = [{ Stat = SpeedStat; Condition = Always
+                                           Amount = Rate(Rational.ofDecimal -0.30m) }] }
+              Triggers = []; DamageRateModifiers = [] }
         let armorTriggers =
             scenario.Units |> List.choose (fun unit ->
                 let input = unit.Input
                 let effects =
                     [ for status in lostHpArmorStatuses[input.Participant.Combatant.Id] do
                           ApplyDefined(status.Policy.Id, number 0)
+                      if input.FortificationCharges > 0 then
+                          ApplyDefined(fortificationProtection.Policy.Id, number input.FortificationCharges)
+                          ApplyDefined(fortificationSlow.Policy.Id, number 0)
                       if input.ArmorEntryImmunity then ApplyDefined(armorImmunity.Policy.Id, number 0)
                       if input.ArmorDamageReductionPermille = 300 then ApplyDefined(armorReduction.Policy.Id, number 0)
                       if input.ArmorEntryAp > 0 then ChangeActionPoints(number input.ArmorEntryAp) ]
@@ -516,6 +536,9 @@ module Scenario =
         let triggers =
             let statuses =
                 [ yield! lostHpArmorStatuses |> Map.values |> Seq.concat |> Seq.distinctBy (fun status -> status.Policy.Id)
+                  if inputs |> List.exists (fun input -> input.FortificationCharges > 0) then
+                      fortificationProtection
+                      fortificationSlow
                   if scenario.Units |> List.exists (fun unit -> unit.Input.ArmorEntryImmunity) then armorImmunity
                   if scenario.Units |> List.exists (fun unit -> unit.Input.ArmorDamageReductionPermille = 300) then armorReduction ]
             TriggerEvaluator.compileWithStatuses (scenario.Statuses @ statuses) allTriggers
@@ -739,9 +762,20 @@ module Scenario =
               SkillInSlot = fun actor slot -> Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind slot unit.Definition.SkillSlots)
               EquipmentDamageRates =
                   scenario.Units |> List.choose (fun unit ->
-                      match unit.DamageRateModifiers with
-                      | [] -> None
-                      | rules -> Some(EffectEvaluator.compileDamageRates (Some unit.Input.Participant.Combatant.Id) rules))
+                      let owner = unit.Input.Participant.Combatant.Id
+                      let rules = unit.DamageRateModifiers
+                      if unit.Input.FortificationCharges > 0 then
+                          let protection =
+                              ReceivedDamageReduction, { Condition = HasStatus(CurrentTarget, fortificationProtection.Policy.Id)
+                                                         Amount = number 400 }
+                          let withProtection = EffectEvaluator.compileDamageRates (Some owner) (protection :: rules)
+                          let withoutProtection = EffectEvaluator.compileDamageRates (Some owner) rules
+                          Some(fun roles action state target ->
+                              let evaluate =
+                                  if state.Units[action.ActorId].Team <> target.Team then withProtection else withoutProtection
+                              evaluate roles action state target)
+                      elif rules.IsEmpty then None
+                      else Some(EffectEvaluator.compileDamageRates (Some owner) rules))
               CooldownSkills = fun actor ->
                 let unit = units[actor]
                 unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->

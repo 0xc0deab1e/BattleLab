@@ -10,6 +10,9 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal int RevengeSetTier { get; private set; }
     internal int PatienceSetTier { get; private set; }
     internal int SwiftnessSetTier { get; private set; }
+    internal int FortificationCharges { get; private set; }
+    internal int WeaknessDamageBonusPermille { get; private set; }
+    internal int AugmentationDamageBonusPermille { get; private set; }
     internal int ArmorEntryAp { get; private set; }
     internal bool ArmorEntryImmunity { get; private set; }
     internal int ArmorDamageReductionPermille { get; private set; }
@@ -209,6 +212,22 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
 
     private void ReadSetCombat(string source, int pieces, SetCombatEffect[] effects)
     {
+        if (source == "sets/8" && pieces == 2 && effects.Length == 2)
+        {
+            foreach (var (reductionKey, speedKey, charges) in new[]
+                { ("BID_ITEM_UO_SET_23_1", "BID_ITEM_UO_SET_23_2", 1), ("BID_ITEM_UO_SET_23_3", "BID_ITEM_UO_SET_23_4", 2) })
+            {
+                if (effects.Any(effect => effect.Key == reductionKey &&
+                    effect is { Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ME", Value: 400 }) &&
+                    effects.Any(effect => effect.Key == speedKey &&
+                    effect is { Type: "BT_STAT", Stat: "ST_SPEED", Apply: "OAT_RATE", Target: "ME", Value: -300 }))
+                {
+                    FortificationCharges = charges;
+                    return;
+                }
+            }
+        }
+
         foreach (var effect in effects)
         {
             var key = pieces == 2 ? "BID_ITEM_UO_SET_17" : "BID_ITEM_UO_SET_17_1";
@@ -233,6 +252,14 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                     default: deferred.Add(new(source + "/" + pieces, effect.Key)); break;
                 }
             }
+            else if (source == "sets/20" && pieces == 2 && effects.Length == 1 &&
+                effect is { Key: "BID_ITEM_UO_SET_20", Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ENEMY_TEAM",
+                            Condition: "OWNER_HAS_BUFF", Value: (-250 or -350) and { } weakness })
+                WeaknessDamageBonusPermille = -weakness;
+            else if (source == "sets/21" && pieces == 2 && effects.Length == 1 &&
+                effect is { Key: "BID_ITEM_UO_SET_21", Type: "BT_DMG", Apply: "OAT_RATE", Target: "ME",
+                            Condition: "OWNER_HAS_BUFF", Value: (200 or 300) and { } augmentation })
+                AugmentationDamageBonusPermille = augmentation;
             else
                 deferred.Add(new(source + "/" + pieces, effect.Key));
         }

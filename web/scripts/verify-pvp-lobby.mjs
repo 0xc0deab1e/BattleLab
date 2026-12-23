@@ -422,6 +422,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
 
     }finally{await page.close();}
     await verifyPvpSeedUi(browser,url,native,loc);
+    await (await import("./verify-pvp-speed-strata-ui.mjs")).verifyPvpSpeedStrataUi(browser,url,native,loc);
 }
 async function verifyPvpSeedUi(browser,url,native,loc){
     const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:900}});

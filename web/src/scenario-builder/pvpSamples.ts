@@ -24,3 +24,11 @@ export function seedCounts(evidence:Evidence,requested:number):SeedCounts|undefi
 export function seedExecutionCap(requested:number,maxNodes:number,policies:number,hypotheses:number){
     return Math.min(requested,Math.floor(2_000_000/(maxNodes*policies*hypotheses)));
 }
+
+// Align by explicit Seed, never by result array position or successful subset.
+export function pairedTransitions(before:Evidence,after:Evidence){
+    if(before.kind!=='seed'||after.kind!=='seed')return undefined;
+    const index=new Map(before.samples.map(s=>[s.seed,s.status]));
+    return {lossToWin:after.samples.filter(s=>s.status==='success'&&index.get(s.seed)==='failure').map(s=>s.seed),
+        winToLoss:after.samples.filter(s=>s.status==='failure'&&index.get(s.seed)==='success').map(s=>s.seed)};
+}

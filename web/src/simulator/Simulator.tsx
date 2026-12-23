@@ -307,6 +307,10 @@ export function Simulator() {
             </div>
             {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy} place={workspacePlace} setPlace={setWorkspacePlace}
                 pvpSave={pvpSave}
+                openPvpWitness={witness=>{
+                    setView('battle');setSmallPane('battle');
+                    void store.openArchivedBatch({kind:'simulation_ended',state:witness.state,outcome:witness.outcome,events:witness.events,preview:[]});
+                }}
                 pvpConsent={browser ? undefined : { allowed: s.allowAccountTransfer, change: value => store.setAccountTransfer(value) }}
                 evaluatePvp={async request => {
                     const result = await store.query(request);
