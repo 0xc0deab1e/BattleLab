@@ -252,6 +252,8 @@ module internal Projection =
             | ChainPointsChanged(team,before,after) ->
                 "chain_points_changed",obj ["team",str team; "before",intNode before; "after",intNode after]
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
+            | InitialGaugeRolled(id, points, gauge) ->
+                "initial_gauge_rolled",obj ["unitId",str id; "bonus",intNode points; "gauge",rational gauge]
             | UnquantifiedAttackHit(trace,id,prevented) -> contact trace id prevented []
             | CriticalAttackContact(trace,id,prevented,critical) -> contact trace id prevented ["critical",flag critical]
             | PolicyAttackContact(trace,id,prevented,critical,value) ->
@@ -329,10 +331,13 @@ module internal Projection =
                         obj ["kind",str "bernoulli"; "site",site location; "probability",rational chance]
                     | ProbabilityRequest.ChooseTarget(location, candidates) ->
                         obj ["kind",str "target"; "site",site location; "candidates",array str candidates]
+                    | ProbabilityRequest.InitialGauge location ->
+                        obj ["kind",str "initial_gauge"; "site",site location]
                 let outcome =
                     match answer.Outcome with
                     | ProbabilityOutcome.Pass passed -> flag passed
                     | ProbabilityOutcome.Target target -> str target
+                    | ProbabilityOutcome.GaugeBonus points -> intNode points
                 obj ["kind",str "random"; "request",request; "outcome",outcome; "conditionalWeight",rational weight]
         match replay with
         | DiagnosticReplay.Seed seed -> obj ["kind",str "seed"; "seed",str(string seed)]

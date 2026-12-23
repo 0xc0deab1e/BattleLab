@@ -349,6 +349,7 @@ type EnabledChainOpener =
 
 type Scenario =
     { Seed: uint64
+      RandomizeInitialGauge: bool
       MaxTurns: int
       Units: ConfiguredUnit list
       ChainPointPools: Map<TeamId, ChainPointPool>
@@ -381,6 +382,7 @@ type Simulation =
     private
         { Current: BattleState
           BeforeEntry: BattleState
+          RandomizeInitialGauge: bool
           EntryEvents: BattleEvent list
           Rules: BattleRules
           Triggers: BattleTriggers
@@ -763,11 +765,12 @@ module Scenario =
                       PureHeal = pureHeal; RecommendedTargets = targets }))
         initial
         |> Result.map (fun initial ->
-            { Current = initial; BeforeEntry = initial; EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
+            { Current = initial; BeforeEntry = initial; RandomizeInitialGauge = scenario.RandomizeInitialGauge
+              EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
               MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
 
     let private enter observe (simulation: Simulation) =
-        Battle.prepareEntryObserved observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+        Battle.prepareEntryWithGaugeObserved simulation.RandomizeInitialGauge observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
         |> Result.mapError (sprintf "%A")
         |> Result.map (fun (state, events) ->
             { simulation with Current = state; EntryEvents = events; Outcome = Battle.outcome state })

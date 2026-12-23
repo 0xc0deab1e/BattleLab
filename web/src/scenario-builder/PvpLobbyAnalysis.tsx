@@ -110,6 +110,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
     const [side,setSide]=useState('');
+    const [initialGaugeRandom,setInitialGaugeRandom]=useState<'on'|'off'>('on');
+    const [opponentGauges,setOpponentGauges]=useState(['','','','']);
     const [skill,setSkill]=useState('');
     const [profiles,setProfiles]=useState('');
     const [profileBudget,setProfileBudget]=useState('4');
@@ -189,7 +191,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         if(row.position!==i+1||row.definitionId!==original.CharID)throw new Error('조립 결과의 자리 매핑이 일치하지 않습니다.');
                         if (!row.contentId) throw new Error('상대 전투 콘텐츠의 정의를 찾지 못했습니다.');
                         let id='pvp-lobby-slot-'+(i+1);while(occupied.has(id))id+='-x';
-                        return emptyParticipant(id,row.contentId,opponentTeam);
+                        const participant = emptyParticipant(id,row.contentId,opponentTeam);
+                        return { ...participant, stats: { ...participant.stats, gauge: opponentGauges[i] } };
                     });
                     const units=participants.map(p=>p.definition);
                     const diagnostics=[...new Set(assembly.characters.flatMap(row=>[
@@ -205,7 +208,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         answer.units=units;answer.diagnostics=diagnostics;
                         try{
                             if(compare)eligibleLobbyLineup(original,session?.result);
-                            const battle:Draft={...draft,mode:'pvp',limit:'250',teams:[teamId,opponentTeam],
+                            const battle:Draft={...draft,mode:'pvp',limit:'250',initialGaugeRandom,teams:[teamId,opponentTeam],
                                 participants:[...original,...participants],actions:[]};
                             const scenario=generateScenario(battle,current);
                             if(current.documents.length+1>maxDslDocuments)throw new Error('전투 문서 한도를 초과했습니다.');
@@ -232,7 +235,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                                         if (!slot.levels) throw new Error('조립된 스킬 강화가 없습니다.');
                                         const actor = ownedParticipant({ ...characters[i], stats:slot.stats, levels:slot.levels, skillLevels:slot.skillLevels },
                                             assembly.version, opponentTeam, true);
-                                        return { ...actor, id:p.id };
+                                        return { ...actor, id:p.id, stats: { ...actor.stats, gauge: p.stats.gauge } };
                                     });
                                     answer.start = [...current.documents, generateScenario({ ...battle, participants:[...original,...preview] },current)];
                                 } catch { /* The evaluation remains available if the optional start preview cannot be assembled. */ }
@@ -265,6 +268,21 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         setTables(lobbyStaticTables(await Promise.all(files.map(async f=>({file:f.name,source:await f.text()})))));
                     }catch(err){setError(err instanceof Error?err.message:'정적 테이블 오류');}}}/></label>
             <p className="muted">{tables.length?'정적 테이블 '+tables.length+'개 사용':'내 계정에서 인벤토리를 함께 불러오거나 정적 테이블을 직접 선택하세요.'}</p>
+            <label>초기 행동 게이지 난수<select value={initialGaugeRandom} disabled={disabled}
+                onChange={e=>{setInitialGaugeRandom(e.target.value === 'on' ? 'on' : 'off');setRows([]);}}>
+                <option value="on">ON · 0~5%p 균등 격자 (잠정 모델)</option>
+                <option value="off">OFF · 설정된 초기 AG 사용</option>
+            </select></label>
+            <details><summary>상대 초기 AG 설정</summary>
+                {opponentGauges.map((gauge, index) => <label key={index}>상대 {index + 1}번 초기 AG (%)
+                    <input type="number" min="0" step="any" placeholder="0" value={gauge} disabled={disabled}
+                        onChange={e=>{
+                            const value = e.target.value;
+                            setOpponentGauges(previous => previous.map((entry, slot) => slot === index ? value : entry));
+                            setRows([]);
+                        }}/>
+                </label>)}
+            </details>
             <label>아군 진영<select aria-label="PvP 아군 진영" value={teamId} disabled={disabled}
                 onChange={e=>{setSide(e.target.value);setRows([]);}}>
                 {draft.teams.map(t=><option key={t}>{t}</option>)}</select></label>

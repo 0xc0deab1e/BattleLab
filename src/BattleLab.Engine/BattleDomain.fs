@@ -640,6 +640,7 @@ type BattleEvent =
     | BreakRecovered of unitId: string
     | ChainPointsChanged of team: TeamId * before: int * after: int
     | EnteredBattle of unitId: string
+    | InitialGaugeRolled of unitId: string * bonus: int * gauge: Rational
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason

@@ -7,7 +7,7 @@ import { exact } from './model';
 
 const filters = ['전체', '턴·행동', '피해·회복', '상태 변화', '사망·부활', '확률·판정', '상세 진단'] as const;
 const names: Record<string, string> = {
-    entered_battle: '전투 입장', action_points_changed: 'AP 변경', unquantified_attack_hit: '공격 적중 · 피해 미산정',
+    entered_battle: '전투 입장', initial_gauge_rolled: '초기 AG 난수', action_points_changed: 'AP 변경', unquantified_attack_hit: '공격 적중 · 피해 미산정',
     turn_acquired: '행동권 획득', turn_started: '턴 시작', turn_ending: '턴 마무리', turn_consumed: '턴 소비', turn_ended: '턴 종료',
     action_started: '행동 시작', action_finished: '행동 종료', action_skipped: '행동 건너뜀', action_cancelled: '행동 취소',
     skill_used: '스킬 사용', effect_activated: '효과 발동', damage_resolved: '피해 정산', healed: '회복', died: '사망', revived: '부활',
@@ -38,7 +38,7 @@ function links(event: Event) {
 function belongs(kind: string, filter: typeof filters[number]) {
     switch (filter) {
         case '전체': return true;
-        case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind) || kind === 'entered_battle' || kind === 'action_points_changed';
+        case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind) || kind === 'entered_battle' || kind === 'initial_gauge_rolled' || kind === 'action_points_changed';
         case '피해·회복': return kind === 'damage_resolved' || kind === 'healed' || kind === 'unquantified_attack_hit';
         case '상태 변화': return kind.startsWith('status_');
         case '사망·부활': return ['died', 'revived', 'defeated', 'revival_prohibited', 'revival_attempt_blocked'].includes(kind);
@@ -57,6 +57,7 @@ function summary(event: Event, name = identityName) {
         case 'defeated': return [target, str(d.cause)].filter(Boolean).join(' · ');
         case 'attack_variant_declared': return [unit(field(field(d.trace).action).actorId), str(d.variant)].filter(Boolean).join(' · ');
         case 'entered_battle': return unit(d.unitId);
+        case 'initial_gauge_rolled': return `${unit(d.unitId)} +${d.bonus}%p`;
         case 'action_points_changed': return `${unit(d.unitId)} · ${str(d.before)} → ${str(d.after)} AP`;
         case 'unquantified_attack_hit': return `${actor} → ${target} · ${skill}`;
         case 'skill_used': return [actor, skill, Number(action.burstLevel) > 0 ? `버스트 ${str(action.burstLevel)}` : ''].filter(Boolean).join(' · ');
