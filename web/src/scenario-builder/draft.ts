@@ -54,6 +54,7 @@ const participant = z.object({
         diagnostics: z.array(z.string()), assumptions: z.array(z.string()), unsupported: z.array(z.string()) }).optional()
 }).strict();
 export const draftSchema = z.object({
+    initialGaugeRandom: z.enum(['on', 'off']).optional(),
     libraryRoots: z.array(z.string()).max(maxDslDocuments).optional(),
     mode: z.enum(battleModes).optional(),
     pveInitialCp: z.string().optional(),
@@ -251,7 +252,8 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     const used = new Set([...catalog.documents.map(doc => doc.file), ...reserved]);
     let file = 'scenario-builder.battle';
     for (let n = 2; used.has(file); n++) file = 'scenario-builder-' + n + '.battle';
-    return { file, source: ['(scenario (seed ' + seed + ') (max_turns ' + limit + ')', ...declarations.map(row => '  ' + row), ...fighters, ...acts, ')', ''].join('\n') };
+    const gaugeRandom = draft.initialGaugeRandom ? ' (initial_gauge_random ' + draft.initialGaugeRandom + ')' : '';
+    return { file, source: ['(scenario (seed ' + seed + ') (max_turns ' + limit + ')' + gaugeRandom, ...declarations.map(row => '  ' + row), ...fighters, ...acts, ')', ''].join('\n') };
 }
 
 const storageKey = 'battlelab.builder.v1';

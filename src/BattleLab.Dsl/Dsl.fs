@@ -1576,7 +1576,15 @@ module Dsl =
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
-            let opts = byName ["seed";"max_turns"] plain
+            let opts = byName ["seed";"max_turns";"initial_gauge_random"] plain
+            let randomizeGauge =
+                arg loc "initial_gauge_random" opts
+                |> Option.map (fun node ->
+                    match atom node with
+                    | "on" -> true
+                    | "off" -> false
+                    | _ -> fail node "Expected on or off for initial_gauge_random")
+                |> Option.defaultValue false
             let seedArg = required loc "seed" opts
             let seed =
                 match UInt64.TryParse(atom seedArg, NumberStyles.None, CultureInfo.InvariantCulture) with
@@ -1780,7 +1788,7 @@ module Dsl =
                         Some(id,{SkillId = key; BurstLevel = level; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
-            Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
+            Result.Ok { Seed = seed; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
                         ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
                         EnabledChainOpeners = enabledChains; Statuses = statuses; Actions = actions }
 

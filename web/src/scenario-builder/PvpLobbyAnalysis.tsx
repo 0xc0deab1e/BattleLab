@@ -1,18 +1,20 @@
 import { useState, type ReactNode } from 'react';
-import { z } from 'zod';
 import { Button } from '../shared/ui';
 import { maxDslDocuments, outerplaneImportLimits, type Catalog, type Document, type ImportRequest, type LegalOpponentPolicy,
-    type OpponentSidePolicy, type OpponentTeamSpecRequest, type OpponentTeamSpecResult, type OuterplaneImport } from '../contracts/protocol';
+    type OpponentSidePolicy, type OpponentWitness, type OpponentTeamSpecRequest, type OpponentTeamSpecResult, type OuterplaneImport } from '../contracts/protocol';
 import { checkDefinitions, resolveLibrary } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
-import { emptyParticipant, generateScenario, modeLibraryRoots, ownedParticipant, type Draft } from './draft';
+import { emptyParticipant, generateScenario, modeLibraryRoots, ownedParticipant, type Draft, type Participant } from './draft';
 import type { GearSession } from './GearAnalysis';
 import { isLobbyStaticTable, lobbyImport, lobbyMaxBytes, lobbyStaticTables, parsePvpLobby, type LobbyTeam } from './pvpLobby';
 import { LegalPolicyEditor } from './OpponentAnalysis';
 import { integer } from './partyModel';
 import { captureTeam, type Lineup } from './scenarioMatrixModel';
 import { eligibleLobbyLineup, replaceLobbyLineup } from './pvpLineupModel';
-import { capturePvp, type LobbyRun as Run, type PvpRecord } from './pvpRecord';
+import { captureComparison, capturePvp, type LobbyRun as Run, type PvpArchive } from './pvpRecord';
+import { thresholdSummary } from './pvpDecision';
+import { profileInput } from './pvpProfiles';
+import { PvpProfileEditor } from './PvpProfileEditor';
 
 type Request = Extract<OpponentTeamSpecRequest, { mode: 'exact' }>;
 type PolicyChoice = 'first' | 'priority' | 'both';
@@ -20,24 +22,11 @@ type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession
     account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;
     catalogRequest:(documents:Document[])=>Promise<Catalog|undefined>;
     run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;
-    open:(docs:Document[])=>void; recordEvaluation:(record:PvpRecord)=>void;
+    open:(docs:Document[])=>void; openWitness:(witness:OpponentWitness)=>void; recordEvaluation:(record:PvpArchive)=>void;
     save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
-type Row = { slot:number; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
+type Row = { slot:number; evaluatedAllies?:Participant[]; evaluatedTeam?:string; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
 const fraction = (r:{numerator:string;denominator:string}) => Number(r.numerator)/Number(r.denominator);
 const percentage = (value: number) => (100 * value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
-const skillLevel = z.int().min(1).max(5);
-const slotProfile = z.strictObject({
-    id: z.string().trim().min(1).max(64), effectiveLevel: z.int().min(1).max(120).optional(),
-    transcendence: z.int().min(0).max(100).optional(),
-    skills: z.strictObject({ first: skillLevel.optional(), second: skillLevel.optional(), ultimate: skillLevel.optional() }).optional()
-});
-const profileInput = z.strictObject({
-    slots: z.array(z.array(slotProfile).min(1).max(12)).length(4).optional(),
-    accountProfiles: z.array(z.strictObject({
-        id: z.string().trim().min(1).max(64), archiveLevel: z.int().min(0).max(10000).optional(),
-        gifts: z.record(z.string().regex(/^[1-9]\d*$/), z.int().min(1).max(100)).optional()
-    })).min(1).max(12).optional()
-});
 const policyName = { first: '첫 합법 행동', priority: '합법 행동 우선순위' };
 function policies(choice: PolicyChoice, priority: LegalOpponentPolicy): { id: string; policy: OpponentSidePolicy }[] {
     const first = { id: policyName.first, policy: { firstLegal: true } as const };
@@ -62,13 +51,31 @@ function PolicyControl({ side, choice, change, priority, setPriority, disabled }
 type Evaluation = NonNullable<OpponentTeamSpecResult['evaluation']>;
 type Evidence = Evaluation['policies'][number]['results'][number];
 function victoryInterval(row: Evidence) {
-    const rejected = row.evidence.kind === 'exact' ? fraction(row.evidence.policyRejected) : 0;
+    const rejected = row.evidence.kind === 'exact' ? fraction(row.evidence.policyRejected)+fraction(row.evidence.constraintExcluded) : 0;
     return [fraction(row.success.lower), Math.min(1, fraction(row.success.upper) + rejected)] as const;
 }
 
-export function LobbyResults({ runs }: { runs: Run[] }) {
+export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
+    disabled: boolean; run: Props['run']; open: Props['openWitness'];
+} }) {
+    const [pending,setPending]=useState(false);
+    const [trace,setTrace]=useState<{run:Run;policyId:string;hypothesisId:string;paths?:{win:OpponentWitness|null;loss:OpponentWitness|null};problem?:string}>();
+    async function findPaths(run:Run,policyId:string,hypothesisId:string){
+        if(!witness||witness.disabled||pending)return;
+        setPending(true);setTrace(undefined);
+        try {
+            const reply=await witness.run({...structuredClone(run.input),witness:{policyId,hypothesisId}});
+            if(!reply?.evaluation)throw new Error('대표 경로를 불러오지 못했습니다.');
+            if(reply.evaluation.engine!==run.result?.evaluation?.engine)throw new Error('평가와 같은 엔진 버전에서 대표 경로를 찾으세요.');
+            const column=reply.evaluation.hypotheses.findIndex(h=>h.id===hypothesisId);
+            const paths=reply.evaluation.policies.find(p=>p.id===policyId)?.results[column]?.witnesses;
+            if(!paths)throw new Error('선택한 정책·가설의 대표 경로를 불러오지 못했습니다.');
+            setTrace({run,policyId,hypothesisId,paths});
+        }catch(error){setTrace({run,policyId,hypothesisId,problem:error instanceof Error?error.message:'대표 경로 오류'});}
+        finally{setPending(false);}
+    }
     const reference = runs.flatMap(row => row.result?.evaluation?.policies[0].results.slice(0,1) ?? [])[0];
-    return <>{runs.map(({ policy, input, result, error }) => <section key={policy} aria-label={'상대 정책 · '+policy}>
+    return <>{runs.map(run => { const { policy, input, result, error }=run; return <section key={policy} aria-label={'상대 정책 · '+policy}>
         <h4>상대 정책 · {policy}</h4>
         <p>행동 깊이 {input.horizon.maxDepth} · 실행별 노드 {input.budget?.maxNodes} · 시도 {input.budget?.maxAttempts}
             {' · '}확률 분기 {input.budget?.maxSplits} · 가설 한도 {input.teamSpec.budget}</p>
@@ -87,13 +94,27 @@ export function LobbyResults({ runs }: { runs: Run[] }) {
                             const [low, high] = victoryInterval(row);
                             const baseline = reference && row !== reference ? victoryInterval(reference) : undefined;
                             const evidence = row.evidence;
-                            return <p key={ally.id}>아군 {ally.id} · 조건부 승률 {percentage(low)}% ~ {percentage(high)}%
+                            return <div key={ally.id}><p>아군 {ally.id} · 조건부 승률 {percentage(low)}% ~ {percentage(high)}%
                                 {baseline && <> · 첫 실행 대비 {percentage(low-baseline[1])} ~ {percentage(high-baseline[0])}%p</>}
                                 {evidence.kind === 'exact' && <> · 미탐색 {percentage(fraction(evidence.unexplored))}%
                                     {' · '}미확정 {percentage(fraction(evidence.indeterminate))}%
                                     {' · '}정책 거부 {percentage(fraction(evidence.policyRejected))}% · 오류 {percentage(fraction(evidence.error))}%</>}
                                 {evidence.kind === 'error' && <> · 평가 오류 {evidence.message}</>}
-                            </p>;
+                            </p>
+                            {witness&&<section aria-label={'아군 '+ally.id+' · '+candidate.id+' 대표 경로'}>
+                                <Button type="button" size="compact" disabled={witness.disabled||pending||evidence.kind==='error'}
+                                    onClick={()=>void findPaths(run,ally.id,candidate.id)}>대표 승패 기보 찾기</Button>
+                                {trace?.run===run&&trace.policyId===ally.id&&trace.hypothesisId===candidate.id&&<>
+                                    {trace.problem&&<p role="alert">{trace.problem}</p>}
+                                    {trace.paths&&(['win','loss'] as const).map(kind=>{
+                                        const path=trace.paths![kind],name=kind==='win'?'승리':'패배';
+                                        return path?<Button type="button" key={kind} size="compact" disabled={witness.disabled||pending}
+                                            onClick={()=>witness.open(path)}>{name} 기보 열기</Button>
+                                            :<p key={kind}>평가 범위에서 관측된 {name} 경로 없음 (불가능을 의미하지 않음)</p>;
+                                    })}
+                                </>}
+                            </section>}
+                            </div>;
                         })}
                         <details><summary>성장·계정 가설 근거</summary>
                             {candidate.accountUncertainty.length > 0 && <p>{candidate.accountUncertainty.join(' · ')}</p>}
@@ -103,13 +124,15 @@ export function LobbyResults({ runs }: { runs: Run[] }) {
                 </section>;
             })}
         </>}
-    </section>)}</>;
+    </section>;})}</>;
 }
 
-export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,recordEvaluation,save,updateDraft}:Props) {
+export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,openWitness,recordEvaluation,save,updateDraft}:Props) {
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
     const [side,setSide]=useState('');
+    const [initialGaugeRandom,setInitialGaugeRandom]=useState<'on'|'off'>('on');
+    const [opponentGauges,setOpponentGauges]=useState(['','','','']);
     const [skill,setSkill]=useState('');
     const [profiles,setProfiles]=useState('');
     const [profileBudget,setProfileBudget]=useState('4');
@@ -123,11 +146,17 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const [running,setRunning]=useState(false);
     const [error,setError]=useState('');
     const [rows,setRows]=useState<Row[]>([]);
+    const [threshold,setThreshold]=useState('50');
+    const [singleSnapshot,setSingleSnapshot]=useState<string>();
+    const currentSignature=JSON.stringify({ team:side||draft.teams[0]||'blue', participants:draft.participants.filter(p=>p.team===(side||draft.teams[0]||'blue')) });
+    const staleSingle=!!singleSnapshot&&singleSnapshot!==currentSignature;
     const [lineups,setLineups]=useState<Lineup[]>([]);
     const [lineupName,setLineupName]=useState('');
     const [applied,setApplied]=useState<{ before:Draft; after:Draft }>();
     const [lineupError,setLineupError]=useState('');
     const currentLineups=lineups.filter(row=>row.team===(side||draft.teams[0]||'blue'));
+    const evaluatedLineups=[...new Map(rows.flatMap(row=>row.lineup&&row.lineupIndex!==undefined?[[row.lineupIndex,row.lineup] as const]:[])).entries()]
+        .sort(([a],[b])=>a-b);
     const teamId=side||draft.teams[0]||'blue';
     const allies=draft.participants.filter(p=>p.team===teamId);
     const tables=uploadedTables.length?uploadedTables:lobbyStaticTables(session?.input.files??[]);
@@ -155,7 +184,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const canUndo=!!applied&&JSON.stringify(draft)===JSON.stringify(applied.after);
     async function evaluate(compare=false){
         if(disabled||!catalog||(!compare&&!allies.length)||(compare&&currentLineups.length<2)||!teams.length||!consent||!tables.length)return;
-        setError('');setRows([]);setRunning(true);
+        setError('');setRows([]);setSingleSnapshot(compare?undefined:currentSignature);setRunning(true);
         try {
             const maxDepth=integer(depth,1,250), maxNodes=integer(nodes,1,5000), budget=integer(profileBudget,1,12);
             const config = profiles.trim() ? profileInput.parse(JSON.parse(profiles)) : {};
@@ -177,7 +206,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             let opponentTeam='pvp-lobby-red';while(draft.teams.includes(opponentTeam))opponentTeam+='-x';
             for(const match of teams){
                 const answers=entries.map(entry=>({slot:match.slot,power:match.displayedPower??undefined,runs:[],
-                    lineup:entry.lineup,lineupIndex:entry.lineupIndex}) as Row);
+                    lineup:entry.lineup,lineupIndex:entry.lineupIndex,evaluatedAllies:structuredClone(entry.participants),evaluatedTeam:teamId}) as Row);
                 try{
                     if(match.problem)throw new Error(match.problem);
                     const normalized=lobbyImport(match,tables);
@@ -189,7 +218,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         if(row.position!==i+1||row.definitionId!==original.CharID)throw new Error('조립 결과의 자리 매핑이 일치하지 않습니다.');
                         if (!row.contentId) throw new Error('상대 전투 콘텐츠의 정의를 찾지 못했습니다.');
                         let id='pvp-lobby-slot-'+(i+1);while(occupied.has(id))id+='-x';
-                        return emptyParticipant(id,row.contentId,opponentTeam);
+                        const participant = emptyParticipant(id,row.contentId,opponentTeam);
+                        return { ...participant, stats: { ...participant.stats, gauge: opponentGauges[i] } };
                     });
                     const units=participants.map(p=>p.definition);
                     const diagnostics=[...new Set(assembly.characters.flatMap(row=>[
@@ -205,7 +235,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         answer.units=units;answer.diagnostics=diagnostics;
                         try{
                             if(compare)eligibleLobbyLineup(original,session?.result);
-                            const battle:Draft={...draft,mode:'pvp',limit:'250',teams:[teamId,opponentTeam],
+                            const battle:Draft={...draft,mode:'pvp',limit:'250',initialGaugeRandom,teams:[teamId,opponentTeam],
                                 participants:[...original,...participants],actions:[]};
                             const scenario=generateScenario(battle,current);
                             if(current.documents.length+1>maxDslDocuments)throw new Error('전투 문서 한도를 초과했습니다.');
@@ -232,7 +262,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                                         if (!slot.levels) throw new Error('조립된 스킬 강화가 없습니다.');
                                         const actor = ownedParticipant({ ...characters[i], stats:slot.stats, levels:slot.levels, skillLevels:slot.skillLevels },
                                             assembly.version, opponentTeam, true);
-                                        return { ...actor, id:p.id };
+                                        return { ...actor, id:p.id, stats: { ...actor.stats, gauge: p.stats.gauge } };
                                     });
                                     answer.start = [...current.documents, generateScenario({ ...battle, participants:[...original,...preview] },current)];
                                 } catch { /* The evaluation remains available if the optional start preview cannot be assembled. */ }
@@ -265,6 +295,21 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         setTables(lobbyStaticTables(await Promise.all(files.map(async f=>({file:f.name,source:await f.text()})))));
                     }catch(err){setError(err instanceof Error?err.message:'정적 테이블 오류');}}}/></label>
             <p className="muted">{tables.length?'정적 테이블 '+tables.length+'개 사용':'내 계정에서 인벤토리를 함께 불러오거나 정적 테이블을 직접 선택하세요.'}</p>
+            <label>초기 행동 게이지 난수<select aria-label="초기 행동 게이지 난수" value={initialGaugeRandom} disabled={disabled}
+                onChange={e=>{setInitialGaugeRandom(e.target.value === 'on' ? 'on' : 'off');setRows([]);}}>
+                <option value="on">ON · 0~5%p 균등 격자 (잠정 모델)</option>
+                <option value="off">OFF · 설정된 초기 AG 사용</option>
+            </select></label>
+            <details><summary>상대 초기 AG 설정</summary>
+                {opponentGauges.map((gauge, index) => <label key={index}>상대 {index + 1}번 초기 AG (%)
+                    <input type="number" min="0" step="any" placeholder="0" value={gauge} disabled={disabled}
+                        onChange={e=>{
+                            const value = e.target.value;
+                            setOpponentGauges(previous => previous.map((entry, slot) => slot === index ? value : entry));
+                            setRows([]);
+                        }}/>
+                </label>)}
+            </details>
             <label>아군 진영<select aria-label="PvP 아군 진영" value={teamId} disabled={disabled}
                 onChange={e=>{setSide(e.target.value);setRows([]);}}>
                 {draft.teams.map(t=><option key={t}>{t}</option>)}</select></label>
@@ -272,11 +317,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                 onChange={e=>{setSkill(e.target.value);setRows([]);}}>
                 <option value="">선택</option>
                 <option value="5">슬롯 S1–S3 Lv.5 가정</option><option value="1">슬롯 S1–S3 Lv.1 가정</option></select></label>
-            <details><summary>자리별 성장·계정 후보</summary>
-                <p>JSON의 slots에 자리 순서대로 후보 배열 네 개를 입력하세요. accountProfiles의 각 후보는 네 자리에 함께 적용됩니다.</p>
-                <label>가설 후보 JSON<textarea value={profiles} disabled={disabled} onChange={e=>{setProfiles(e.target.value);setRows([]);}}
-                    placeholder={'{"accountProfiles":[{"id":"도감 1","archiveLevel":1}]}'}/></label>
-            </details>
+            <PvpProfileEditor value={profiles} change={value=>{setProfiles(value);setRows([]);}} skill={skill} teams={teams} disabled={disabled}/>
             <PolicyControl side="아군" choice={allyChoice} priority={allyPriority} disabled={disabled}
                 change={value=>{setAllyChoice(value);setRows([]);}} setPriority={value=>{setAllyPriority(value);setRows([]);}}/>
             <PolicyControl side="상대" choice={rivalChoice} priority={rivalPriority} disabled={disabled}
@@ -312,21 +353,54 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             {error&&<p role="alert">{error}</p>}
             {rows.length>0&&<section aria-label="PvP 조건부 승률 결과">
                 <p>가설 간 차이는 각 상대의 첫 조립 성공 실행과 비교합니다. 확률 상한에는 미확정 경로, 정책 거부 및 미탐색 질량이 포함됩니다.</p>
+                {staleSingle&&<p role="alert">평가 당시 아군과 현재 편성이 다릅니다. 아래는 이전 편성의 결과입니다. 현재 편성으로 다시 평가하세요.</p>}
                 {rows.some(row=>row.lineup)&&<p>동일 로비 편성 비교 · 기준과 대안을 각각 표시합니다. 평가 불가나 미탐색을 패배로 해석하지 않습니다.</p>}
+                {rows.some(row=>row.lineup)&&rows.length===evaluatedLineups.length*teams.length&&!running&&
+                    <Button type="button" size="compact" variant="outline" disabled={disabled} onClick={()=>{
+                        try{
+                            recordEvaluation(captureComparison(evaluatedLineups.map(([,l])=>l.name),teams.map(t=>t.slot),rows.map(row=>({
+                                lineupIndex:row.lineupIndex!,slot:row.slot,error:row.error,
+                                record:row.runs.length&&row.units?capturePvp(row.slot,row.units,row.runs,row.capturedAt!):undefined
+                            })),new Date().toISOString()));
+                        }catch(error){setError(error instanceof Error?error.message:'비교 보관 준비 오류');}
+                    }}>전체 비교 작업공간에 보관</Button>}
+                {rows.some(row=>row.lineup)&&<section aria-label="공격 기준 비교">
+                    <label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
+                    {threshold.trim() && Number.isInteger(Number(threshold)) && Number(threshold)>=0 && Number(threshold)<=100
+                        ? <><p>가설·정책마다 별도 판정합니다. 조립 및 탐색 누락은 패배가 아닙니다.</p>
+                        <table className="run-compare-table"><thead><tr><th>아군 편성</th>{teams.map(t=><th key={t.slot}>상대 {t.slot}</th>)}</tr></thead>
+                            <tbody>{evaluatedLineups.map(([index,lineup])=><tr key={lineup.name}><th>{lineup.name}</th>{teams.map(t=>{
+                                const row=rows.find(r=>r.slot===t.slot&&r.lineupIndex===index);
+                                const score=thresholdSummary(row?.runs??[],Number(threshold));
+                                return <td key={t.slot} aria-label={lineup.name+' 상대 '+t.slot}>
+                                    {score.decision==='met'?'기준 충족':score.decision==='not_met'?'기준 미충족':'불확정'}
+                                    <small> · 평가 {score.evaluated}/{score.expected} · 누락 {score.missing} · 불완전 {score.incomplete}{row?.error?' · 조립 불가':''}</small>
+                                    {row?.runs.length?<details><summary>정책·가설별 범위</summary>{row.runs.map(run=><div key={run.policy}>
+                                        <p>상대 {run.policy} · 조립 불가 {run.result?.coverage.unassemblable??'미확인'} · 미탐색 {run.result?.coverage.unexplored??'미확인'}</p>
+                                        {run.result?.evaluation?.policies.flatMap(policy=>policy.results.map((evidence,i)=>{
+                                            const [low,high]=victoryInterval(evidence);
+                                            return <p key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {percentage(low)}% ~ {percentage(high)}%</p>;
+                                        }))}
+                                    </div>)}</details>:null}
+                                </td>;
+                            })}</tr>)}</tbody>
+                        </table></> : <p>0~100 정수 기준을 지정하세요.</p>}
+                </section>}
                 {rows.map(row=><section key={row.slot+':'+(row.lineupIndex??'single')} aria-label={'상대 '+row.slot+(row.lineup?' · '+row.lineup.name:'')}>
                     <h3>상대 {row.slot}{row.lineup&&' · '+(row.lineupIndex===0?'기준: ':'대안: ')+row.lineup.name}</h3>
-                    {row.lineup&&<><details><summary>사용한 아군과 장비</summary>
-                        {row.lineup.draft.participants.filter(p=>p.team===row.lineup?.team).map(p=><p key={p.id}>
-                            {p.definition} · {p.imported?.gear.length?p.imported.gear.map(g=>(g.name??g.definitionId)+(g.enhancement!==null?' +'+g.enhancement:'')).join(', '):
+                    {!row.lineup&&staleSingle&&<p>이전 편성의 평가 (현재 편성과 다름)</p>}
+                    {row.evaluatedAllies&&<details><summary>평가한 아군과 장비 · {row.evaluatedTeam}</summary>
+                        {row.evaluatedAllies.map(p=><p key={p.id}>
+                            {p.definition} · {Object.entries(p.stats).map(([k,v])=>k+': '+v).join(', ')} · {p.imported?.gear.length?p.imported.gear.map(g=>(g.name??g.definitionId)+(g.enhancement!==null?' +'+g.enhancement:'')).join(', '):
                                 p.equipment.map(id=>id+(p.equipmentRanks?.[id]?.enhancement!==undefined?' +'+p.equipmentRanks[id].enhancement:'')).join(', ')||'장착 효과 없음'}
                         </p>)}
-                    </details>
-                    {!!row.runs.length&&<Button type="button" size="compact" variant="outline" disabled={disabled||!catalog||!!applied}
+                    </details>}
+                    {row.lineup&&<>{!!row.runs.length&&<Button type="button" size="compact" variant="outline" disabled={disabled||!catalog||!!applied}
                         onClick={()=>applyLineup(row.lineup!)}>이 로비 편성 적용</Button>}</>}
                     {row.units&&<p>{row.units.join(' · ')}</p>}
                     {row.power!==undefined&&<p>표시 전투력 {row.power.toLocaleString('ko-KR')} (참고)</p>}
                     {row.error&&<p role="alert">조립 불가 · {row.error}</p>}
-                    <LobbyResults runs={row.runs}/>
+                    <LobbyResults runs={row.runs} witness={{disabled,run,open:openWitness}}/>
                     {!!row.diagnostics?.length&&<details><summary>조립 제약</summary>{row.diagnostics.map(d=><p key={d}>{d}</p>)}</details>}
                     {row.start&&<Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}

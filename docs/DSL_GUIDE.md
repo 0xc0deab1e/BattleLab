@@ -36,6 +36,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `act ID SKILL [TARGET ...]`는 스케줄러 순서에 맞춘 명시적 스킬 선택이다. 대상을 지정하지 않은 스킬은 `self` 등 효과 내 선택자를 사용할 수 있다. 행동 가능한 객체의 계획이 비어 있으면 입력 필요 오류를, 다른 객체가 지정되면 순서 불일치 오류를 보고한다. 실제 행동 불가나 사용 가능한 스킬이 없는 턴만 엔진에서 건너뛴다. 턴 한도나 종료 시 소진되지 않은 행동이 있으면 실행 오류를 보고한다.
 
+`(initial_gauge_random on)`은 설정된 각 초기 AG에 독립 균등 0~5%p를 한 번 더한다. `off`와 생략은 기존 초기 AG와 난수 소비를 유지한다. Seed와 Exact는 같은 1%p 간격 유한 격자에서 계산한다. 정산은 인스턴스 ID 순으로 입장 효과보다 앞서고, 이후 기존 AG 및 속도 규칙을 사용한다. 2023 도움말 인용과 2024 가이드의 범위가 다르므로 이 격자와 입장 순서는 개발 가정이다. [#597 합성 검산과 근거](https://github.com/0xc0deab1e/BattleLab/issues/597)
+
 ## 효과와 상태
 
 `(targets self (spend_hp VALUE))`는 행동자의 HP를 직접 지불하고 `hp_cost_paid`와 `hp_changed`를 남긴다. 성공 뒤 HP가 1 이상이어야 하며 지불할 수 없으면 행동 실행에 오류를 반환한다. 스킬 사용 가능 조건에는 `select_when`으로 필요한 HP를 지정할 수 있다. 이 비용에는 실드, 피해 감소, 피해 분담 및 공격 반응을 적용하지 않는다.

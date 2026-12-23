@@ -19,7 +19,7 @@ ROW_KEYS = {
     "awakening": ("id",), "monad": ("id",), "guildMaxHp": ("level",),
     "titleMaxHp": ("group", "title"), "enchant": ("subType", "level"),
     "breakLimits": ("id",), "singularity": ("subType", "enchantType", "level"),
-    "artifacts": ("id",), "trust": ("id",),
+    "artifacts": ("id",), "trust": ("id",), "personalGift": ("id",),
 }
 SOURCE = {
     "game-version.json": {"resVersion"},
@@ -32,15 +32,24 @@ SOURCE = {
     "damage/growth.json": {"resVersion", "transcend", "archive", "maxLevelSteps", "awakening",
                           "monad", "guildMaxHp", "titleMaxHp"},
 }
+# GV902/903 exports the following additional *separate* source tables.
+# Do not silently accept arbitrary extra keys or merge alternate forms into the hero index.
+EXTENDED_SOURCE = {
+    "damage/characters.json": {"forms"},
+    "damage/buffs.json": {"groups", "tooltipGroups"},
+    "damage/growth.json": {"personalGift"},
+}
+EXTENSION_TABLES = {"forms", "groups", "tooltipGroups", "personalGift"}
+
 KINDS = {
     "characters": "character", "skills": "skill", "pieces": "equipment",
     "publicCharacters": "character", "publicSkills": "skill",
 }
 RENDER = {"name", "nickname", "icon", "profile", "voiceActor", "costumes", "appearances",
           "description", "desc", "text", "localizedNames", "recommendedSets"}
-REFS = {"skills", "buffIds", "buffId", "mainOptionGroups", "subOptionGroups", "uniqueOptionGroups",
+REFS = {"skills", "buffIds", "buffId", "dailyGiftBuffId", "mainOptionGroups", "subOptionGroups", "uniqueOptionGroups",
         "setOptionGroups", "breakLimitGroup", "characterId", "baseId", "fusionId", "targetId", "characterLimit"}
-BUFF_LINKS = {"buffId", "buffIds"}
+BUFF_LINKS = {"buffId", "buffIds", "dailyGiftBuffId"}
 
 class SourceError(ValueError):
     pass
@@ -90,9 +99,9 @@ def raw_id(value, where, numeric=True):
     require(isinstance(value, str) and re.fullmatch(regex, value), where, "invalid source ID")
     return value
 
-def index(value, where):
+def index(value, where, require_data=True):
     object_of(value, where)
-    require(value, where, "empty source table")
+    require(value or not require_data, where, "empty source table")
     for key, row in value.items():
         raw_id(key, where)
         shape(row, {"id"}, where)
@@ -136,7 +145,7 @@ def links(node, where, buffs):
         for name, value in node.items():
             path = f"{where}/{name}"
             if name in BUFF_LINKS:
-                refs = [raw_id(value, path, False)] if name == "buffId" else id_array(value, path, False)
+                refs = id_array(value, path, False) if name == "buffIds" else [raw_id(value, path, False)]
                 require(all(ref in buffs for ref in refs), path, "missing referenced buff: " +
                         ", ".join(ref for ref in refs if ref not in buffs))
             else:
@@ -153,24 +162,40 @@ class Snapshot:
     data: dict
     slots: dict
     owners: dict
+    formOwners: dict
 
 def snapshot(directory, revision):
-    files, hashes = {}, {}
+    files, hashes, extended = {}, {}, set()
     for name, expected in SOURCE.items():
         data, hashes[name] = load_json(directory / name)
         object_of(data, name)
         if expected is not None:
-            require(data.keys() == expected, name,
-                    f"unsupported schema: expected {', '.join(sorted(expected))}")
+            extras = EXTENDED_SOURCE.get(name)
+            if extras and data.keys() == expected | extras:
+                extended.add(name)
+            else:
+                require(data.keys() == expected, name,
+                        f"unsupported schema: expected {', '.join(sorted(expected))}" +
+                        (f" or extended keys {', '.join(sorted(extras))}" if extras else ""))
         files[name] = data
     version = files["game-version.json"]["resVersion"]
     require(isinstance(version, str) and re.fullmatch(r"\d+(?:\.\d+)+", version),
             "game-version.json", "invalid resVersion")
+    require(not extended or extended == EXTENDED_SOURCE.keys(), "damage",
+            "unsupported schema: incomplete extended source tables")
+    # The pinned versions have known layouts. Future versions are allowed only
+    # when every loaded file matches one of these exact, coherent profiles.
+    if version in {"1.11.902", "1.11.903"}:
+        require(extended, "damage", "unsupported schema: extended tables required for " + version)
+    if version == "1.11.802":
+        require(not extended, "damage", "unsupported schema: base tables required for " + version)
     for name in SOURCE:
         if name.startswith("damage/"):
             require(files[name]["resVersion"] == version, name, f"resVersion must be {version}")
     damage = files["damage/characters.json"]
     chars = index(damage["characters"], "damage characters")
+    forms = index(damage["forms"], "damage forms", require_data=False) if extended else {}
+    require(not (forms.keys() & chars.keys()), "forms", "form ID overlaps playable character ID")
     skills = index(damage["skills"], "damage skills")
     visible_chars = index(files["characters.json"], "public characters")
     visible_skills = index(files["skills.json"], "public skills")
@@ -179,10 +204,16 @@ def snapshot(directory, revision):
     require(object_of(buffs, "buffs"), "buffs", "empty source table")
     for ident, levels in buffs.items():
         raw_id(ident, "buffs", False)
-        rows(levels, f"buffs/{ident}", True)
-    slots, owners = {}, defaultdict(set)
-    for ident, char in chars.items():
-        where = f"characters/{ident}"
+        for level in rows(levels, f"buffs/{ident}", True):
+            object_of(level, f"buffs/{ident}")
+    slots, owners, form_owners = {}, defaultdict(set), defaultdict(set)
+    for ident, char in {**chars, **forms}.items():
+        is_form = ident in forms
+        where = f"{'forms' if is_form else 'characters'}/{ident}"
+        if is_form:
+            shape(char, {"baseId", "changeType"}, where)
+            require(raw_id(char["baseId"], where) in chars, where, "missing referenced base character")
+            raw_id(char["changeType"], where, False)
         shape(char, {"skills", "baseStats", "evolution"}, where)
         base = object_of(char["baseStats"], where)
         require(base, where, "empty base stats")
@@ -193,15 +224,18 @@ def snapshot(directory, revision):
         rows(char["evolution"], where)
         if "trust" in char:
             rows(char["trust"], where)
-        slots[ident] = {}
+        char_slots = {}
         for slot in rows(char["skills"], where, True):
             shape(slot, {"slot", "id"}, where)
             number = integer(slot["slot"], where)
             skill_id = raw_id(slot["id"], where)
-            require(number not in slots[ident], where, f"duplicate skill slot {number}")
+            require(number not in char_slots, where, f"duplicate skill slot {number}")
             require(skill_id in skills, where, f"missing referenced damage skill {skill_id}")
-            slots[ident][number] = skill_id
-            owners[skill_id].add(ident)
+            char_slots[number] = skill_id
+            (form_owners if is_form else owners)[skill_id].add(ident)
+        if is_form:
+            continue
+        slots[ident] = char_slots
         public = shape(visible_chars[ident], {"skills"}, f"public characters/{ident}")
         for skill in id_array(public["skills"], f"public characters/{ident}"):
             require(skill in visible_skills, f"public characters/{ident}", f"missing referenced public skill {skill}")
@@ -241,20 +275,69 @@ def snapshot(directory, revision):
     buff_export = files["damage/buffs.json"]
     rows(buff_export["trust"], "trust")
     rows(buff_export["unresolved"], "unresolved")
-    validation_tables = {"characters": chars, "skills": raw_skills, "equipment": equipment,
-                         "growth": growth, "trust": buff_export["trust"]}
+    buff_groups = object_of(buff_export["groups"], "buff groups") if extended else {}
+    tooltip_groups = object_of(buff_export["tooltipGroups"], "tooltip groups") if extended else {}
+    for ident, group in buff_groups.items():
+        where = f"groups/{raw_id(ident, 'groups')}"
+        shape(group, {"buffIds"}, where)
+        require(group.keys() <= {"buffIds", "rates", "all"}, where, "unsupported group fields")
+        refs = id_array(group["buffIds"], where, False)
+        require(refs, where, "empty buff group")
+        if "rates" in group:
+            rates = rows(group["rates"], where)
+            require(len(rates) == len(refs) and all(type(rate) is int and rate >= 0 for rate in rates),
+                    where, "invalid group rate vector")
+        if "all" in group:
+            require(type(group["all"]) is bool, where, "expected boolean all flag")
+    for ident, group in tooltip_groups.items():
+        where = f"tooltipGroups/{raw_id(ident, 'tooltipGroups')}"
+        require(all(type(value) is int and value >= 0 for value in rows(group, where, True)),
+                where, "expected numeric tooltip IDs")
+        # These are tooltip IDs, not executable buff IDs. No cross-table inference.
+    for ident, levels in buffs.items():
+        if extended:
+            for level in levels:
+                if isinstance(level, dict) and level.get("type") == "BT_GROUP":
+                    where = f"buffs/{ident}"
+                    group_id = integer(level.get("value"), where)
+                    require(str(group_id) in buff_groups, where, "missing referenced buff group")
+    personal = growth.get("personalGift", {})
+    for ident, gift in personal.items():
+        where = f"personalGift/{raw_id(ident, 'personalGift')}"
+        raw_id(gift["id"], where)
+        shape(gift, {"groupId", "groupType", "nodeType", "applyType", "applyTypeValue",
+                     "requireMainNodeId", "requireMainNodeLevel", "levels"}, where)
+        raw_id(gift["groupId"], where)
+        for field in ("groupType", "nodeType", "applyType"):
+            raw_id(gift[field], where, False)
+        integer(gift["applyTypeValue"], where)
+        main_id = raw_id(gift["requireMainNodeId"], where)
+        integer(gift["requireMainNodeLevel"], where)
+        require(main_id == "0" or main_id in personal and main_id != ident and
+                personal[main_id].get("groupId") == gift["groupId"], where,
+                "missing or invalid personal gift prerequisite")
+        for level in by_level(gift["levels"], where).values():
+            shape(level, {"optionType", "value"}, where)
+            raw_id(level["optionType"], where, False)
+            integer(level["value"], where)
+    validation_tables = {"characters": chars, "forms": forms, "skills": raw_skills, "equipment": equipment,
+                         "growth": growth, "trust": buff_export["trust"], "groups": buff_groups}
     for k, v in validation_tables.items():
         links(v, k, buffs)
     diagnostics = sorted({(key, group_id) for piece in pieces.values()
                           for key in ("mainOptionGroups", "subOptionGroups") for group_id in piece[key]
                           if group_id not in groups["optionGroups"]})
     return Snapshot({"resVersion": version, "upstreamRevision": revision, "sha256": hashes,
+                     "sourceProfile": "extended" if extended else "base",
+                     "extensionRows": {"forms": len(forms), "groups": len(buff_groups),
+                                       "tooltipGroups": len(tooltip_groups), "personalGift": len(personal)},
                      "unresolvedBuffCount": len(buff_export["unresolved"]),
                      "unresolvedOptionGroups": [[key, ident] for key, ident in diagnostics]},
                     {"characters": chars, "skills": raw_skills, "pieces": pieces, "buffs": buffs,
                      "trust": keyed(buff_export["trust"], "trust"), "unresolved": buff_export["unresolved"],
                      "publicCharacters": visible_chars, "publicSkills": visible_skills,
-                     **groups, **equipment_detail, **growth}, slots, owners)
+                     "forms": forms, "groups": buff_groups, "tooltipGroups": tooltip_groups,
+                     **groups, **equipment_detail, **growth, "personalGift": personal}, slots, owners, form_owners)
 
 def content_index(repo):
     pack = (repo / "content/packs/outerplane").resolve()
@@ -300,9 +383,25 @@ def changed(before, after, path=()):
         # Arrays carry order (hits, DSL-sensitive effects). Never sort or align them heuristically.
         yield path, before, after
 
-def category(table, path, row):
+def without_display(node, keys):
+    if isinstance(node, dict):
+        return {key: without_display(value, keys) for key, value in node.items() if key not in keys}
+    if isinstance(node, list):
+        return [without_display(child, keys) for child in node]
+    return node
+
+def category(table, path, row, old, new):
     if table.startswith("public") and path and path[0] in RENDER:
         return "presentation"
+    # A change to a whole ordered row/level array is display-only only when the
+    # remaining structure is exactly equal, including any tooltip variables.
+    if table.startswith("public") and not list(changed(without_display(old, RENDER), without_display(new, RENDER))):
+        return "presentation"
+    if table == "buffs" and not list(changed(without_display(old, {"noIcon", "tooltipId"}),
+                                             without_display(new, {"noIcon", "tooltipId"}))):
+        return "presentation"
+    if table in EXTENSION_TABLES or table == "characters" and path == ("dailyGiftBuffId",):
+        return "extended-source"
     if any(key in REFS for key in path):
         return "references"
     if path and path[-1] in {"active", "enabled", "isActive", "isEnabled", "disabled"}:
@@ -358,10 +457,18 @@ def report(before, after, mapping):
             kind = KINDS.get(table)
             existence = ("added" if ident is not None and ident not in a else
                          "removed" if ident is not None and ident not in b else "modified")
-            cls = existence if existence != "modified" else category(table, field, b.get(ident, {}) if table == "pieces" else {})
+            cls = existence if existence != "modified" else category(
+                table, field, b.get(ident, {}) if table == "pieces" else {}, old, new)
             # Avoid reporting localized prose or wholesale added rows as candidate data.
             item = {"table": table, "sourceId": ident, "path": pointer(field) if field else "",
                     "change": cls, "rowKind": kind}
+            form_ids = sorted(before.formOwners.get(ident, set()) | after.formOwners.get(ident, set())) if table == "skills" else []
+            if table in EXTENSION_TABLES or cls == "extended-source":
+                item["reviewScope"] = "extension-table; manual, not playable registration"
+            if form_ids:
+                item["formOwnerIds"] = form_ids
+                if not before.owners.get(ident) and not after.owners.get(ident):
+                    item["reviewScope"] = "form-owned skill; manual, not playable registration"
             def scalar(value):
                 # Retain exact raw symbols only where the field is a known reference or rule key.
                 return (value is None or type(value) in (int, float, bool) or bool(
@@ -376,7 +483,8 @@ def report(before, after, mapping):
                     scalar(old) and scalar(new) or cls == "references" and ref_list(old) and ref_list(new)):
                 item.update(before=old, after=new)
             modifications.append(item)
-            if existence == "added" and table in {"characters", "skills", "pieces"}:
+            if (existence == "added" and table in {"characters", "skills", "pieces"}
+                    and not (table == "skills" and form_ids and not after.owners.get(ident))):
                 owners = (sorted(after.owners.get(ident, ())) if table == "skills" else
                           [b[ident]["characterLimit"]] if table == "pieces"
                           and isinstance(b[ident].get("characterLimit"), str) else [])
@@ -404,7 +512,7 @@ def report(before, after, mapping):
                        for delta, _, _ in changes):
                     continue
                 owners = before.owners.get(ident, set())
-                if owners != after.owners.get(ident, set()) or len(owners) != 1:
+                if owners != after.owners.get(ident, set()) or len(owners) != 1 or form_ids:
                     continue
                 matched = [mapping[hero] for hero in sorted(owners) if hero in mapping]
                 if not matched:
@@ -413,10 +521,17 @@ def report(before, after, mapping):
                 continue
             update = {**item, "content": matched, "disposition": "numeric operand review only"}
             if table == "skills":
-                update["relatedBuffChanges"] = sorted({buff for level in b[ident]["levels"].values()
-                                                       for buff in level["buffIds"]} & changed_buffs)
+                refs = {buff for level in b[ident]["levels"].values() for buff in level["buffIds"]}
+                update["relatedBuffChanges"] = sorted(refs & changed_buffs)
+                from outerplane_static_update import reachable_buff_groups
+                old_context = reachable_buff_groups(before, refs)
+                new_context = reachable_buff_groups(after, refs)
+                if old_context != new_context:
+                    update["relatedGroupChanges"] = True
             updates.append(update)
-    return {"schema": 1, "adapter": "outerpedia-generated-v1", "before": before.metadata, "after": after.metadata,
+    return {"schema": 1, "adapter": "outerpedia-generated-v2" if "extended" in {
+                before.metadata["sourceProfile"], after.metadata["sourceProfile"]} else "outerpedia-generated-v1",
+            "before": before.metadata, "after": after.metadata,
             "counts": dict(Counter(item["change"] for item in modifications)),
             "changes": modifications, "sourceIdReplacements": remaps, "updateCandidates": updates,
             "registrationCandidates": registrations,

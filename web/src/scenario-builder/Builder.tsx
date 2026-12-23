@@ -33,7 +33,7 @@ import {cardCharacter} from './assembledCard';
 import { GrowthBattle, type BattleCandidate, type ComparisonBattle } from './GrowthBattle';
 import type { Comparison } from '../workspace/model';
 import { OpponentAnalysis } from './OpponentAnalysis';
-import type { PvpRecord } from './pvpRecord';
+import type { PvpArchive } from './pvpRecord';
 import { PvpLobbyAnalysis } from './PvpLobbyAnalysis';
 import type { OpponentEvaluationRequest, OpponentEvaluationResult, OpponentTeamSpecRequest, OpponentTeamSpecResult } from '../contracts/protocol';
 import { OpponentLineup } from './OpponentLineup';
@@ -53,7 +53,7 @@ type Props = {
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
     evaluateOpponents: (request: OpponentEvaluationRequest) => Promise<OpponentEvaluationResult | undefined>;
     evaluateLobby: (request: OpponentTeamSpecRequest) => Promise<OpponentTeamSpecResult | undefined>;
-    recordLobby: (record: PvpRecord) => void;
+    recordLobby: (record: PvpArchive) => void;
     openOpponentWitness: (witness: OpponentWitness) => void;
     compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
@@ -753,7 +753,7 @@ export function Builder(props: Props) {
             accountConsent={props.accountConsent} account={props.accountRequest} catalogRequest={props.catalogRequest}
             updateDraft={setDraft}
             recordEvaluation={props.recordLobby}
-            run={props.evaluateLobby} open={docs=>props.execute(docs,'prepare')}
+            run={props.evaluateLobby} open={docs=>props.execute(docs,'prepare')} openWitness={props.openOpponentWitness}
             save={(file,source)=>setWarning(download(file,source))}/></div>
         <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={goalActors} statuses={catalog?.statuses ?? []} statusNames={statusNames} display={goalLabels}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem

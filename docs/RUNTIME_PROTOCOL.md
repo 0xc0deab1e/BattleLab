@@ -74,6 +74,8 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 `requireBattleEnd: true`는 전투 종료까지 도달하지 못한 경로를 실패로 확정하지 않는다. Exact의 행동 깊이·전투 턴 한도는 미탐색 질량으로 남기며 Seed의 해당 경로는 미확정으로 남긴다. 로비 비교는 이 옵션과 승리 목표를 함께 사용한다.
 
+초기 AG 난수는 시나리오 DSL의 `initial_gauge_random`으로 설정한다. ON의 입장 사건 `initial_gauge_rolled`는 `unitId`, 정수 %p `bonus`, 입장 효과 적용 전의 유리수 `gauge`를 보존한다. Seed 실행의 준비 상태·기보에는 기존 Seed와 함께 기록된다. Exact에서는 `initial_gauge` 요청과 수치 결과가 분기 경로에 남으며 기존 시도·분기 한도에서 미탐색 질량을 보존한다. PvP 로비는 ON을 기본 제안하며 조건부 승률은 입력 모델을 따른다. [DSL](DSL_GUIDE.md#전투-객체와-구성)
+
 `evaluate_opponents`의 선택 필드 `witness: { policyId, hypothesisId }`는 지정한 결과 행에 `witnesses.win`과 `witnesses.loss`를 하나씩 반환한다. 각 기보는 같은 예산과 정책으로 관측한 Seed 또는 Exact 분기, 선택 행동, 입장 직후 상태, 최종 상태, 결과와 순서가 보존된 사건을 담는다. 미탐색·정책 거부·미확정 경로, 무승부와 제약 제외는 승패 기보에서 제외한다. 관측되지 않은 방향은 `null`이다. 결과 화면은 실행 시점의 문서·정책·가설 입력을 보존하며 기보를 기존 전투 타임라인에서 연다.
 
 ### 네 자리 상대 스펙 가설

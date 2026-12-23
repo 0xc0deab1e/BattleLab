@@ -12,6 +12,35 @@ def digest(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def reachable_buff_groups(snapshot, refs):
+    """Preserve ordered group/child semantics when the source exports them.
+
+    The base export lacked group members. Keep old context digests unchanged
+    for ordinary buffs; the appearance of a linked group forces re-review.
+    """
+    groups, children = {}, {}
+    pending = list(refs)
+    visited = set()
+    while pending:
+        ident = pending.pop()
+        if ident in visited:
+            continue
+        visited.add(ident)
+        for level in snapshot.data["buffs"][ident]:
+            if level.get("type") != "BT_GROUP":
+                continue
+            group_id = str(level.get("value"))
+            group = snapshot.data["groups"].get(group_id)
+            if group is None:
+                # Legacy exports provide no group table; cannot infer members.
+                continue
+            groups[group_id] = group
+            for child in group["buffIds"]:
+                children[child] = snapshot.data["buffs"][child]
+                pending.append(child)
+    return {"groups": groups, "buffs": children} if groups else None
+
+
 def context(snapshot, binding):
     """Capture the entire source row except for its explicitly writable operands."""
     source_id = binding["sourceId"]
@@ -30,10 +59,14 @@ def context(snapshot, binding):
     if binding["table"] == "characters":
         return digest(row)
     hero, slot = binding["heroId"], binding["sourceSlot"]
-    if snapshot.owners[source_id] != {hero} or snapshot.slots[hero][slot] != source_id:
+    if (snapshot.owners[source_id] != {hero} or snapshot.slots[hero][slot] != source_id
+            or snapshot.formOwners.get(source_id)):
         raise ValueError("Changed source skill ownership or slot")
     refs = {buff for level in row["levels"].values() for buff in level["buffIds"]}
     semantics = [row, {ref: snapshot.data["buffs"][ref] for ref in refs}]
+    groups = reachable_buff_groups(snapshot, refs)
+    if groups is not None:
+        semantics.append(groups)
     if binding.get("guardPublicSkill"):
         # Public skill metadata may contain semantics omitted from the narrow
         # combat extract. Keep its effect/variant links and non-display fields
