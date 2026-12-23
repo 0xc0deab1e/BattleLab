@@ -80,3 +80,15 @@ test('profile forms preserve omitted versus explicitly empty account assumptions
     assert.throws(()=>profileInput.parse({accountProfiles:[{id:'bad',gifts:{'2147483648':1}}]}));
     assert.throws(()=>profileInput.parse({slots:Array.from({length:4},()=>[{id:'bad',skills:{first:6}}])}));
 });
+
+import { seedCounts, seedExecutionCap } from '../src/scenario-builder/pvpSamples.ts';
+test('Seed counts preserve the requested denominator and each outcome',()=>{
+    const kinds=['success','failure','undetermined','policy_rejected','error','constraint_excluded'];
+    const summary={kind:'seed_summary',sampleCount:6,unrunSeedCount:2,groups:kinds.map(status=>({status,count:1}))};
+    assert.deepEqual(seedCounts(summary,8),{requested:8,executed:6,unrun:2,groups:Object.fromEntries(kinds.map(k=>[k,1]))});
+    assert.equal(seedCounts(summary,7),undefined);
+    assert.equal(seedCounts({...summary,groups:[{status:'success',count:2}]},8),undefined);
+    assert.deepEqual(seedCounts({kind:'seed',samples:kinds.map(status=>({status})),unrunSeeds:['6','7']},8),seedCounts(summary,8));
+    assert.equal(seedExecutionCap(64,5000,2,12),16);
+    assert.equal(seedExecutionCap(64,3000,1,1),64);
+});
