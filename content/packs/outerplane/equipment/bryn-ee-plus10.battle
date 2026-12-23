@@ -1,0 +1,3 @@
+(equipment bryn-ee-plus10
+  (damage_rate_modifier shield-self self (when (has_shield actor)) 600)
+  (damage_rate_modifier shield-ally other_allies (when (has_shield actor)) 600))

@@ -12,7 +12,8 @@
         "outerplane/bryn-team-growth",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-chain-transcendent-wg",
-        "outerplane/beth-chain-starter-penetration"
+        "outerplane/beth-chain-starter-penetration",
+        "outerplane/bryn-ee"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -23,10 +24,11 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
-      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Starter (첫 참가 시 참가자 관통력 +30%p, 전체 체인 완료까지; 일반 타격 정량)",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Starter (첫 참가 시 참가자 관통력 +30%p, 전체 체인 완료까지; 일반 타격 정량); #651 실드 보유 아군의 일반 피해율 +300‰ / +10 +600‰",
       "observations": [
         "observations/bryn.md",
         "observations/chain-audit-gv1-11-801.md",
@@ -47,14 +49,6 @@
           "specification": "카리스마가 일으키는 전용 반응/EE 상호작용",
           "missing": "부여와 지속은 표시하되 카리스마 소유자와 상대를 매개로 하는 별도 행동·EE 효과를 대체 구현하지 않았습니다.",
           "required": "charisma-reaction",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/bryn.md"
-        },
-        {
-          "subject": "장비 실드 보유 팀원 피해 +30/60%",
-          "specification": "장비 실드 보유 팀원 피해 +30/60%",
-          "missing": "지원하는 modifier 조건에는 수혜자 실드 여부가 없습니다.",
-          "required": "conditional-shield-aura",
           "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
           "observation": "observations/bryn.md"
         }
@@ -203,6 +197,64 @@
       ],
       "limitations": [
         "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bryn-ee",
+      "kind": "equipment",
+      "name": "브린 전용장비",
+      "file": "equipment/bryn-ee.battle",
+      "dependencies": [
+        "outerplane/bryn-ee-plus10"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV1.11.903",
+      "scope": "실드 잔량이 양수인 아군 실행자의 일반 피해율 +300‰, +10 +600‰",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "MY_TEAM, OWNER_HAS_BUFF(29), BT_DMG 300/600‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 미관측. 기존 other_allies 공급자 생존 조건 및 피해율 계약을 사용. 카리스마, 고정 피해, DoT는 별도."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bryn-ee-plus10",
+      "kind": "equipment",
+      "name": "브린 전용장비 +10",
+      "file": "equipment/bryn-ee-plus10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV1.11.903",
+      "scope": "실드 잔량이 양수인 아군 실행자의 일반 피해율 +600‰",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "MY_TEAM, OWNER_HAS_BUFF(29), BT_DMG 300/600‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 미관측. 기존 other_allies 공급자 생존 조건 및 피해율 계약을 사용. 카리스마, 고정 피해, DoT는 별도."
       ],
       "omissions": []
     }
