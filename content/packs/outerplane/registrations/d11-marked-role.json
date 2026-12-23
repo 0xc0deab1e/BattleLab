@@ -3,16 +3,17 @@
     {
       "id": "outerplane-chain-marked",
       "kind": "status",
-      "name": "표식 (체인 일부 지원)",
+      "name": "표식",
       "file": "statuses/outerplane-chain-marked.battle",
       "dependencies": [],
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/docs/specs/damage-formula.md"
       ],
       "baseline": "GV 1.11.801 BT_MARKING / CalcDamage 기존 표식 계층",
-      "scope": "다섯 Companion의 단일 실제 접촉 부여; 모나드 요타 체인 단일 생존 적 및 페스케트 선택 기본기의 명시적 피해 보정",
+      "scope": "릴리 S1과 다섯 Companion의 단일 접촉 부여, 수신자별 일반 공격 피해 배율",
       "observations": [
         "observations/lily.md",
         "observations/monad-iota.md",
@@ -20,20 +21,20 @@
       ],
       "evidence": [
         {
-          "rule": "BT_MARKING ENEMY CHAIN_STRIKER_FINISH, 2턴 지속; 일부 요청에서 피해 공식의 표식 1150‰ 사용",
+          "rule": "BT_MARKING, 보유자 턴 종료 기준 2턴, 일반 공격 정산에서 1150‰",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "복수 표식 및 복수 접촉 선정 원본 미확인; 전역 피해/대상 강제 없음"
+        "복수 표식의 적용·교체 순서 및 복수 체인 접촉의 부여 대상은 미확인"
       ],
       "omissions": [
         {
-          "subject": "일반적인 표식 동작",
-          "specification": "표식 대상 강제와 피해 증가",
-          "missing": "타격·상태 전역 연결 및 복수 대상 원본 선택 규칙",
-          "required": "원본 선택과 반응 우선순위 실측 및 별도의 일반 연동",
-          "impact": "미연결 공격과 협공은 기존 동작 유지",
+          "subject": "Multiple marks and contacts",
+          "specification": "One mark per defending team",
+          "missing": "Replacement order and the recipient of a multi-contact chain grant",
+          "required": "Observe competing applications and multi-contact chains in game (#363)",
+          "impact": "The model uses the existing single-contact chain grant and status refresh",
           "observation": "observations/pesketh.md"
         }
       ]

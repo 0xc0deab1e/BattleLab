@@ -62,23 +62,24 @@ module QuantifiedDamage =
     let finalReduction input =
         if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
 
-    let private calculateHit finalIncrease input =
+    let private calculateHit finalIncrease receivedMultiplier input =
         if input.DamageRate = 0I || input.HitFactor = 0I then 0I
         else
             let raw = input.AttackStat * input.SkillFactor * input.HitFactor / 1000I
             let defended = afterDefense raw input.Defense input.PiercePowerRate input.FlatPiercePower
             let rated = defended * input.DamageRate / 1000I
-            let marked = if input.Marked then rated * 1150I / 1000I else rated
-            let elemental = marked * input.ElementRate / 1000I
+            let multiplier = if input.Marked then max 1150I receivedMultiplier else receivedMultiplier
+            let received = if multiplier = 1000I then rated else rated * multiplier / 1000I
+            let elemental = received * input.ElementRate / 1000I
             let hit = if input.Outcome = MissedHit then elemental * 500I / 1000I else elemental
             let reduction = finalReduction input
             max 1I (hit * (1000I + finalIncrease - reduction) / 1000I / 1000I)
 
-    let calculate input = calculateHit 0I input
+    let calculate input = calculateHit 0I 1000I input
 
     /// HitRuns preserve execution order. Apply LastHitCorrection to the final positive-factor hit.
-    let internal calculateScaledClip finalIncrease baseline (hits: (IntegerDamageInput * int) list) =
-        let calculate = calculateHit finalIncrease
+    let internal calculateScaledClip finalIncrease (receivedMultiplier: int) baseline (hits: (IntegerDamageInput * int) list) =
+        let calculate = calculateHit finalIncrease (bigint receivedMultiplier)
         let hits = hits |> List.map (fun (input, count) -> input, max 1 count)
         let factor = hits |> List.sumBy (fun (input, count) -> input.HitFactor * bigint count)
         let reference = calculate { baseline with HitFactor = factor }
@@ -90,7 +91,7 @@ module QuantifiedDamage =
         { TotalFactor = factor; ReferenceDamage = reference; RequestedDamage = actual + correction
           HitRuns = runs; LandedHits = landed; LastHitCorrection = correction }
 
-    let calculateClip baseline hits = calculateScaledClip 0I baseline hits
+    let calculateClip baseline hits = calculateScaledClip 0I 1000 baseline hits
 
     let statDamageRate (stat: bigint) factor = min 1000I (stat * factor / 1000I)
 

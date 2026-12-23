@@ -931,7 +931,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -1108,6 +1108,8 @@ module Dsl =
                             fail value "Burst cost reduction must be between 0 and 100%"
                         reduction)
                     |> Option.defaultValue (Rational.ofInt 0)
+                ReceivedAttackMultiplier =
+                    arg n "received_attack_multiplier" opts |> Option.map (integer 1000 Int32.MaxValue) |> Option.defaultValue 1000
                 Interceptors = List.map interceptor interceptors }
           Triggers = plans; DamageRateModifiers = rates |> List.map (fun (_, _, rule) -> rule) }
 

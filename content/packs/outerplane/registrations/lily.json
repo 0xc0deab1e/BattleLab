@@ -7,7 +7,6 @@
       "file": "units/lily.battle",
       "dependencies": [
         "outerplane/outerplane-attack-down",
-        "outerplane/lily-marked-marker",
         "outerplane/lily-ee-speed-down",
         "outerplane/lily-growth-damage",
         "outerplane/outerplane-speed-down",
@@ -86,42 +85,6 @@
         ],
         "released": "2023-04-19"
       }
-    },
-    {
-      "id": "lily-marked-marker",
-      "kind": "status",
-      "name": "릴리 표식 표지",
-      "file": "statuses/lily-marked-marker.battle",
-      "dependencies": [],
-      "implementation": "Partial",
-      "verification": "Tested",
-      "sources": [
-        "https://kr.outerpedia.com/characters/lily",
-        "https://outerpedia.com/characters/lily",
-        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
-      ],
-      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
-      "scope": "부여 및 2턴 지속",
-      "observations": [
-        "observations/lily.md"
-      ],
-      "evidence": [
-        {
-          "rule": "부여 및 2턴 지속",
-          "level": "SourceDerived"
-        }
-      ],
-      "limitations": [],
-      "omissions": [
-        {
-          "subject": "표식의 표적 강제와 받는 피해",
-          "specification": "아군 공격 대상이 표식으로 유도되고 피해를 더 받는 효과",
-          "missing": "팀 내 단일 적용·대상 강제·피해 정책의 정확한 규칙",
-          "required": "게임 관측과 표적 강제 정책",
-          "impact": "표식의 발동과 지속시간만 추적합니다.",
-          "observation": "observations/lily.md"
-        }
-      ]
     },
     {
       "id": "lily-ee-speed-down",

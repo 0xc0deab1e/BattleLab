@@ -1,2 +1,0 @@
-(status lily-marked-marker (category debuff)
- (duration owner_turn_end 2) (stacking refresh_duration))

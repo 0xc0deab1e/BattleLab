@@ -1162,20 +1162,21 @@ module Battle =
     let private applyScaledDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: ScaledDamagePlan) policy =
         let damageId = nextDamageId execution
         let action = origin |> Option.map _.Id
-        let request next critical (calculation: (IntegerDamageInput * ClipDamage) option) =
+        let request next critical (calculation: (IntegerDamageInput * int * ClipDamage) option) =
             let amount, element, landed =
                 match calculation with
-                | Some (baseline, clip) -> clip.RequestedDamage, Rational.tryCreate baseline.ElementRate 1000I, clip.LandedHits
+                | Some (baseline, _, clip) -> clip.RequestedDamage, Rational.tryCreate baseline.ElementRate 1000I, clip.LandedHits
                 | None -> 0I, None, 0L
             match QuantifiedDamage.toRequest amount with
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
                 let traced =
                     match calculation with
-                    | Some (baseline, clip) ->
+                    | Some (baseline, receivedMultiplier, clip) ->
                         logEvent (DamageCalculated
                             { DamageId = damageId; SourceId = source; TargetId = id; ActionId = action
-                              ReferenceInput = baseline; FinalDamageIncrease = plan.FinalDamageIncrease; Clip = clip }) next
+                              ReferenceInput = baseline; ReceivedAttackMultiplier = receivedMultiplier
+                              FinalDamageIncrease = plan.FinalDamageIncrease; Clip = clip }) next
                     | None -> next
                 let profile = { DamageProfile.attack critical with Policy = policy }
                 applyDamageRequest rules origin source traced id amount profile StatFormula element (Some landed)
@@ -1224,9 +1225,12 @@ module Battle =
                 match calculateGroups 0 None execution [] groups with
                 | Error error -> { execution with Failure = Some(ClipRollFailed error) }
                 | Ok ((baseline, _) :: _ as hits, next) ->
-                    let clip = QuantifiedDamage.calculateScaledClip plan.FinalDamageIncrease baseline hits
+                    let receivedMultiplier =
+                        target.Statuses |> Map.fold (fun highest _ instances ->
+                            instances |> List.fold (fun rate status -> max rate status.Definition.ReceivedAttackMultiplier) highest) 1000
+                    let clip = QuantifiedDamage.calculateScaledClip plan.FinalDamageIncrease receivedMultiplier baseline hits
                     let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
-                    request next critical (Some (baseline, clip))
+                    request next critical (Some (baseline, receivedMultiplier, clip))
                 | Ok ([], _) -> execution
         | _ -> execution
 

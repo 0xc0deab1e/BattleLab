@@ -99,6 +99,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | Trigger | 지원. Engine 사건 이름을 snake_case로 쓴다. 한도는 기존 정수, `unlimited`, `(per_battle N)`, `(per_action N)`, `(per_action_target N)`, `(per_turns owner\|ally\|enemy\|all TURNS N)`이다. 효과 앞에 `target`, `targets`, `when`, `probability`, `owner_life`, `requires_status`, `eligibility LIFE ACTION COOLDOWN`, `kind reaction\|counter\|death_reaction`, `performer`, `boundary after_action\|after_turn_settlement`를 지정한다. |
 | 값과 대상 | 부분 지원. `(life SELECTOR dead)`, `(where SELECTOR CONDITION)`, `(lowest SELECTOR STAT)`, `(role event_source)`, `(single SELECTOR)`, `(hits previous\|action)`, `target_count`, `base_stat`, `hp_ratio`, `hits`, `distinct_hits`, `total_damage`, `total_hp_lost`, `if`, 상태·사건 값과 `owner`, `event_source`, `event_target`, `status_source` 참조를 지원한다. 순수 계산에서는 무작위 선택을 거부한다. |
 
+상태의 `(received_attack_multiplier PERMILLE)`은 해당 상태가 있는 피격자의 `scaled_damage`에 적용하는 별도 배율이다. 1000 이상을 받으며 적용 가능한 배율 중 가장 높은 값 하나를 합산 피해율 뒤에 곱한다. 기존 `(marked)`의 1150‰도 같은 선택에 참여한다. 고정 피해와 DoT에는 각자의 정산 경로를 사용한다.
+
 게이지 산술에서 `(+ 10 30%p)`는 40이고 `(* 40%p 50%)`는 20이다. `30%`나 `(+ 10 30%)`는 게이지로 사용할 수 없다. 분수와 백분율을 정확한 Rational로 계산하며, 정적 산술에서 분모가 0이면 의미 오류를 반환한다. 상태에 의존하는 오류는 엔진 실행 오류를 보고한다.
 
 속도 상태는 `(modifier speed lost_hp_base_speed_rate 500/1000 always dynamic)`로 현재 잃은 HP에 비례한 값을 기존 스탯 보정 뒤에 더할 수 있다. 수동 전투 입력에서는 초기 속도, 조립 입력에서는 유닛 정의의 기본 속도를 계수의 기준으로 사용한다. 조립 입력에서 기본값이 없으면 이 보정의 기여는 0이다. 유리수로 계산하고 이미 쌓인 게이지를 변경하지 않는다.
