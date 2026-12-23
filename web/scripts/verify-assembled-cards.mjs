@@ -91,7 +91,10 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         assert.equal(card.stats.attack, '141');
         assert.equal(card.content.definition, 'santa-sweetheart-luna');
         assert.equal(card.dataVersion.resource, 'synthetic');
-        assert.deepEqual(card.effects, [{ id: 'talisman-mages-charm', rank: { stars: 6, enhancement: 0 }, shared: true }]);
+        assert.deepEqual(card.effects, [
+            { id: 'talisman-mages-charm', rank: { stars: 6, enhancement: 0 }, shared: true },
+            { id: 'outerplane-weapon-201', rank: { stars: 5, enhancement: 0, breakthrough: 0 }, shared: false }
+        ]);
         assert(!/(itemId|characterId|inventory|user_item|files|position|account)/i.test(Object.keys(card).join(' ')));
         assert(!/(ItemUID|CharUID|user_item|user_character)/.test(JSON.stringify(card)));
     } finally { await imported.close(); }
@@ -179,6 +182,7 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         assert.match(generated, /\(speed 230\)/);
         assert.match(generated, /\(stat_source assembled\)/);
         assert.match(generated, /\(talisman-mages-charm \(stars 6\) \(enhancement 0\)\)/);
+        assert.match(generated, /\(outerplane-weapon-201 \(stars 5\) \(enhancement 0\) \(breakthrough 0\)\)/);
         const draft = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), storageKey);
         assert.equal(draft.participants.find(actor => actor.definition === card.content.definition)?.imported.evidence, 'ImportedAssembledCard');
         await button('편성 검증').click();

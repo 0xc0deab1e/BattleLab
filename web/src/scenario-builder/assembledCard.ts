@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { OuterplaneImport, OwnedCharacter } from '../contracts/protocol';
+import { equipmentRankSchema } from '../contracts/specPreview';
 import { statFields } from './statObservation';
 import { teamTalismanPattern } from './draft';
 
@@ -38,7 +39,7 @@ const statsSchema = z.strictObject({
     final_damage_increase: decimal.optional(),
     final_damage_reduction: decimal.optional()
 });
-const rankSchema = z.strictObject({ stars: id.optional(), enhancement: z.int().nonnegative().optional() });
+const rankSchema = equipmentRankSchema.strict();
 
 export const assembledCardSchema = z.strictObject({
     format: z.literal('battlelab-outerplane-assembled-card'),

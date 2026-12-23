@@ -21,6 +21,7 @@ import { verifyRunComparison } from './verify-run-comparison.mjs';
 import { verifyCombatContributions } from './verify-combat-contributions.mjs';
 import { verifyDomineTransfer } from './verify-domine-transfer.mjs';
 import { verifyChimeraCritical } from './verify-chimera-critical.mjs';
+import { verifyNormalEquipment, verifyNormalEquipmentPersistence } from './verify-normal-equipment.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
@@ -81,6 +82,15 @@ try {
     console.log(await verifyChimeraCritical(native, async request => (await wasm(request)).response));
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
+    const requestWasm = async request => (await wasm(request)).response;
+    const { account: normalEquipment } = await verifyNormalEquipment(native, [requestWasm]);
+    const draftPage = await browser.newPage();
+    try {
+        await draftPage.goto(url);
+        await verifyNormalEquipmentPersistence(draftPage, normalEquipment, requestWasm);
+    } finally {
+        await draftPage.close();
+    }
     await (await import('./verify-pvp-seed-core.mjs')).verifyPvpSeedCore(native, async request => (await wasm(request)).response);
     await (await import('./verify-pvp-paired-speed.mjs')).verifyPvpPairedSpeed(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-strata.mjs')).verifyOpponentStrata(native, async request => (await wasm(request)).response);

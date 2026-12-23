@@ -44,7 +44,7 @@ and SkillChange =
     | RemoveTrigger of string
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
-type EquipmentRank = { Stars: int option; Enhancement: int option }
+type EquipmentRank = { Stars: int option; Enhancement: int option; Breakthrough: int option }
 
 [<RequireQualifiedAccess>]
 type EquipmentStaticStat = MaxHp | Defense
@@ -268,7 +268,8 @@ module Content =
                     let meets threshold actual = threshold |> Option.forall (fun bound -> actual |> Option.exists (fun rank -> rank >= bound))
                     Set.contains id input.Equipment && Option.forall ((=) input.AssembledStats) assembled
                     && (input.EquipmentRanks |> Map.tryFind id |> Option.exists (fun rank ->
-                        meets minimum.Stars rank.Stars && meets minimum.Enhancement rank.Enhancement))
+                        meets minimum.Stars rank.Stars && meets minimum.Enhancement rank.Enhancement
+                        && meets minimum.Breakthrough rank.Breakthrough))
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst
@@ -770,10 +771,10 @@ module Scenario =
                                                          Amount = number 400 }
                           let withProtection = EffectEvaluator.compileDamageRates (Some owner) (protection :: rules)
                           let withoutProtection = EffectEvaluator.compileDamageRates (Some owner) rules
-                          Some(fun roles action state target ->
+                          Some(fun roles action isBasicSkill state target ->
                               let evaluate =
                                   if state.Units[action.ActorId].Team <> target.Team then withProtection else withoutProtection
-                              evaluate roles action state target)
+                              evaluate roles action isBasicSkill state target)
                       elif rules.IsEmpty then None
                       else Some(EffectEvaluator.compileDamageRates (Some owner) rules))
               CooldownSkills = fun actor ->

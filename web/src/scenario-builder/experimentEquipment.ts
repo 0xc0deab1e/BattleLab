@@ -74,5 +74,6 @@ export function setSharedEquipment(p: Participant, slot: string[], id?: string, 
 }
 
 export function setOtherEquipment(p: Participant, id: string, active: boolean) {
-    return replace(p, [id], active ? [id] : [], active && p.equipmentRanks?.[id] ? { [id]: p.equipmentRanks[id] } : {}, []);
+    const rank = p.equipmentRanks?.[id] ?? p.equipmentBaseline?.equipmentRanks?.[id];
+    return replace(p, [id], active ? [id] : [], active && rank ? { [id]: rank } : {}, []);
 }

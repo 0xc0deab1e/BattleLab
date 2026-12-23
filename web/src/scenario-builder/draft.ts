@@ -172,7 +172,8 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
             throw new Error(`${p.id}에 장착된 ${id}의 공통 장비 문서를 선택하거나 해당 장비 효과를 비활성화하세요.`);
         const rank = p.equipmentRanks?.[id];
         const qualifiers = [rank?.stars === undefined ? '' : `(stars ${number(String(rank.stars), nat)})`,
-            rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`].filter(Boolean);
+            rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`,
+            rank?.breakthrough === undefined ? '' : `(breakthrough ${number(String(rank.breakthrough), nat)})`].filter(Boolean);
         return qualifiers.length ? `(${word(id)} ${qualifiers.join(' ')})` : word(id);
     });
     if (equipment.length) fields.push('(equipment ' + equipment.join(' ') + ')');

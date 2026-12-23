@@ -81,6 +81,7 @@ export function ExperimentalEquipment({ participant, unit, catalog, registeredOu
         {remaining.length > 0 && <details><summary>고급 장비 조건</summary>{remaining.map(id => <label className="model-check" key={id}>
             <input type="checkbox" checked={current.equipment.includes(id)}
                 onChange={event => patch(setOtherEquipment(current, id, event.target.checked))}/>{name(id)}
+            {current.equipmentRanks?.[id]?.breakthrough !== undefined && ` · T${current.equipmentRanks[id].breakthrough}`}
         </label>)}</details>}
         {current.equipmentBaseline && <Button size="compact" variant="outline" onClick={() => patch(restoreEquipment(current))}>장비 조건 원복</Button>}
     </section>;

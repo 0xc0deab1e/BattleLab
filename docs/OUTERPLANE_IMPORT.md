@@ -49,7 +49,7 @@ GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST
 
 ### 일반 무기·장신구 전투 패시브의 지원 경계
 
-현재 일반 무기·장신구의 정적 장비 스탯과 일부 정적 패시브 수치를 조립한다. [효과 계열 및 단계별 연결 계획](OUTERPLANE_NORMAL_EQUIPMENT_EFFECTS.md)을 참조한다. 고유 전투 패시브는 전용장비·탈리스만 및 지원 방어구 세트와 다르며 일반 장비 전반의 효과 ID와 돌파 단계가 전투 입력으로 전달되지는 않는다. 미지원 효과는 deferred를 유지한다. [#652](https://github.com/0xc0deab1e/BattleLab/issues/652)는 공통 전달 계약과 대표 실제 효과의 연결, [#654](https://github.com/0xc0deab1e/BattleLab/issues/654)–[#659](https://github.com/0xc0deab1e/BattleLab/issues/659)는 후속 효과 계열이다.
+일반 무기와 장신구는 슬롯별로 장착한 원본 정의 ID와 확인된 돌파를 전투 입력에 전달한다. Reliability·Assurance·Momentum의 확인된 ID에서 고유 전투 패시브를 적용한다. 나머지 미지원 효과는 deferred 표기를 유지한다. 정적 옵션과 특이점은 스탯 조립에서 처리한다. [효과 분류 및 지원 ID](OUTERPLANE_NORMAL_EQUIPMENT_EFFECTS.md#652-지원-범위)
 
 ## Runtime 요청
 
@@ -60,6 +60,8 @@ GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST
 수동 DSL도 같은 필드를 사용한다. `(stat_source assembled)`는 기존 최대 HP·방어력 조립 보정의 중복 적용을 막는다. 해당 장비 효과가 스탯 출처를 따로 요구하지 않으면 두 경로에서 같은 Trigger와 WG 보정이 활성화된다. D3의 탈리스만은 실제 장착한 원본 정의 ID 82개를 공통 장비 15계열로 연결한다. 원본 `ooparts`와 `talisman`은 동일 슬롯으로 평가한다. 슬롯이 충돌하거나 강화값이 미확인일 때는 장착이나 상위 조건을 추측하지 않는다. 팀 주옵션의 개인 표시값과 전투 팀 효과는 별도 [팀 주옵션 계약](#탈리스만-팀-주옵션)에서 처리하며, 전투 발동 패시브 매핑과 중복 적용하지 않는다. [장비 효과 DSL](DSL_GUIDE.md#장비-성급강화와-전투-효과)
 
 공통 장비도 수동·Import 장착 ID와 카탈로그의 `equipment` ID를 그대로 일치시킨다. Import의 `equipmentRanks`는 C3 형식을 사용한다. 공통 장비 문서는 실행 요청의 콘텐츠 의존성으로 공급한다. 그 정의가 없는 장착 ID는 기존 캐릭터 내부의 조건에 계속 사용할 수 있다. 일반 시나리오 빌더와 Import에서 ID만으로 장비 문서를 자동 추가하지 않는다. [탈리스만 매핑 및 검증](../content/packs/outerplane/observations/talisman-audit-gv1-11-801.md#import와-계약-한계) [공통 장비 정의](DSL_GUIDE.md#공통-장비-정의)
+
+일반 무기·장신구용 ID는 `outerplane-weapon-<정의 ID>`와 `outerplane-accessory-<정의 ID>`를 사용한다. `equipmentRanks`에 확인된 `stars`, `enhancement`, `breakthrough`(0–4)를 전달한다. 등록된 패시브는 내장 공통 장비 정의로 실행된다. 장비 재조립·성장 투영·후보 평가·상대 가설은 해당 입력의 장착 아이템으로 효과 목록을 다시 만든다. 장착 해제·교체는 해당 슬롯의 이전 효과를 제거한다. 돌파 성장 투영의 전투 적용 가능 여부와 실제 아이템 성장 경로의 확인 여부는 별도로 표시한다.
 
 `import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. [장비 배정](GEAR_OPTIMIZATION.md)에 필요한 인스턴스 ID와 전체 정규화 장비 목록은 로컬 요청에서 `includeInventory: true`를 지정할 때 제공한다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
 

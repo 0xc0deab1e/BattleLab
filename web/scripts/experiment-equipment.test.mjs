@@ -9,6 +9,20 @@ const source = () => ({
     stats:{ attack:'4000' }, imported:{ evidence:'ImportedAssembledCard' }
 });
 
+test('reattaching a normal weapon restores its tier without affecting the accessory', () => {
+    const weapon = 'outerplane-weapon-772';
+    const accessory = 'outerplane-accessory-207';
+    const original = { equipment: [weapon, accessory], equipmentRanks: {
+        [weapon]: { stars: 6, enhancement: 10, breakthrough: 4 },
+        [accessory]: { stars: 5, enhancement: 5, breakthrough: 1 }
+    } };
+    const removed = { ...original, ...setOtherEquipment(original, weapon, false) };
+    assert.deepEqual(removed.equipment, [accessory]);
+    assert.equal(removed.equipmentRanks[weapon], undefined);
+    const restored = { ...removed, ...setOtherEquipment(removed, weapon, true) };
+    assert.deepEqual(restored.equipmentRanks, original.equipmentRanks);
+});
+
 test('an old exclusive alias is shown as +10 and one ranked slot replaces it', () => {
     const p = source(), families = exclusiveFamilies('luna', true, p.equipment);
     assert.deepEqual(exclusiveRank(p, families[0]), { enhancement:10 });

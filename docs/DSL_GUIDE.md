@@ -339,6 +339,10 @@ WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 
 
 `fighter`의 `(equipment offhand (seal (stars 6) (enhancement 10)))`은 `offhand`와 `seal`을 장착한다. `seal`에는 성급과 강화 단계를 함께 전달한다. 각 필드는 선택적이며 `(equipment seal)`도 계속 지원한다. 장비 조건 `(equipment seal (stars 6) (enhancement 10))`은 장착한 장비에 두 최소값을 적용한다. 필요한 값이 미확인이면 해당 조건은 충족되지 않는다. `manual` 또는 `assembled`를 마지막에 붙여 스탯 출처까지 제한할 수 있다. 장착 조건은 기존 `passive` 및 `unlock`에 쓴다. 단계별로 같은 발동 효과를 교체하려면 `unlock`으로 스킬의 동일 Trigger ID를 덮어쓴다. 서로 독립인 효과에는 각각의 Trigger ID를 사용한다.
 
+`(equipment (outerplane-weapon-772 (stars 6) (enhancement 10) (breakthrough 4)))`는 원본 정의 772의 무기와 T4 전투 패시브를 장착한다. 돌파 범위는 0–4이며 장비 조건의 `(breakthrough N)`은 최소 단계다. 장비 ID가 있어도 돌파가 없으면 돌파 조건은 충족되지 않는다. 원본 일반 장비 ID는 슬롯당 하나를 받는다. 같은 내장 정의를 수동 스탯 및 조립 스탯 입력이 사용한다. [지원 ID 및 발동 가정](OUTERPLANE_NORMAL_EQUIPMENT_EFFECTS.md#652-지원-범위)
+
+`(event_single_target)`은 스킬 사건의 해결된 대상 목록에 한 명이 있고 해당 행동이 광역으로 표시되지 않을 때 참이다. `(event_action_kind selected)` 등의 기존 사건 조건을 조합해 범위를 지정할 수 있다.
+
 ### 공통 장비 정의
 
 최상위 `(equipment ID ...)`를 별도 문서에 한 번 작성하고 해당 ID를 장착한 여러 캐릭터에 사용한다. `display_name`은 표시용이다. 장비 안에서는 `(passive [CONDITION] TRIGGER)`와 `(wg_bonus EFFECT_ID [CONDITION] VALUE)`를 쓴다. 장착을 항상 검사하며, 추가 조건에는 기존 장비·성장·스탯 출처 조건을 쓴다. 상태 부여와 Modifier는 기존 `status` 정의를 참조한다.

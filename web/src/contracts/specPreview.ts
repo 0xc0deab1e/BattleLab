@@ -4,6 +4,14 @@ export const importProgressSchema = z.object({ earnedLevel: z.int(), effectiveLe
 const status = z.enum(['SnapshotEquipped', 'SnapshotInventory', 'ConformsToCheckedRules',
     'CheckedGrowthProjection', 'RejectedByCheckedRules', 'Undetermined']);
 export const specEvidence = z.object({ status, diagnostics: z.array(z.string()) });
+export const breakthroughSchema = z.int().min(0).max(4);
+export const equipmentRankSchema = z.object({ stars: z.int().positive().optional(),
+    enhancement: z.int().nonnegative().optional(), breakthrough: breakthroughSchema.optional() });
+export const equipmentRanksSchema = z.record(z.string(), equipmentRankSchema);
+const equippedEffects = {
+    equipment: z.array(z.string()).optional(), sharedEquipment: z.array(z.string()).optional(),
+    equipmentRanks: equipmentRanksSchema.optional()
+};
 const reforgeIncrement = z.object({ row: z.int().positive(), increments: z.int().positive() });
 export const growthLimits = z.object({
     enhancements: z.array(z.int().nonnegative()),
@@ -15,6 +23,7 @@ export const growthLimits = z.object({
 });
 export type GrowthLimits = z.infer<typeof growthLimits>;
 const previewRow = specEvidence.extend({
+    ...equippedEffects,
     kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth', 'growth_reassignment', 'equipment_growth']), complete: z.boolean(),
     growth: z.object({ battleReady: z.boolean(), slot: z.string(), activated: z.boolean(),
         reforge: z.array(reforgeIncrement).max(4) }).optional(),
@@ -22,9 +31,7 @@ const previewRow = specEvidence.extend({
         progress: importProgressSchema,
         levels: z.record(z.string(), z.int().min(1).max(5)).optional(),
         battleReady: z.boolean().optional(), fusionLevel: z.int().nullish(),
-        equipment: z.array(z.string()).optional(), sharedEquipment: z.array(z.string()).optional(),
-        equipmentRanks: z.record(z.string(), z.object({ stars: z.int().positive().optional(),
-            enhancement: z.int().nonnegative().optional() })).optional()
+        ...equippedEffects
     }).optional(),
     stats: z.record(z.string(), z.string()).nullable(),
     displayPower: z.object({ value: z.int(), complete: z.boolean() }).nullish(),

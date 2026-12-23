@@ -174,7 +174,7 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             let cfg =
                                 { baselineUnit with Growth = growth; AssembledStats = assembled; Levels = levels
                                                     Equipment = Set.ofList equipment
-                                                    EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n }]) |> Option.defaultValue Map.empty }
+                                                    EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n; Breakthrough = None }]) |> Option.defaultValue Map.empty }
                             Content.configure definition cfg |> ok
                         let signature (x: ConfiguredUnit) =
                             // The canonical gear documents and legacy fallbacks use different route markers.

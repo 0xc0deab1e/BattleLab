@@ -57,7 +57,8 @@ function sameEvaluationInput(p: Participant, expected: EvaluationInput): boolean
         p.equipment.length === Object.keys(expected.equipment).length &&
         p.equipment.every(id => Object.hasOwn(expected.equipment,id) &&
             expected.equipment[id].stars === (p.equipmentRanks?.[id]?.stars ?? null) &&
-            expected.equipment[id].enhancement === (p.equipmentRanks?.[id]?.enhancement ?? null));
+            expected.equipment[id].enhancement === (p.equipmentRanks?.[id]?.enhancement ?? null) &&
+            expected.equipment[id].breakthrough === p.equipmentRanks?.[id]?.breakthrough);
 }
 
 export async function assembleJointCandidate(request: Request, draft: Draft, session: GearSession, chosen: Row,

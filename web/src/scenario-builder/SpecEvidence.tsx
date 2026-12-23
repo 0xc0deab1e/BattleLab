@@ -94,6 +94,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
         const imported = actor.imported;
         const isGrowth = row.kind === 'growth' || row.kind === 'growth_reassignment';
         const authored = row.characterGrowth;
+        const equipment = isGrowth ? authored : row;
         if (isGrowth && (!authored?.battleReady || !authored.levels || Object.keys(authored.levels).length !== 3 ||
             !authored.equipment || !authored.equipmentRanks || !authored.sharedEquipment)) return;
         if (row.kind === 'growth_reassignment' && (!selectedItem?.slot || !occupied.has(selectedItem.slot) ||
@@ -111,9 +112,9 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
         const hp = actor.stats.hp || undefined;
         if (hp && Number(hp) > Number(row.stats.max_hp)) return;
         const projected = { ...actor, levels,
-            ...(isGrowth && authored ? {
-                equipment: authored.equipment!, equipmentRanks: authored.equipmentRanks!,
-                sharedEquipment: authored.sharedEquipment!
+            ...(equipment?.equipment && equipment.equipmentRanks && equipment.sharedEquipment ? {
+                equipment: equipment.equipment, equipmentRanks: equipment.equipmentRanks,
+                sharedEquipment: equipment.sharedEquipment
             } : {}),
             stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
                     armor_entry_immunity: undefined, armor_damage_reduction: undefined,
@@ -310,7 +311,8 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 {row.characterGrowth?.fusionLevel != null && <p>융합 단계 {row.characterGrowth.fusionLevel} · 해금 및 도달 경로 미확인</p>}
                 {row.characterGrowth?.equipmentRanks && !!Object.keys(row.characterGrowth.equipmentRanks).length &&
                     <p>전투 장비 등급 {Object.entries(row.characterGrowth.equipmentRanks).map(([id, rank]) =>
-                        id + ' · ' + (rank.stars ?? '?') + '성 +' + (rank.enhancement ?? '?')).join(' / ')}</p>}
+                        id + ' · ' + (rank.stars ?? '?') + '성 +' + (rank.enhancement ?? '?') +
+                        (rank.breakthrough === undefined ? '' : ' T' + rank.breakthrough)).join(' / ')}</p>}
                 {row.characterGrowth && <p>{row.characterGrowth.battleReady
                     ? '현재 모델에서 전투 실행 가능 · 실제 게임 검증과 별개'
                     : '조립과 별개로 성장 후 전투 효과를 확인하지 못했습니다. 전투 비교에 사용하지 않습니다.'}</p>}

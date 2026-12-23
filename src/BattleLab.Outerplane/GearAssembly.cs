@@ -108,7 +108,8 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             if (breakthrough >= tiers.Length) Issue("missing-equipment-passive-tier", path);
             else foreach (var option in tiers[breakthrough].OfType<Option>()) Apply(option, option.Value, Premium, path);
         }
-        else if (tiers is not null) deferred.Add(new(path, "equipment-passive/" + identity.Id));
+        else if (tiers is not null && !NormalEquipmentPassives.Supports(identity.Slot, identity.Id, breakthrough))
+            deferred.Add(new(path, "equipment-passive/" + identity.Id));
 
         if (identity.Slot == "exclusive")
         {
