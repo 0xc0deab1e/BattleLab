@@ -26,6 +26,7 @@ type InitialGaugeTrial =
       PredictedFirst: string option
       Turns: string list
       Outcome: InitialGaugeOutcome
+      UnquantifiedContacts: int
       Nodes: int64 }
 
 type InitialGaugeStratum =
@@ -60,6 +61,9 @@ type InitialGaugeReport =
 
 [<RequireQualifiedAccess>]
 module InitialGaugeAnalysis =
+    [<Literal>]
+    let MaxParticipants = 8
+
     let private size = InitialGaugeGrid.size
     let private maxBonus = size - 1
     let private levels = [|0 .. maxBonus|]
@@ -182,14 +186,16 @@ module InitialGaugeAnalysis =
     let private trial (request: InitialGaugeRequest) seed predicted simulation =
         let mutable outcome = InitialGaugeOutcome.Unresolved
         let mutable turns = []
+        let mutable unquantified = 0
         let inspect (history: SearchHistory) =
             turns <- history.Checkpoints |> List.collect (fun point ->
                 point.Events |> List.choose (function TurnAcquired turn -> Some turn.ActorId | _ -> None))
+            unquantified <- history.Path.DamageCoverage.UnquantifiedContacts
             outcome <-
-                match history.Path.End with
-                | PathEnd.BattleFinished (Victory team) when team = request.WinTeam -> InitialGaugeOutcome.Won
-                | PathEnd.BattleFinished (Victory _) -> InitialGaugeOutcome.Lost
-                | PathEnd.BattleFinished Draw -> InitialGaugeOutcome.Draw
+                match unquantified, history.Path.End with
+                | 0, PathEnd.BattleFinished (Victory team) when team = request.WinTeam -> InitialGaugeOutcome.Won
+                | 0, PathEnd.BattleFinished (Victory _) -> InitialGaugeOutcome.Lost
+                | 0, PathEnd.BattleFinished Draw -> InitialGaugeOutcome.Draw
                 | _ -> InitialGaugeOutcome.Unresolved
         let mutable bonuses = []
         let result =
@@ -202,7 +208,8 @@ module InitialGaugeAnalysis =
             match result with
             | Ok stats -> stats.VisitedNodes
             | Error message -> outcome <- InitialGaugeOutcome.Error message; 0L
-        { Seed = seed; BonusPoints = []; PredictedFirst = predicted; Turns = turns; Outcome = outcome; Nodes = nodes }, Map.ofList bonuses
+        { Seed = seed; BonusPoints = []; PredictedFirst = predicted; Turns = turns; Outcome = outcome
+          UnquantifiedContacts = unquantified; Nodes = nodes }, Map.ofList bonuses
 
     let private sensitivity request hasTime count pairs (buckets: Bucket array) run =
         let results = ResizeArray<InitialGaugeProbe>()
@@ -244,7 +251,8 @@ module InitialGaugeAnalysis =
     let run (request: InitialGaugeRequest) (scenario: Scenario) =
         let timer = Stopwatch.StartNew()
         let hasTime () = request.MaxMilliseconds |> Option.forall (fun ms -> timer.Elapsed.TotalMilliseconds < float ms)
-        if not scenario.RandomizeInitialGauge then Error "Initial gauge analysis requires initial_gauge_random on."
+        if scenario.Units.Length > MaxParticipants then Error $"Initial gauge analysis supports at most {MaxParticipants} units."
+        elif not scenario.RandomizeInitialGauge then Error "Initial gauge analysis requires initial_gauge_random on."
         elif request.MaxSamples < 1 || request.MaxSamples > 4096 || request.MaxSensitivity < 0 || request.MaxSensitivity > 256
              || Option.exists (fun ms -> ms < 1) request.MaxMilliseconds then Error "Invalid initial gauge analysis budget."
         elif not (scenario.Units |> List.exists (fun unit -> unit.Input.Participant.Team = request.WinTeam)) then Error "Unknown win team."
@@ -262,10 +270,12 @@ module InitialGaugeAnalysis =
                 let pairs, groups = pairsAndGroups count rank
                 let actor i = actors[i].Id
                 let strategy, assignments, buckets =
-                    if not request.Stratify || initial.EntryCanChangeOrder then
-                        (if request.Stratify then "seed_entry_effects" else "seed"), 0,
-                        [|{ Order = []; Count = grid; Pick = fun _ _ -> () }|]
-                    else classify request.MaxSamples count rank groups
+                    if request.Stratify && not (Array.isEmpty groups) then classify request.MaxSamples count rank groups
+                    else "seed", 0, [|{ Order = []; Count = grid; Pick = fun _ _ -> () }|]
+                // A single layer has the original distribution. Forcing its draws
+                // adds work without changing the sampling allocation.
+                let useSeed = buckets.Length = 1
+                let strategy = if request.Stratify && useSeed then "seed_single_layer" else strategy
                 let classified = timer.Elapsed
                 let rows = buckets |> Array.map (fun _ -> ResizeArray<InitialGaugeTrial>())
                 let indices = Array.init buckets.Length id |> Array.sortBy (fun i -> -buckets[i].Count, i)
@@ -283,7 +293,7 @@ module InitialGaugeAnalysis =
                 let sample i =
                     let seed, next = BattleRandom.next seedRandom
                     seedRandom <- next
-                    let forced = if strategy.StartsWith("seed", StringComparison.Ordinal) then None else Some(Array.zeroCreate count)
+                    let forced = if useSeed then None else Some(Array.zeroCreate count)
                     forced |> Option.iter (fun bonus -> buckets[i].Pick bonus pick)
                     let mode = forced |> Option.map (fun bonus -> Choice2Of2(byId bonus, true)) |> Option.defaultValue (Choice1Of2 true)
                     let result, rolled = trial request seed None (prepare seed mode)
@@ -310,7 +320,7 @@ module InitialGaugeAnalysis =
                     let result, _ = trial request request.Seed (predict bonus) (prepare request.Seed (Choice2Of2(byId bonus, false)))
                     { result with BonusPoints = Array.toList bonus }
                 let representatives =
-                    if strategy.StartsWith("seed", StringComparison.Ordinal) && request.MaxSensitivity > count + 1 then
+                    if useSeed && request.MaxSensitivity > count + 1 then
                         firstActors count rank
                     else buckets
                 let probes, skipped = sensitivity request hasTime count pairs representatives probe

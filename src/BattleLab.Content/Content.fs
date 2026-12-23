@@ -386,7 +386,6 @@ type Simulation =
         { Current: BattleState
           BeforeEntry: BattleState
           RandomizeInitialGauge: bool
-          HasEntryTriggers: bool
           EntryEvents: BattleEvent list
           Rules: BattleRules
           Triggers: BattleTriggers
@@ -397,7 +396,6 @@ type Simulation =
           Outcome: BattleOutcome }
     member simulation.State = simulation.Current
     member internal simulation.EntryState = simulation.BeforeEntry
-    member internal simulation.EntryCanChangeOrder = simulation.HasEntryTriggers
     member simulation.InitialEvents = simulation.EntryEvents
     member simulation.TurnsCompleted = simulation.Turns
     member simulation.TurnLimit = simulation.MaxTurns
@@ -796,7 +794,6 @@ module Scenario =
         initial
         |> Result.map (fun initial ->
             { Current = initial; BeforeEntry = initial; RandomizeInitialGauge = scenario.RandomizeInitialGauge
-              HasEntryTriggers = allTriggers |> List.exists (fun (_, trigger) -> trigger.Event = OnEnteredBattle)
               EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
               MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
 

@@ -59,7 +59,9 @@ try {
                             error: fixture.truth !== undefined && Math.abs(known - 1) < 1e-12 ? win - fixture.truth : null,
                             discovered, samples: data.samples, nodes: trials.reduce((n, row) => n + Number(row.nodes), 0),
                             classificationAssignments: data.classificationAssignments, gridPoints: data.gridPoints,
-                            orderMismatches: data.firstActorMismatches, strata: data.strata.length, mass: data.mass,
+                            firstActorCompared: data.firstActorCompared, orderMismatches: data.firstActorMismatches,
+                            unquantifiedSamples: trials.filter(row => row.unquantifiedContacts > 0).length,
+                            strata: data.strata.length, mass: data.mass,
                             classificationMs: data.classificationMs, samplingMs: data.samplingMs,
                             runtimeMs: response.runtimeMs, parseMs: response.timings.parseMs, roundTripMs });
                     }
@@ -90,11 +92,13 @@ try {
         const mean = values => values.reduce((sum, n) => sum + n, 0) / values.length;
         const summary = budgets.flatMap(({ id: budget }) => modes.map(mode => {
             const set = rows.filter(r => r.budget === budget && r.mode === mode);
+            const peer = rows.filter(r => r.budget === budget && r.mode !== mode && r.error !== null);
+            const paired = set.filter(r => r.error !== null && peer.some(p => p.fixture === r.fixture && p.seed === r.seed));
             return {
                 budget, mode, meanSamples: mean(set.map(row => row.samples)).toFixed(1),
                 meanRuntimeMs: mean(set.map(row => row.runtimeMs)).toFixed(2),
                 meanClassificationMs: mean(set.map(row => row.classificationMs)).toFixed(2),
-                rmse: Math.sqrt(mean(set.flatMap(row => row.error === null ? [] : [row.error ** 2]))).toFixed(4),
+                pairedRmse: Math.sqrt(mean(paired.map(row => row.error ** 2))).toFixed(4), pairedScored: paired.length,
                 completeScored: set.filter(row => row.error !== null).length,
                 rareDuel: set.filter(row => row.fixture === 'rare-duel' && row.discovered).length,
                 sparseAllied: set.filter(row => row.fixture === 'sparse-allied' && row.discovered).length,
@@ -102,6 +106,18 @@ try {
             };
         }));
         console.table(summary);
+        const entryCases = ['entry-gauge-shift', 'registered-entry-4v4'];
+        console.table(entryCases.flatMap(fixture => budgets.flatMap(({ id: budget }) => modes.map(mode => {
+            const set = rows.filter(row => row.fixture === fixture && row.budget === budget && row.mode === mode);
+            const total = key => set.reduce((sum, row) => sum + row[key], 0);
+            const errors = set.flatMap(row => row.error === null ? [] : [row.error ** 2]);
+            return { fixture, budget, mode, meanSamples: mean(set.map(row => row.samples)).toFixed(1),
+                meanRuntimeMs: mean(set.map(row => row.runtimeMs)).toFixed(2),
+                meanClassificationMs: mean(set.map(row => row.classificationMs)).toFixed(2),
+                rmse: errors.length ? Math.sqrt(mean(errors)).toFixed(4) : null, completeScored: errors.length,
+                orderMismatches: `${total('orderMismatches')}/${total('firstActorCompared')}`,
+                discovered: set.filter(row => row.discovered).length };
+        }))));
     } else assert(['verify', 'wasm'].includes(command), 'Expected verify, wasm, or measure');
 } finally {
     native.close();

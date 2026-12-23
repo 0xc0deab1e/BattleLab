@@ -21,7 +21,8 @@ module internal InitialGaugeProtocol =
             | InitialGaugeOutcome.Error message -> "error", Some message
         obj [ "seed", str (string trial.Seed); "bonuses", array intNode trial.BonusPoints
               "predictedFirst", Projection.optional str trial.PredictedFirst; "turns", array str trial.Turns
-              "outcome", str outcome; "error", Projection.optional str error; "nodes", str (string trial.Nodes) ]
+              "outcome", str outcome; "error", Projection.optional str error; "nodes", str (string trial.Nodes)
+              "unquantifiedContacts", intNode trial.UnquantifiedContacts ]
 
     let run (scenario: Scenario) (request: JsonObject) =
         let policies, select = inversePolicy scenario request["policy"]
@@ -47,18 +48,17 @@ module internal InitialGaugeProtocol =
               Policies = policies; Select = select }
         let report = InitialGaugeAnalysis.run settings scenario |> unwrap
         let count = report.Strata |> List.sumBy (fun row -> row.Trials.Length)
-        let mismatches =
-            report.Strata |> List.sumBy (fun row ->
-                row.Trials |> List.sumBy (fun t ->
+        let compared, mismatches =
+            report.Strata |> List.collect _.Trials |> List.fold (fun (compared, mismatches) t ->
                     match t.PredictedFirst, t.Turns with
-                    | Some actor, first :: _ when first <> actor -> 1
-                    | _ -> 0))
+                    | Some actor, first :: _ -> compared + 1, mismatches + (if first <> actor then 1 else 0)
+                    | _ -> compared, mismatches) (0, 0)
         obj [ "kind", str "initial_gauge_analysis"; "strategy", str report.Strategy
               "actors", array str report.Actors
               "reversiblePairs", array (fun (a, b) -> array str [a; b]) report.ReversiblePairs
               "gridPoints", intNode report.GridPoints; "classificationAssignments", intNode report.ClassificationAssignments
               "samples", intNode count; "sampleBudgetRemaining", intNode (samples - count)
-              "firstActorMismatches", intNode mismatches
+              "firstActorCompared", intNode compared; "firstActorMismatches", intNode mismatches
               "strata", array (fun layer ->
                 obj [ "orders", array (array str) layer.Orders; "gridPoints", intNode layer.GridPoints
                       "mass", rational (Rational.tryCreate (bigint layer.GridPoints) (bigint report.GridPoints)).Value

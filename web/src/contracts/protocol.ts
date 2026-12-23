@@ -262,13 +262,14 @@ const initialGaugeRequest = z.object({
 const initialGaugeTrial = z.object({
     seed: natural, bonuses: z.array(z.int().min(0).max(5)), predictedFirst: z.string().nullable(),
     turns: z.array(z.string()), outcome: z.enum(['won', 'lost', 'draw', 'unresolved', 'error']),
-    error: z.string().nullable(), nodes: natural
+    error: z.string().nullable(), nodes: natural, unquantifiedContacts: z.int().nonnegative()
 });
 export const initialGaugeResult = z.object({
-    kind: z.literal('initial_gauge_analysis'), strategy: z.enum(['group_orders', 'first_actor', 'seed', 'seed_entry_effects']),
+    kind: z.literal('initial_gauge_analysis'), strategy: z.enum(['group_orders', 'first_actor', 'seed', 'seed_single_layer']),
     actors: z.array(z.string()), reversiblePairs: z.array(z.tuple([z.string(), z.string()])),
     gridPoints: z.int().positive(), classificationAssignments: z.int().nonnegative(),
-    samples: z.int().nonnegative(), sampleBudgetRemaining: z.int().nonnegative(), firstActorMismatches: z.int().nonnegative(),
+    samples: z.int().nonnegative(), sampleBudgetRemaining: z.int().nonnegative(),
+    firstActorCompared: z.int().nonnegative(), firstActorMismatches: z.int().nonnegative(),
     strata: z.array(z.object({ orders: z.array(z.array(z.string())), gridPoints: z.int().positive(),
         mass: rationalSchema, trials: z.array(initialGaugeTrial) })),
     mass: z.object({ win: rationalSchema, loss: rationalSchema, draw: rationalSchema, unrun: rationalSchema,
