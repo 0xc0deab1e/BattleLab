@@ -135,6 +135,8 @@ public static class StatAssembly
             var result = Result(progress, sheet, definition.Identity.Id) with
             {
                 FortificationCharges = gear.FortificationCharges,
+                WeaknessDamageBonusPermille = gear.WeaknessDamageBonusPermille,
+                AugmentationDamageBonusPermille = gear.AugmentationDamageBonusPermille,
                 BreakDamageBonusPermille = gear.BreakDamageBonusPermille,
                 ArmorEntryAp = gear.ArmorEntryAp,
                 ArmorEntryImmunity = gear.ArmorEntryImmunity,

@@ -8,6 +8,8 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal List<TalismanTeamOption> TeamTalismanOptions { get; } = [];
     internal int BreakDamageBonusPermille { get; private set; }
     internal int FortificationCharges { get; private set; }
+    internal int WeaknessDamageBonusPermille { get; private set; }
+    internal int AugmentationDamageBonusPermille { get; private set; }
     internal int ArmorEntryAp { get; private set; }
     internal bool ArmorEntryImmunity { get; private set; }
     internal int ArmorDamageReductionPermille { get; private set; }
@@ -236,6 +238,14 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             else if (source == "sets/18" && pieces == 4 &&
                 effect is { Key: "BID_ITEM_UO_SET_18_1", Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ME", Value: 300 })
                 ArmorDamageReductionPermille = 300;
+            else if (source == "sets/20" && pieces == 2 && effects.Length == 1 &&
+                effect is { Key: "BID_ITEM_UO_SET_20", Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ENEMY_TEAM",
+                            Condition: "OWNER_HAS_BUFF", Value: (-250 or -350) and { } weakness })
+                WeaknessDamageBonusPermille = -weakness;
+            else if (source == "sets/21" && pieces == 2 && effects.Length == 1 &&
+                effect is { Key: "BID_ITEM_UO_SET_21", Type: "BT_DMG", Apply: "OAT_RATE", Target: "ME",
+                            Condition: "OWNER_HAS_BUFF", Value: (200 or 300) and { } augmentation })
+                AugmentationDamageBonusPermille = augmentation;
             else
                 deferred.Add(new(source + "/" + pieces, effect.Key));
         }

@@ -63,6 +63,8 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
 {
     public int BreakDamageBonusPermille { get; internal init; }
     public int FortificationCharges { get; internal init; }
+    public int WeaknessDamageBonusPermille { get; internal init; }
+    public int AugmentationDamageBonusPermille { get; internal init; }
     public int ArmorEntryAp { get; internal init; }
     public bool ArmorEntryImmunity { get; internal init; }
     public int ArmorDamageReductionPermille { get; internal init; }

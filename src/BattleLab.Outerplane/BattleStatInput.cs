@@ -8,6 +8,8 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
 {
     public int BreakDamageBonusPermille { get; init; }
     public int FortificationCharges { get; init; }
+    public int WeaknessDamageBonusPermille { get; init; }
+    public int AugmentationDamageBonusPermille { get; init; }
     public int ArmorEntryAp { get; init; }
     public bool ArmorEntryImmunity { get; init; }
     public int ArmorDamageReductionPermille { get; init; }
@@ -28,6 +30,8 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             s.DamageIncreasePermille / 1000, s.DamageReductionPermille / 1000, s.CriticalDamageReductionPermille / 1000)
         {
             FortificationCharges = result.FortificationCharges,
+            WeaknessDamageBonusPermille = result.WeaknessDamageBonusPermille,
+            AugmentationDamageBonusPermille = result.AugmentationDamageBonusPermille,
             BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions,
             ArmorEntryAp = result.ArmorEntryAp, ArmorEntryImmunity = result.ArmorEntryImmunity,
             ArmorDamageReductionPermille = result.ArmorDamageReductionPermille
@@ -45,6 +49,10 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
         var result = fields.ToDictionary(x => x.Key, x => x.Value.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);
         if (FortificationCharges != 0)
             result.Add("fortification_charges", FortificationCharges.ToString(CultureInfo.InvariantCulture));
+        if (WeaknessDamageBonusPermille != 0)
+            result.Add("weakness_damage_bonus", WeaknessDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
+        if (AugmentationDamageBonusPermille != 0)
+            result.Add("augmentation_damage_bonus", AugmentationDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
         if (BreakDamageBonusPermille != 0)
             result.Add("break_damage_bonus", BreakDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
         if (ArmorEntryAp != 0)

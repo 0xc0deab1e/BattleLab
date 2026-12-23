@@ -433,7 +433,11 @@ export const pvpLobbyRequestSchema = z.discriminatedUnion('mode', [
         ...savedLobbyFields, seeds:z.array(natural.refine(raw=>/^\d+$/.test(raw)&&BigInt(raw)<=18446744073709551615n)).min(1).max(64)
             .refine(values=>values.every(raw=>/^\d+$/.test(raw))&&new Set(values.map(raw=>BigInt(raw).toString())).size===values.length)
     }),
-    inverseRequest.options[1].omit({ op: true, documents: true, variables: true, policy: true, objective: true }).extend(savedLobbyFields)
+    inverseRequest.options[1].omit({ op: true, documents: true, variables: true, policy: true, objective: true }).extend(savedLobbyFields),
+    initialGaugeRequest.omit({op:true,documents:true,policy:true,winTeam:true,mode:true}).extend({
+        ...savedLobbyFields, mode:z.literal('stratified'), minSuccess:z.union([z.number(),rationalSchema]),
+        seed:natural.refine(raw=>/^\d+$/.test(raw)&&BigInt(raw)<=18446744073709551615n)
+    })
 ]);
 const teamSpecCandidate = z.object({
     id: z.string(), accountProfileId: z.string(), accountUncertainty: z.array(z.string()),
