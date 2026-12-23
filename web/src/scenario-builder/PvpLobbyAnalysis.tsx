@@ -13,6 +13,8 @@ import { captureTeam, type Lineup } from './scenarioMatrixModel';
 import { eligibleLobbyLineup, replaceLobbyLineup } from './pvpLineupModel';
 import { captureComparison, capturePvp, type LobbyRun as Run, type PvpArchive } from './pvpRecord';
 import { thresholdSummary } from './pvpDecision';
+import { captureAllyCoverage, type AllyCoverage } from './pvpCoverage';
+import { AllyModelCoverage, ModelCoverageSummary, OpponentModelCoverage } from './ModelCoveragePanel';
 import { seedCounts, seedExecutionCap, seedLabels } from './pvpSamples';
 import { profileInput } from './pvpProfiles';
 import { PvpSpeedComparison } from './PvpSpeedComparison';
@@ -26,7 +28,7 @@ type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession
     run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;
     open:(docs:Document[])=>void; openWitness:(witness:OpponentWitness)=>void; recordEvaluation:(record:PvpArchive)=>void;
     save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
-type Row = { speedContext?:{battle:Draft;catalog:Catalog}; slot:number; evaluatedAllies?:Participant[]; evaluatedTeam?:string; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
+type Row = { allyCoverage?:AllyCoverage; speedContext?:{battle:Draft;catalog:Catalog}; slot:number; evaluatedAllies?:Participant[]; evaluatedTeam?:string; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
 const fraction = (r:{numerator:string;denominator:string}) => Number(r.numerator)/Number(r.denominator);
 const percentage = (value: number) => (100 * value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 const policyName = { first: '첫 합법 행동', priority: '합법 행동 우선순위' };
@@ -74,7 +76,7 @@ function SampleResult({row,requested}:{row:Evidence;requested:number}){
         {' · '}미실행 {sample.unrun}개 · 전체 확률 아님</span>;
 }
 
-export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
+export function LobbyResults({ runs, allyCoverage, witness }: { runs: Run[]; allyCoverage?:AllyCoverage; witness?: {
     disabled: boolean; run?: Props['run']; open: Props['openWitness']; remember?:(run:Run,policyId:string,hypothesisId:string,paths:{win:OpponentWitness|null;loss:OpponentWitness|null})=>void;
 } }) {
     const [pending,setPending]=useState(false);
@@ -95,7 +97,7 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
         finally{setPending(false);}
     }
     const reference = runs.filter(row=>row.input.mode==='exact').flatMap(row => row.result?.evaluation?.policies[0].results.slice(0,1) ?? [])[0];
-    return <>{runs.map(run => { const { policy, input, result, error }=run; return <section key={policy} aria-label={'상대 정책 · '+policy}>
+    return <><ModelCoverageSummary allies={allyCoverage} runs={runs}/><AllyModelCoverage allies={allyCoverage}/>{runs.map(run => { const { policy, input, result, error }=run; return <section key={policy} aria-label={'상대 정책 · '+policy}>
         <h4>상대 정책 · {policy}</h4>
         {input.mode==='stratified'?<p>층화 · root Seed {input.seed} · 표본 한도 {input.maxSamples} · 민감도 {input.maxSensitivity??0} · 행동 깊이 {input.maxDepth} · 실행별 노드 {input.maxNodes} · 가설 한도 {input.teamSpec.budget} · 조합별 시간 {input.maxMilliseconds??'제한 없음'} ms</p>:<p>행동 깊이 {input.horizon.maxDepth} · 실행별 노드 {input.budget?.maxNodes} · 가설 한도 {input.teamSpec.budget}
             {input.mode==='exact'?<> · Exact · 시도 {input.budget?.maxAttempts} · 확률 분기 {input.budget?.maxSplits}</>
@@ -109,6 +111,7 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
                 const column = result.evaluation?.hypotheses.findIndex(row => row.id === candidate.id) ?? -1;
                 return <section key={candidate.id} aria-label={candidate.id}>
                     <h5>{candidate.id} · {candidate.accountProfileId} · {candidate.slotProfiles.map(row => row.profileId).join(' / ')}</h5>
+                    <OpponentModelCoverage candidate={column>=0?candidate:undefined}/>
                     {candidate.status === 'unassemblable' ? <p>조립 불가 · {candidate.errors.map(row => row.actorId + ' ' + row.reason).join(' · ')}</p> :
                         <>{result.evaluation?.policies.map(ally => {
                             const row = ally.results[column];
@@ -241,7 +244,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             let opponentTeam='pvp-lobby-red';while(draft.teams.includes(opponentTeam))opponentTeam+='-x';
             for(const match of teams){
                 const answers=entries.map(entry=>({slot:match.slot,power:match.displayedPower??undefined,runs:[],
-                    lineup:entry.lineup,lineupIndex:entry.lineupIndex,evaluatedAllies:structuredClone(entry.participants),evaluatedTeam:teamId}) as Row);
+                    lineup:entry.lineup,lineupIndex:entry.lineupIndex,allyCoverage:captureAllyCoverage(entry.participants),evaluatedAllies:structuredClone(entry.participants),evaluatedTeam:teamId}) as Row);
                 try{
                     if(match.problem)throw new Error(match.problem);
                     const normalized=lobbyImport(match,tables);
@@ -411,14 +414,14 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         try{
                             recordEvaluation(captureComparison(evaluatedLineups.map(([,l])=>l.name),teams.map(t=>t.slot),rows.map(row=>({
                                 lineupIndex:row.lineupIndex!,slot:row.slot,error:row.error,
-                                record:row.runs.length&&row.units?capturePvp(row.slot,row.units,row.runs,row.capturedAt!):undefined
+                                record:row.runs.length&&row.units?capturePvp(row.slot,row.units,row.runs,row.capturedAt!,row.allyCoverage):undefined
                             })),new Date().toISOString()));
                         }catch(error){setError(error instanceof Error?error.message:'비교 보관 준비 오류');}
                     }}>전체 비교 작업공간에 보관</Button>}
                 {rows.some(row=>row.lineup)&&<section aria-label="공격 기준 비교">
                     {mode!=='exact'?<p>표본 비교에는 Exact 공격 기준을 적용하지 않습니다. 정책·가설별 표본 수를 대조하세요.</p>:<label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>}
                     {mode!=='exact'||(threshold.trim() && Number.isInteger(Number(threshold)) && Number(threshold)>=0 && Number(threshold)<=100)
-                        ? <><p>가설·정책마다 별도 판정합니다. 조립 및 탐색 누락은 패배가 아닙니다.</p>
+                        ? <><p>가설·정책마다 별도 판정합니다. 조립 및 탐색 누락은 패배가 아닙니다. 기준 충족/미충족은 선택한 모델에서의 조건부 판정이며 미지원 효과와 모델 미확인을 별도로 표시합니다.</p>
                         <table className="run-compare-table"><thead><tr><th>아군 편성</th>{teams.map(t=><th key={t.slot}>상대 {t.slot}</th>)}</tr></thead>
                             <tbody>{evaluatedLineups.map(([index,lineup])=><tr key={lineup.name}><th>{lineup.name}</th>{teams.map(t=>{
                                 const row=rows.find(r=>r.slot===t.slot&&r.lineupIndex===index);
@@ -427,12 +430,14 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                                     {mode!=='exact'?(row?.runs.length?'표본 비교 · Exact 판정 없음':'표본 없음'):
                                         score.decision==='met'?'기준 충족':score.decision==='not_met'?'기준 미충족':'불확정'}
                                     <small> · 가설/정책 평가 {score.evaluated}/{score.expected} · 누락 {score.missing}{mode==='exact'&&' · 불완전 '+score.incomplete}{row?.error?' · 조립 불가':''}</small>
+                                    <ModelCoverageSummary allies={row?.allyCoverage} runs={row?.runs??[]}/>
                                     {row?.runs.length?<details><summary>정책·가설별 범위</summary>{row.runs.map(run=><div key={run.policy}>
                                         <p>상대 {run.policy} · 조립 불가 {run.result?.coverage.unassemblable??'미확인'} · 미탐색 {run.result?.coverage.unexplored??'미확인'}</p>
                                         {run.result?.evaluation?.policies.flatMap(policy=>policy.results.map((evidence,i)=>{
                                             const [low,high]=victoryInterval(evidence);
+                                            const candidate=run.result?.candidates.find(c=>c.id===run.result?.evaluation?.hypotheses[i]?.id);
                                             return <div key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {run.input.mode==='seed'
-                                                ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:run.input.mode==='stratified'?<StrataResult row={evidence}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}</div>;
+                                                ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:run.input.mode==='stratified'?<StrataResult row={evidence}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}<OpponentModelCoverage candidate={candidate}/></div>;
                                         }))}
                                     </div>)}</details>:null}
                                 </td>;
@@ -453,7 +458,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                     {row.units&&<p>{row.units.join(' · ')}</p>}
                     {row.power!==undefined&&<p>표시 전투력 {row.power.toLocaleString('ko-KR')} (참고)</p>}
                     {row.error&&<p role="alert">조립 불가 · {row.error}</p>}
-                    <LobbyResults runs={row.runs} witness={{disabled,run,open:openWitness,remember:(attempt,policyId,hypothesisId,paths)=>{
+                    <LobbyResults runs={row.runs} allyCoverage={row.allyCoverage} witness={{disabled,run,open:openWitness,remember:(attempt,policyId,hypothesisId,paths)=>{
                         if(attempt.input.mode!=='stratified'||!attempt.result?.evaluation)return;
                         const result=structuredClone(attempt.result),evaluation=result.evaluation!;
                         const column=evaluation.hypotheses.findIndex(h=>h.id===hypothesisId);
@@ -467,12 +472,12 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}
                     {!row.lineup && !!row.runs.length && row.units && <Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={() => {
-                            try { recordEvaluation(capturePvp(row.slot, row.units!, row.runs, row.capturedAt!)); }
+                            try { recordEvaluation(capturePvp(row.slot, row.units!, row.runs, row.capturedAt!,row.allyCoverage)); }
                             catch (err) { setError(err instanceof Error ? err.message : '저장할 평가를 준비하지 못했습니다.'); }
                         }}>작업공간에 보관</Button>}
                     <Button size="compact" type="button" variant="ghost" disabled={disabled}
                         onClick={()=>save('pvp-lobby-'+row.slot+(row.lineupIndex===undefined?'':'-lineup-'+(row.lineupIndex+1))+'-analysis.json',JSON.stringify({
-                            slot:row.slot, lineup:row.lineupIndex===undefined?undefined:row.lineupIndex+1, error:row.error, runs:row.runs.map(({input,...data})=>{
+                            slot:row.slot, allyCoverage:row.allyCoverage, lineup:row.lineupIndex===undefined?undefined:row.lineupIndex+1, error:row.error, runs:row.runs.map(({input,...data})=>{
                                 const { inventory, ...teamSpec }=input.teamSpec;
                                 return {...data, input:{...input,teamSpec:{...teamSpec,inventory:{version:inventory.version}}}};
                             })},null,2))}>분석 내보내기</Button>

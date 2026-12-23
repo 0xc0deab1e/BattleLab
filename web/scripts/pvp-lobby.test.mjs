@@ -100,3 +100,29 @@ test('paired Seed transitions never classify missing or unresolved samples as lo
         sample([['4','success'],['2','failure'],['1','success'],['3','success']])),{lossToWin:['1'],winToLoss:['2']});
     assert.equal(pairedTransitions({kind:'seed_summary'},sample([])),undefined);
 });
+
+import {captureAllyCoverage,allyCoverageSchema,modelCoverageSummary,opponentCoverage} from '../src/scenario-builder/pvpCoverage.ts';
+test('model omissions are candidate-specific, not threshold failures or explicit assumptions',()=>{
+    const ally=captureAllyCoverage([
+        {id:'private-instance-123456789012',imported:{unsupported:['equipment-passive/771'],diagnostics:[],complete:true,gear:[{itemId:'private'}]}},
+        {id:'manual',equipment:[]}
+    ]);
+    assert.deepEqual(ally,[
+        {position:1,source:'imported',unsupported:['equipment-passive/771'],diagnostics:[],incomplete:false,metadataIncomplete:false},
+        {position:2,source:'manual'}
+    ]);
+    assert.deepEqual(allyCoverageSchema.parse(ally),ally);
+    const rows=fixtureDecision([[100,100],[100,100]]);
+    const slot=(unsupported,diagnostics=[])=>({unsupported,diagnostics,assumptions:['effective-level: profile','skill-1: profile']});
+    rows[0].result.candidates[0]={id:'h0',status:'evaluated_unconfirmed',accountUncertainty:['archive: profile','geas: profile'],
+        slots:[slot(['equipment-passive/771']),slot([]),slot([]),slot([])]};
+    rows[0].result.candidates[1]={id:'h1',status:'evaluated_unconfirmed',accountUncertainty:['archive: unresolved'],
+        slots:[slot([]),slot([]),slot([]),slot([])]};
+    assert.equal(opponentCoverage(rows[0].result.candidates[0]).unknown,false);
+    assert.equal(opponentCoverage(rows[0].result.candidates[1]).unknown,true);
+    assert.deepEqual(modelCoverageSummary(ally,rows),{allyImported:1,allyUnsupported:1,allyUnknown:1,opponentUnsupported:1,opponentUnknown:1,evaluatedHypotheses:2});
+    assert.equal(thresholdSummary(rows,90).decision,'met');
+    assert.equal(modelCoverageSummary(undefined,rows).allyUnknown,undefined);
+    const missing=captureAllyCoverage([{imported:{unsupported:['items/123456789012345'],diagnostics:[],complete:true}}]);
+    assert.deepEqual(missing[0].unsupported,[]);assert.equal(missing[0].metadataIncomplete,true);
+});

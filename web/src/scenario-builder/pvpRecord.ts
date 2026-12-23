@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { documentListSchema, documentSchema, importVersionSchema, opponentTeamSpecResult, pvpLobbyRequestSchema, outerplaneImportLimits,
     type OpponentTeamSpecRequest, type OpponentTeamSpecResult } from '../contracts/protocol';
 import { isLobbyStaticTable, parsePvpLobby } from './pvpLobby';
+import { allyCoverageSchema, type AllyCoverage } from './pvpCoverage';
 
 type Request = OpponentTeamSpecRequest;
 export const outcomes = { unknown: '미확인', not_played: '미실행', win: '승리', loss: '패배' } as const;
@@ -55,6 +56,7 @@ const frozenRun = z.object({
 export const pvpRecordSchema = z.object({
     slot: z.int().min(1).max(12), units: z.array(z.string()).length(4),
     capturedAt: z.iso.datetime(), documents: documentListSchema,
+    allyCoverage: allyCoverageSchema.optional(),
     inventory: inventoryShape, runs: z.array(frozenRun).min(1).max(2),
     actual: actualResult.optional()
 });
@@ -65,14 +67,14 @@ export function canonicalPvp(value: PvpRecord): PvpRecord {
     return { ...value, inventory: cleanInventory(value.inventory) };
 }
 
-export function capturePvp(slot: number, units: string[], runs: LobbyRun[], capturedAt: string): PvpRecord {
+export function capturePvp(slot: number, units: string[], runs: LobbyRun[], capturedAt: string, allyCoverage?:AllyCoverage): PvpRecord {
     const first = runs[0].input;
     const { version, files } = first.teamSpec.inventory;
     const parsed = (name: string) => JSON.parse(files.find(row => row.file === name)!.source);
     const inventory = { version, tables: files.filter(row => isLobbyStaticTable(row.file)),
         characters: parsed('user_character.json').CharList, items: parsed('user_item.json').ItemList };
     return canonicalPvp(pvpRecordSchema.parse({ slot, units, inventory, documents: first.documents,
-        capturedAt, runs: runs.map(({ input, ...run }) => {
+        capturedAt, allyCoverage, runs: runs.map(({ input, ...run }) => {
             const { documents: _documents, teamSpec: {inventory: _inventory, ...teamSpec}, ...request } = input;
             return { ...run, input: { ...request, teamSpec } };
         }) }));
