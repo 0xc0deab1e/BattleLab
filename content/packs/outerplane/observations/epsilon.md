@@ -1,5 +1,7 @@
 # 일반 엡실론: AP 억제
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/epsilon.battle)와 [등록 메타데이터](../registrations/epsilon.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 캐릭터](https://kr.outerpedia.com/characters/epsilon) · [영어 대조](https://outerpedia.com/characters/epsilon)
 - [원본 스킬·초월](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000070.json) · [전용장비 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json)
 - Outerpedia GV 1.11.702, 2026-12-07 확인. 도감 기본 표시는 최대 강화 상태에 해당하여 실제 레벨별 데이터의 `true_desc_levels`와 `cd`를 우선했다. 일반 2000070과 코어 융합 2700070은 별개다.

@@ -121,3 +121,14 @@ WG 비율 라운딩, 추가 턴 AP, 팀 CP 수급, 모드별 체인 비용, 레�
 
 - `OPB-akari-reaction-chance`: S3 Lv.1–4는 적마다 80%를 한 번 추첨하고 그 적의 모든 타격에 같은 반격·복수·신속 대응 억제 결과를 사용한다. Lv.5는 추첨 없이 억제한다. 합성 회귀는 같은 공격에서 추첨이 실패한 적과 성공한 적, 다단 타격과 레벨 경계를 대조한다. 실게임의 대상별 추첨과 다단 타격 적용 경계는 별도 확인 대상이다.
 - `OPB-bell-nonattack-suppression`: Lv.5 자동 S2 자체에서 적 반격·복수·신속 대응을 억제한다. 선행 S1/S3 반응과 자동 S2에 대한 다른 일반 반응은 유지한다. 합성 회귀는 Lv.1–4와 Lv.5, S1/S3 각각의 부모 사건과 S2 사건을 대조한다. 실제 게임의 비공격 반응 분류와 사건 경계는 별도 확인 대상이다.
+
+
+## 현행 구현과 관측 잔여 (2026-12-23, ab77a01)
+
+위 실험 설계와 당시 지원 상태는 역사적 근거다. 현행 판정은 [통합 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv) 및 다음 병합 결과를 사용한다.
+
+- 산타의 선택·협공·자동 후속·만다라 45% 공유 상한과 DoT/상태 폭발 분리 [#534](https://github.com/0xc0deab1e/BattleLab/pull/534), 엠버 단독 방어형의 레벨별 65/55/45% 상한 [#582](https://github.com/0xc0deab1e/BattleLab/pull/582)는 실행된다. 실제 실드·추가 턴 리셋 등은 별도로 확인한다. 시치후샤의 비체인 고정 피해·저주 상한은 [#637](https://github.com/0xc0deab1e/BattleLab/pull/637)의 별도 계약이다.
+- 공격형 기본 협공 AP +20 [#536](https://github.com/0xc0deab1e/BattleLab/pull/536)은 명시 직업 규칙에 연결되었다. 실제 게임에서의 버스트·자동 지급은 해당 관측을 따른다.
+- 전술가 AP [#538](https://github.com/0xc0deab1e/BattleLab/pull/538), 현자 CP [#599](https://github.com/0xc0deab1e/BattleLab/pull/599), 탈리스만 9종 팀 주옵션 [#604](https://github.com/0xc0deab1e/BattleLab/pull/604)은 현재 모델에 반영되어 있다. [#359](https://github.com/0xc0deab1e/BattleLab/issues/359)는 미관측 경계이며 엔진 미지원과 다르다.
+- 강화 재분배는 [#569](https://github.com/0xc0deab1e/BattleLab/pull/569) 도미네 S1/S3에서 실행된다. 강탈과 재분배의 실게임 충돌·수신 단위는 미확인이다.
+- [#634](https://github.com/0xc0deab1e/BattleLab/pull/634) 공통 표식은 수신자 일반 피해 1150‰이며 표적 강제 효과가 아니다. 복수 표식 교체 순서 및 다중 접촉의 부여 대상만 별도 확인한다.

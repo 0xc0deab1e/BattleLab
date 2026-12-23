@@ -50,6 +50,10 @@
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],
@@ -57,9 +61,9 @@
         {
           "subject": "chain-wg",
           "specification": "체인·협공 전용 클립·보조/약점 게이지",
-          "missing": "체인·WG 정산과 별도 지원 행동 계약",
-          "required": "체인·WG 정산과 별도 지원 행동 계약",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "missing": "별도 지원 행동의 원본 매핑과 경계는 미확인. 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 미확인 체인 타격 클립은 비정량 유지. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "미산정 자원 및 별도 지원 행동의 원본 확인; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
           "observation": "observations/resonance-hanbyul-lee.md"
         },
         {
@@ -69,7 +73,6 @@
           "required": "장비 수치 조립·관측",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/resonance-hanbyul-lee.md"
-
         }
       ]
     },

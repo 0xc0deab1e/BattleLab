@@ -1,5 +1,7 @@
 # 일반 아메: 대상 HP에 따른 두 형태와 추가 턴
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/ame.battle)와 [등록 메타데이터](../registrations/ame.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 캐릭터 ID 2000065, 일반 아메. 삼장법사 아메는 별도 정의다.
 - [한국어 도감](https://kr.outerpedia.com/characters/ame), [영어 대조](https://outerpedia.com/characters/ame), [단계별 공개 자료](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json), [공식 소개](https://www.youtube.com/watch?v=JKHIYrgk3xY). GV 1.11.702 대조이며 인게임 관측이 아니다.
 - 수동 기준은 장비 없는 Lv.120/6성 도감 참조다. 기준 치확 15%는 표시 46%에서 S2 최대 25%p와 4·6성 자기분 6%p를 제외한 값이다. Import는 `StatAssembly.Compose`가 Skill8과 단계별 스킬의 상시 보정을 합산하므로, 자기 보정은 DSL에서 다시 주지 않는다. 다른 아군 치확 보정과 입장 AP는 양쪽에 적용한다.

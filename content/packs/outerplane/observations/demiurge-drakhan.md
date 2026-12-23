@@ -1,5 +1,7 @@
 # 데미우르고스 드레이칸
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/demiurge-drakhan.battle)와 [등록 메타데이터](../registrations/demiurge-drakhan.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 ## 기준
 
 2026-02-24 패치의 수치와 최신 Outerpedia의 분담 방향을 따른다. 자신의 상태로 다른 아군의 피해 35%를 분담한다. Lv.120 참조 HP 9406, 공격력 2033, 방어력 1764, 속도 111, 치명 확률 15%, 치명 피해 180%, 피해 증가 6%, 효과 적중 80, 효과 저항 209를 사용한다. 괄호 보정과 공통 초월 보너스는 별도로 더하지 않는다. [한국어 공식 패치](https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/) · [Outerpedia 한국어](https://kr.outerpedia.com/characters/demiurge-drakhan) · [Outerpedia 영어](https://outerpedia.com/characters/demiurge-drakhan)

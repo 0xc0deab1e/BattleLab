@@ -9,15 +9,27 @@
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
-      "sources": ["https://github.com/0xc0deab1e/BattleLab/issues/529"],
+      "sources": [
+        "https://github.com/0xc0deab1e/BattleLab/issues/529"
+      ],
       "baseline": "GV 1.11.702 / #529 채택 모델",
       "scope": "현재 잃은 HP 비율과 캐릭터 기본 속도를 사용하는 +10 속도 보정",
-      "observations": ["observations/nella.md"],
-      "evidence": [
-        { "rule": "BID_CEQUIP_2000083_ADD 속도 계수 500‰", "level": "SourceDerived" },
-        { "rule": "현재 잃은 HP 비율과 캐릭터 기본 속도를 사용하는 +10 속도 보정", "level": "Hypothesis" }
+      "observations": [
+        "observations/nella.md"
       ],
-      "limitations": ["게임의 절삭 및 갱신 시점 미확인."],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000083_ADD 속도 계수 500‰",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "현재 잃은 HP 비율과 캐릭터 기본 속도를 사용하는 +10 속도 보정",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "게임의 절삭 및 갱신 시점 미확인."
+      ],
       "omissions": []
     },
     {
@@ -76,6 +88,10 @@
         {
           "rule": "S1 원본 스킬 8301의 Lv.1–5 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -93,9 +109,9 @@
         {
           "subject": "WG·CP·체인",
           "specification": "WG·CP·체인 및 협공 회복",
-          "missing": "체인 계약",
-          "required": "별도 공용 기능 검증",
-          "impact": "체인·협공 특수 회복 미지원",
+          "missing": "선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "별도 공용 기능 검증; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 미산정 경계는 예측하지 않는다.",
           "observation": "observations/nella.md"
         }
       ]

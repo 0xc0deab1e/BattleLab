@@ -36,3 +36,5 @@
 - 공통 전투 관측과 모델 가설은 [게임 규칙](game/GAME_RULES.md) 및 피해·상태 문서에 기록한다. 캐릭터별 상세는 [콘텐츠 관측 기록](../content/packs/outerplane/observations/)을 갱신하고 새 사례는 [관측 템플릿](CONTENT_OBSERVATION_TEMPLATE.md)을 참고한다.
 - 설계 선택의 배경과 당시 근거는 [ADR](adr/README.md)에 보존한다. 분석 및 탐색의 의미와 제약은 [시뮬레이션 가이드](SIMULATION_GUIDE.md)에 둔다.
 - 코드·등록 정보·테스트가 직접 제공하는 목록과 수치는 원본을 참조한다. 날짜·커밋에 고정된 검수 및 측정 기록은 당시 사실로 보존한다. 계약과 구현이 다르면 근거를 확인하며, 문서를 코드에 맞추는 것만으로 결함을 해소했다고 간주하지 않는다.
+
+현행 책임 문서와 과거 근거의 불일치 점검 결과는 [문서·등록 정보 최신성 점검](CURRENT_DOCUMENT_RECONCILIATION.md), 일반 무기·장신구는 [효과 계열 분류](OUTERPLANE_NORMAL_EQUIPMENT_EFFECTS.md)에서 확인한다. 두 감사 결과는 해당 기준 커밋의 근거이며 이후 병합 시 변경 영향 범위를 다시 확인한다.

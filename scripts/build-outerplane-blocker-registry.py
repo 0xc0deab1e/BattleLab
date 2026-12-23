@@ -607,11 +607,52 @@ def ledger(directory):
     buff_transfer = entries["buff-transfer-scope"]
     target, scope, *_ = buff_transfer.fields
     buff_transfer.fields = (
-        target, scope, "partial", "observation", "steal_all_buffs (#521) / 콘텐츠 연결 (#522)",
+        target, scope, "partial", "observation", "steal_all_buffs (#521) / 콘텐츠 연결 (#522) / transfer (#569)",
         "실게임의 동일 ID 중복·이전 충돌·강탈 판정 단위 확인",
-        "적격 강화 전체 강탈 및 에델바이스 S3·여름 레지나 S2 연결; 아군 재분배는 별도 미지원",
-        "Native/WASM 전체 강탈 동치 (#521) 및 두 스킬의 타이밍·저항 회귀 (#522)",
+        "적격 강화 전체 강탈 및 에델바이스 S3·여름 레지나 S2 연결; 도미네 S1/S3 아군 재분배 #569 지원",
+        "Native/WASM 전체 강탈 동치 (#521), 두 스킬의 타이밍·저항 회귀 (#522), GnosisDomineGv801Tests (#569)",
     )
+
+    # Reconcile merged implementations separately from still-open observation questions.
+    current_reviews = {
+        "santa-turn-damage-cap": (
+            "C18 shared turn_budget (#534)", "실게임 실드·추가 턴 리셋 및 절삭",
+            "45% 상한 실행: S3→자동 S1, 프리미네 협공, 만다라 동일 예산; DoT/상태 폭발 별도",
+            "SantaSweetheartLunaTests: tenGiftHolidayAndAutomaticCannonShareTheBudget, primineAssistFillsTheBudgetAndMandalaUsesTheSameRemainder, periodicTicksAndDetonationsDoNotConsumeDamageBudget"),
+        "summer-ember-defender-cap": (
+            "C18 shared turn_budget (#582)", "실게임 사망 시점·실드 및 추가 턴 경계",
+            "단독 생존 방어형의 S2 Lv1–2 65%, Lv3–4 55%, Lv5 45%; 협공·추가타 예산 공유",
+            "SummerEmberTests: soleDefenderSharesBudgetWithAssistAndAdditionalDamage, otherDefenderDisablesCapUntilDefeated"),
+        "ap-attacker": (
+            "C19 class AP / basic assist (#536)", "버스트·기타 자동 행동·실게임 모드별 수급",
+            "명시 직업 규칙에서 자기 턴 B0 및 공격형 기본기 협공 AP +20, 별도 AP·상한 유지",
+            "OuterplaneD5Tests: onlyOptedInAttackerBasicAssistReceivesClassAp"),
+        "talisman-tacticians-charm": (
+            "유효 상성 / 첫 공격 대상 단일 시작 지급 (#538)", "혼합 광역·자동 및 실게임 지급 경계 #359",
+            "자연/강제 우위에서 장착자 AP 10/15/20, 6성 +10 30으로 교체. 행동당 한 번",
+            "MidnightRushSkadiTests: tacticiansCharmPaysOnceAtSkadisAttackStart"),
+        "talisman-sages-advantage": (
+            "유효 상성 / 첫 공격 대상 단일 시작 지급 (#599)", "혼합 광역·자동 및 실게임 지급 경계 #359",
+            "자연/강제 우위에서 팀 CP 5/7/10, 상한 및 기존 +10 광역 WG 유지",
+            "OuterplaneTalismanTests: sagePaysOnceForResolvedSingleTargetAdvantage"),
+        "talisman-team-option": (
+            "개인 표시 / 팀 전투 스탯 투영 (#604)", "실게임 생존 공급자 선택·최대 HP 재정산",
+            "GV802 9종 팀 옵션: 생존 제공자의 스탯별 최대값·사망/부활 재계산. Import와 후보 재조립 지원",
+            "ImportTests: TeamTalismanPreservesPersonalBattleStatsAndResolvesPublicOption; OuterplaneTalismanTests: teamTalismanUsesLargestLivingProviderAndUpdatesForRevival"),
+        "dot-chain-damage-cap": (
+            "C18 shared turn_budget (#534, #582) / 시치후샤 별도 종류 상한 (#637)", "실게임 피해 종류/스킬별 정산 및 실드 앞뒤 경계",
+            "산타·엠버의 DoT 틱·폭발은 공유 예산 밖; 시치후샤 비체인 고정 피해·저주 틱 상한은 별도",
+            "SantaSweetheartLunaTests: periodicTicksAndDetonationsDoNotConsumeDamageBudget; #637 집중 회귀"),
+    }
+    for slug in ("lily", "mero", "monad-iota", "pesketh", "tamara"):
+        current_reviews["chain-role-" + slug] = (
+            "공통 수신자 일반 피해 1150‰ (#634)", "복수 접촉 부여 대상과 팀 표식 교체 순서 #363",
+            "유일한 생존·실접촉 부여는 유지. 보유자에 대한 모든 일반 공격에 한 번 적용, 대상 강제 없음",
+            "OuterplaneD6RoleTests: markedCompanionRequiresAnUnambiguousLiveContactAndAppliesAfterAttack, markedPeskethAssistUsesTheReceiverMultiplier")
+    for key, (contract, remaining, resolution, verification) in current_reviews.items():
+        entry = entries[key]
+        target, scope, *_ = entry.fields
+        entry.fields = (target, scope, "partial", "observation", contract, remaining, resolution, verification)
 
     rows = []
     for key, e in sorted(entries.items()):

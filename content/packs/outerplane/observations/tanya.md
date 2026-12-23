@@ -1,5 +1,7 @@
 # 타니아: 광역 기절과 스킬 사용 면역
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/tanya.battle)와 [등록 메타데이터](../registrations/tanya.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/tanya) · [영문 도감](https://outerpedia.com/characters/tanya) · [단계별 캐릭터 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000016.json) · [전용장비 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json) · [공통 상태](https://games.mtlv.tech/outerplane/)
 - Outerpedia GV 1.11.702, 2026-12-07 확인. 화면 기본 표시는 최고 강화 단계이므로 기본 단계는 원본과 강화 표를 사용했습니다. 직접 플레이 측정은 하지 않았습니다.
 

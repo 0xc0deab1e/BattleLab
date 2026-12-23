@@ -1,5 +1,7 @@
 # 맥시 (Maxie; 2000081)
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/maxie.battle)와 [등록 메타데이터](../registrations/maxie.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 출처: [한국어 도감](https://kr.outerpedia.com/characters/maxie), [영어 대조](https://outerpedia.com/characters/maxie), [버전 고정 단계별 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000081.json), [공식 소개 영상](https://www.youtube.com/watch?v=BjBL3AKtwsA). 원본의 기본값과 Lv.1–5 개별 설명을 사용했으며 렌더링 페이지의 기본 선택이 Lv.5일 수 있다.
 - 적용 대상: 3성 화속성 속도형 뱅가드. 시뮬레이션은 마법형/속도형 팀의 행동·AP 순환에 한정한다. 맨몸 Lv.120/6성 기아스 ON 도감 수치는 수동 설정의 참조 템플릿이며 계정 조립 입력은 그대로 사용한다.
 

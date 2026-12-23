@@ -14,18 +14,18 @@
 
 [통합 목표](https://github.com/0xc0deab1e/BattleLab/issues/416)는 현재의 사용 범위를 넓히는 장기 방향이며 일정이나 알고리즘을 확정하지 않는다. 사용자가 다음 개발 영역을 판단할 수 있도록 확보한 기반, 새로 가능해지는 결정, 미충족 조건을 함께 기록한다. 개선 가능성이 있다는 사실만으로 구현 우선순위가 올라가지는 않는다. 작업 수가 늘거나 일부 PR이 병합되어도 목표의 달성 조건은 자동으로 바뀌지 않는다.
 
-## 현재 기반 (2026-12-22)
+## 현재 기반 (2026-12-23)
 
-기준은 [main 3adff72](https://github.com/0xc0deab1e/BattleLab/commit/3adff72b1a544fcf8faa2f54bed60e5f9499e920)이다. 구현 존재, 합성 재현, 실제 게임과의 동치는 구분한다. 변경별 상세 근거는 관련 Issue·PR 및 책임 문서에 둔다.
+기준은 [main ab77a01](https://github.com/0xc0deab1e/BattleLab/commit/ab77a01a679b7621d87a4a747e3a9ddc2737ec6c)이다. 구현 존재, 합성 재현, 실제 게임과의 동치는 구분한다. 변경별 상세 근거는 관련 Issue·PR 및 책임 문서에 둔다.
 
 | 영역 | 확보한 기반 | 남은 범위 |
 | --- | --- | --- |
 | 엔진·Effect DSL | 공통 일반 공격 정산 경로, 수신자 최종 감소, 광역 대상별 방어 무시, 턴 종료 Break, 수신자별 연계 피해 예산, 장비·스킬 성장 효과, 실행/반응/협공 계약 ([#546](https://github.com/0xc0deab1e/BattleLab/pull/546), [#547](https://github.com/0xc0deab1e/BattleLab/pull/547), [#534](https://github.com/0xc0deab1e/BattleLab/pull/534), [#582](https://github.com/0xc0deab1e/BattleLab/pull/582)) | 게임 규칙 동치 및 미지원 효과. AG 최고값과 동적 후보 재정렬은 채택 개발 규칙이며 미확인 동률 등은 관측과 분리 |
-| 콘텐츠·관측 | 버전별 정의·수치·등록·실행 근거, 수동 관측 입력 및 기보/일괄 결과 비교 ([#513](https://github.com/0xc0deab1e/BattleLab/pull/513)). D7 장부 183건 중 해결 37, 부분 43, 미해결 103 | 개별 효과 누락·원본 충돌·실게임 검증. 장부 수는 전체 효과 또는 플레이어블 완성률이 아님 |
-| 분석·PvP | 조건/역탐색·장비/파티 후보·Seed/Exact·정책 비교, 상대 로비 익명 팀 조립 및 조건부 승률 MVP, 별도 기본 합법 정책 및 4슬롯 팀 가설 ([#580](https://github.com/0xc0deab1e/BattleLab/pull/580), [#581](https://github.com/0xc0deab1e/BattleLab/pull/581), [#583](https://github.com/0xc0deab1e/BattleLab/pull/583)) | 로비와 정책·가설 통합 [#584](https://github.com/0xc0deab1e/BattleLab/issues/584), 동일 평가 기보 [#579](https://github.com/0xc0deab1e/BattleLab/issues/579), 실제 상대 정책·승률 보정·공격/리롤 판단 |
-| PvE | 구스타프·키메라 13·글리시스 13·시치후샤 베리 하드 부분 모델과 오프닝 목표. 보스별 WG·면역·반응·좌측 직업 규칙의 확인 범위 ([#557](https://github.com/0xc0deab1e/BattleLab/pull/557), [#560](https://github.com/0xc0deab1e/BattleLab/pull/560), [#568](https://github.com/0xc0deab1e/BattleLab/pull/568)) | 보유 편성 연결 [#587](https://github.com/0xc0deab1e/BattleLab/issues/587), 전체 전투와 클리어/점수/파밍, 실제 모드 제약; [#566](https://github.com/0xc0deab1e/BattleLab/issues/566)·[#575](https://github.com/0xc0deab1e/BattleLab/issues/575) |
-| 계정·성장 | 로컬 JSON·정적 테이블 조립 및 장비/가상 성장 비교, 공유 재련 예산·옵션 증가 한도, +10/R4·돌파 비교 및 실제 보유 장비 세트 효과 ([#558](https://github.com/0xc0deab1e/BattleLab/pull/558), [#563](https://github.com/0xc0deab1e/BattleLab/pull/563)) | 투자별 목표 효과와 확인된 비용·보유 재료 연결 [#585](https://github.com/0xc0deab1e/BattleLab/issues/585), 최소 장비 교체 [#570](https://github.com/0xc0deab1e/BattleLab/issues/570), 조립과 실게임 표시값 동치 |
-| UI·실행·저장 | 시나리오/기보/조건/비교 UI, Native 콘솔·브라우저 WASM·HTTP Native 서버 실행, 로컬 IndexedDB/SQLite 작업공간. 수동 관측 및 기존 기록 저장·복원 | 특정 PvP 로비·팀 가설 평가의 통합 저장 [#586](https://github.com/0xc0deab1e/BattleLab/issues/586), 실제 플레이 과정 검수 [#374](https://github.com/0xc0deab1e/BattleLab/issues/374), 원격 운영은 실제 필요가 있을 때 |
+| 콘텐츠·관측 | 버전별 정의·수치·등록·실행 근거, 수동 관측·기보 비교, GV903 구조 비교([#619](https://github.com/0xc0deab1e/BattleLab/pull/619)). 현행 상태는 [D7 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv)에서 확인 | 개별 효과 누락·원본 충돌·실게임 검증. 장부 수는 전체 효과 또는 플레이어블 완성률이 아님 |
+| 분석·PvP | 로비 JSON의 4자리 상대 가설과 양측 정책·편성 비교, Exact/Seed 및 초기 AG 층화 추정, 선택한 조건의 승패 기보, 동일 Seed 속도 교체 민감도. [#596](https://github.com/0xc0deab1e/BattleLab/pull/596) · [#625](https://github.com/0xc0deab1e/BattleLab/pull/625) · [#632](https://github.com/0xc0deab1e/BattleLab/pull/632) · [#642](https://github.com/0xc0deab1e/BattleLab/pull/642) | 실제 상대 정책·숨은 스탯·초기 AG 분포 및 승률 보정, 실제 공격/리롤 판단. 층화 표본은 Exact 보장이 아님 |
+| PvE | 구스타프·키메라 13·글리시스 13·시치후샤 VH 부분 모델과 보유 편성 오프닝. 시치후샤 WG·독·피해 상한([#602](https://github.com/0xc0deab1e/BattleLab/pull/602), [#609](https://github.com/0xc0deab1e/BattleLab/pull/609), [#630](https://github.com/0xc0deab1e/BattleLab/pull/630), [#637](https://github.com/0xc0deab1e/BattleLab/pull/637)) | 전체 전투·점수·클리어, 월드 보스의 턴 제한·팀 전환·서포터 및 실제 모드 제약 [#645](https://github.com/0xc0deab1e/BattleLab/issues/645)–[#647](https://github.com/0xc0deab1e/BattleLab/issues/647) |
+| 계정·성장 | 장비·스킬·재련·돌파·특이점 후보와 최소 장비 교체, 특수장비 비용 비교, 분쇄·입장·조건부 피해·손실 HP 방어구 세트([#563](https://github.com/0xc0deab1e/BattleLab/pull/563), [#622](https://github.com/0xc0deab1e/BattleLab/pull/622), [#641](https://github.com/0xc0deab1e/BattleLab/pull/641), [#643](https://github.com/0xc0deab1e/BattleLab/pull/643), [#644](https://github.com/0xc0deab1e/BattleLab/pull/644)) | 반격·흡혈 세트 [#639](https://github.com/0xc0deab1e/BattleLab/issues/639)·[#640](https://github.com/0xc0deab1e/BattleLab/issues/640), 일반 무기·장신구 전투 패시브 [#652](https://github.com/0xc0deab1e/BattleLab/issues/652), 실제 성장/획득 비용 및 표시값 동치 |
+| UI·실행·저장 | 시나리오/기보/조건/비교 UI, Native/WASM/HTTP Native, IndexedDB/SQLite 작업공간. PvP 평가 보관·복원과 실제 경기 결과 입력([#600](https://github.com/0xc0deab1e/BattleLab/pull/600)), 동일 로비 편성 대조([#601](https://github.com/0xc0deab1e/BattleLab/pull/601)), 실제 로비 구조 기반 제한 검수([D374](D374_PVP_LOBBY_DOGFOOD.md)) | 실제 보유 편성의 추천 및 결과 검증, 원격 운영은 필요 시 |
 | 검증·성능·연구 | Native 회귀·속성 테스트·Chromium Native/WASM/HTTP 비교 및 변경 영향 선택 CI. 탐색 및 데이터 모델링·물리 질의·저장 연구를 별도 기록 | 실제 문제가 드러난 부분만 개선. 미확정 실게임 수치·모드와 병목은 확인이 선행되며 기술 실험의 제품 도입과 구분 |
 
 관련 문서: [Runtime](RUNTIME_PROTOCOL.md), [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md), [콘텐츠 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv). 원본 관측·사용자의 계정 및 장비 식별 정보는 저장소에 공개하지 않는다.
@@ -35,9 +35,9 @@
 현재 최우선 제품 흐름은 아레나의 로비 상대를 내 편성으로 비교하는 것이다. 우선순위는 인출 시 평가하며 다른 분야의 독립적인 착수 가능 작업을 제외하지 않는다. 다음은 기존 목표를 실제 판단 흐름으로 구체화한 것이지 신규 기능의 구현 완료나 고정 일정을 뜻하지 않는다.
 
 - **PvP** — 상대별 조건부 결과를 정책·성장 가설과 연결하고, 결과 차이의 원인을 기보에서 설명한다. 예측 당시 입력/가정과 이후 실제 결과의 대조, 공격·리롤 기준 및 편성 대안을 분리한다. 실제 게임 상대의 행동 정책 또는 스탯을 확정하지 않는다.
-- **PvE** — 사용자가 선택한 실제 콘텐츠의 목표를 먼저 정의하고, 기존 공개 부분 모델과 보유 편성의 연결 [#587](https://github.com/0xc0deab1e/BattleLab/issues/587)부터 진행한다. 부분 오프닝과 전체 보스 전투·클리어 가능성을 구분하고, 확인되지 않은 피해·웨이브·점수 공식을 임의 구현하지 않는다. 시치후샤의 실제 목표와 대표 보스/스테이지를 구체화한다. 이레귤러 침투전은 노드 침식률에 따른 캐릭터 출전 게이지 소모(0%에서 출전 불가), 회복 및 제한 쿼터의 노드 완료 문제다. 장비는 재사용한다. 일반화한 장비 재사용 금지·다전투 공동 배정 연구의 확대는 12/18 결정에 따라 중단한다. 이전 #494 등의 결과는 이력으로 보존하되 이 목적의 완료 근거로 보지 않는다.
+- **PvE** — 사용자가 선택한 실제 콘텐츠의 목표를 먼저 정의하고, 기존 공개 부분 모델과 보유 편성의 연결 [#587](https://github.com/0xc0deab1e/BattleLab/issues/587)을 사용한다. 부분 오프닝과 전체 보스 전투·클리어 가능성을 구분하고, 확인되지 않은 피해·웨이브·점수 공식을 임의 구현하지 않는다. 시치후샤의 실제 목표와 대표 보스/스테이지를 구체화한다. 이레귤러 침투전은 노드 침식률에 따른 캐릭터 출전 게이지 소모(0%에서 출전 불가), 회복 및 제한 쿼터의 노드 완료 문제다. 장비는 재사용한다. 일반화한 장비 재사용 금지·다전투 공동 배정 연구의 확대는 12/18 결정에 따라 중단한다. 이전 #494 등의 결과는 이력으로 보존하되 이 목적의 완료 근거로 보지 않는다.
 - **성장** — 기존 전투 후보와 비용 표시를 조합해 실제 사용하는 교본·골드·확인된 장비 성장 대안을 비교한다. 미확인 비용·실현 가능성은 분리하고 비용 모델이나 획득 경로 연구를 불필요하게 확대하지 않는다.
-- **실사용·작업공간** — 실제 로비 자료와 현재 편성으로 목표 작성→평가→해석→저장/복원 흐름을 검수한다. #584 후 [#586 PvP 비교 기록 저장·복원](https://github.com/0xc0deab1e/BattleLab/issues/586)에서 실제 승패 입력까지 연결한다. 별도 입력·결과를 현재 계정과 혼동하지 않고 확인되지 않은 목표를 성공으로 표시하지 않는다.
+- **실사용·작업공간** — #584 및 #586의 로비 정책·가설 평가와 비교 저장·복원 및 실제 승패 입력을 제공한다. [D374](D374_PVP_LOBBY_DOGFOOD.md)는 실제 로비 구조와 합성 아군으로 흐름을 확인한 기록이며 실제 사용자 편성의 공격 추천 성공을 뜻하지 않는다. 별도 입력·결과를 현재 계정과 혼동하지 않는다.
 - **콘텐츠 유지보수** — 기존 D35 버전 비교 및 D7 blocker 검수 경로를 실제 공개 패치의 변경 대상에 적용한다. 실패한 증거나 새 규칙은 해당되는 기존 장부·이슈에 반영하고, 변경 없는 데이터의 재구축 및 전체 장부의 일괄 Issue 변환을 피한다.
 
 다음 절 및 기술 후보의 과거 D/C 번호와 수치는 해당 작업 당시의 근거다. 최신 상태 판정은 위의 기준·관련 Issue·책임 문서·장부로 확인한다.
@@ -52,7 +52,7 @@
 - 소수 캐릭터의 속도·초기 게이지·동률·추가 턴·반응 순서를 실제 게임에서 관측하고 기준 엔진과 다른 상태 전이를 고정 Fixture로 남긴다.
 - 회피·치명타의 타격 간 공유, 다단 히트의 피해 상한 및 반응 단위, 복합 상태 전환·분담 우선순위는 [통합 검수](ENGINE_INTEGRATION_AUDIT.md)의 후속 실측 후보다. 피해 실측 계획은 아래 절을 따른다.
 - AP·CP의 초기값·상한·발동 경계를 합성 시나리오에서 선언할 수 있다. 직업별 수급, 동일 속성 편성 보정, 장비·탈리스만 효과, 자동 행동과 클립의 획득 단위는 실제 관측을 확보해 콘텐츠에 반영한다. [AP·CP 자원 규칙](DSL_GUIDE.md#apcp-자원-규칙)
-- D3는 탈리스만 15계열과 원본 장비 ID 82개를 등록·매핑한다. 실행 가능한 효과와 강화 경계, 현재 미지원인 동적 피해 범위·자동 행동·팀 주옵션·일반 장착 문서 공급은 [D3 감사](../content/packs/outerplane/observations/talisman-audit-gv1-11-801.md)에 구분한다.
+- D3는 탈리스만 15계열과 원본 장비 ID 82개를 등록·매핑한다. 실행 가능한 효과와 강화 경계, 당시 미지원이던 동적 피해 범위·자동 행동·팀 주옵션·일반 장착 문서 공급의 기준은 [D3 감사](../content/packs/outerplane/observations/talisman-audit-gv1-11-801.md)에 구분한다. 현행은 [Import](OUTERPLANE_IMPORT.md)와 통합 장부를 참조한다.
 - D2는 OUTERPLANE 132종의 숨은 참가 스킬, 역할별 효과 및 시나리오 수동 개시를 제공한다. 확인한 공통 클립과 Finisher 전용 피해만 정량화했으며, 공중/지상 선택·실제 다음 참가자 조건·모드별 CP·PvP·체인 고유 브레이크는 확인 대상으로 남긴다. C6의 체인 수명을 사용하는 원본 효과 반영은 D6에서 수행한다. [D2 체인 감사와 작성 예제](../content/packs/outerplane/observations/chain-audit-gv1-11-801.md) · [C2 실행 계약](ENGINE_GUIDE.md#체인-공격-실행-경계)
 - C8.4는 사망·부활·명시적 WG 회복과 중간 결정 재개에서 활성 Break를 검증한다. 번호 슬롯의 최초 선언, 슬롯 미지정 및 현재 궁극기 참조를 합성 시나리오에서 확인한다. [효과 DSL](DSL_GUIDE.md#궁극기-강화-효과-해제와-후속-공격)
 

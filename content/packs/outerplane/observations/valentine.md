@@ -1,5 +1,7 @@
 # 발렌타인
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/valentine.battle)와 [등록 메타데이터](../registrations/valentine.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - 근거: [Outerpedia 한국어 스킬/강화표](https://kr.outerpedia.com/characters/valentine) (GV 1.11.702), [영문 스킬표](https://outerpedia.com/characters/valentine), [2025-12-02 공식 밸런스 공지](https://annoucements.outerplane.major7.kr/2025/12/01/update-12-02-tue-patch-note/). 공지 변경 상세는 이미지로 게시되어 단계별 수치는 [고정 스킬 행](https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json), [효과 행](https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json)과 [한국어 단계별 도감](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000012.json)을 대조했다. [치명 피해 증가 공통 효과](https://games.mtlv.tech/outerplane/) +50%p.
 - 수동 기본값은 공개 페이지의 Lv.120 6성 기아스 ON 표시값(자체 초월 포함)을 채택한다. 3성 기본값이나 실제 Import 조립값과 동일하지 않다. 계정 ID 2000012는 해당 페이지 캐릭터 이미지 리소스 ID에서 추론했다. 실제 계정 매핑 검증은 필요하다.
 - S1 최고 공격력 아군 AG +10/10/10/10/20%p와 1턴 속도 증가. B1~B3에서는 별도 원본 행의 전원 AG +20/20/20/20/30%p로 교체한다. B1은 기존 단일 속도 증가를 유지하고 B2/B3은 전원 1턴 속도 증가로 교체한다. B3은 최고 공격력 다른 아군 2명의 협공을 추가한다. 전용장비 협공은 B3에서 중복되지 않는다고 가정한다. +10 화속 아군 속도 +10은 입장 시 살아 있는 아군(자신 포함)에 영속 부여하며 소유자 사망 후 지속/스탯 중복 여부는 미관측이다.

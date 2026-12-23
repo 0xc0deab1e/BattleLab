@@ -51,6 +51,10 @@
         {
           "rule": "S1 원본 스킬 2701의 Lv.1–5 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -68,9 +72,9 @@
         {
           "subject": "협공·WG·체인",
           "specification": "별도 협공 회복량, WG 및 체인 효과",
-          "missing": "별도 협공 동작과 체인 기능",
-          "required": "별도 게임 관측 또는 공용 기능 검증",
-          "impact": "협공 회복 및 체인·WG 미반영",
+          "missing": "별도 협공 동작의 원본 매핑; 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "별도 게임 관측 또는 공용 기능 검증; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
           "observation": "observations/faenan.md"
         }
       ]

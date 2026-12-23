@@ -39,6 +39,10 @@
         {
           "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],
@@ -78,17 +82,17 @@
         {
           "subject": "WG·체인 및 체인 고유 효과",
           "specification": "WG·체인 및 체인 고유 효과",
-          "missing": "약점 게이지와 체인 공격 실행 미지원",
-          "required": "weakness-chain-combat",
-          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "missing": "선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 미확인 체인 타격 클립은 비정량 유지. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "D1/D5/D6 및 D7 장부의 구체적 경계 검증; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 미산정 경계는 예측하지 않는다.",
           "observation": "observations/christina.md"
         },
         {
           "subject": "협공 전용 클립과 고유 효과",
           "specification": "협공 전용 클립과 고유 효과",
-          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
-          "required": "distinct-assist-skill",
-          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "missing": "공통 assist_skill 계약은 구현되어 있으나 이 유닛에는 전용 협공 슬롯/클립 및 개별 효과를 연결하지 않았다.",
+          "required": "원본 지상·공중 분기, 선택 규칙 및 단계별 효과 대조 후 기존 assist_skill 계약 사용",
+          "impact": "이 유닛은 일반 기본기 협공을 사용한다. 별도 전용 협공의 수치는 예측하지 않는다.",
           "observation": "observations/christina.md"
         }
       ],

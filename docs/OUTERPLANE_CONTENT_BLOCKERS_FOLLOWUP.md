@@ -1,5 +1,7 @@
 # OUTERPLANE 콘텐츠 blocker 재검토
 
+> 아래는 고정 커밋 시점의 역사적 검토다. 이후 #534/#536/#537/#538/#569/#582/#599/#604/#634에서 확인된 실행 범위는 [현행 D7 장부](../content/packs/outerplane/observations/d7-blocker-registry.csv)와 [후속 갱신](OUTERPLANE_D7_FOLLOWUP.md)을 참조한다. 여기의 당시 미지원 여부를 현재 완료·차단 상태로 재사용하지 않는다.
+
 기준 `ef6538c0efaab8cf97fb83c7f5feb3aee1ecbc96`. [D7 통합표](../content/packs/outerplane/observations/d7-blocker-registry.csv), [D7 실험](OUTERPLANE_D7_FOLLOWUP.md), [D19 인계](OUTERPLANE_D19_CONTENT_CONTRACT_HANDOFF.md)를 현재 [DSL](DSL_GUIDE.md)·[엔진 계약](ENGINE_GUIDE.md)에 대조했다. 기존 이슈는 아래 남은 조건을 충족하지 않았으므로 닫지 않는다.
 
 ## 원본 대조

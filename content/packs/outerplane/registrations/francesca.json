@@ -40,6 +40,10 @@
         {
           "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -49,9 +53,9 @@
         {
           "subject": "chain-wg",
           "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
-          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
-          "required": "자료 확인 또는 해당 범용 엔진 지원",
-          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "missing": "선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 미확인 체인 타격 클립은 비정량 유지. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원; 등록된 D1/D5/D6 실행 범위 참조",
+          "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 미산정 경계는 예측하지 않는다.",
           "observation": "observations/francesca.md"
         },
         {

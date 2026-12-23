@@ -1,5 +1,7 @@
 # 블루 (2000045)
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/bleu.battle)와 [등록 메타데이터](../registrations/bleu.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 ## 근거와 범위
 
 - [공개 도감](https://kr.outerpedia.com/characters/bleu)와 고정 원본 44ddcafa295d97314524c1616aa380a490c68da6의 일반기, 버스트, 효과 ID, 장비, 성장 데이터를 대조했다.

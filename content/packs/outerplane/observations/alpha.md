@@ -1,5 +1,7 @@
 # 알파: 광역 제어
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/alpha.battle)와 [등록 메타데이터](../registrations/alpha.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 스킬](https://kr.outerpedia.com/characters/alpha) · [영문 대조](https://outerpedia.com/characters/alpha) · [레벨 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000007.json) · [장비 원본](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json).
 - GV 1.11.702, 2026-12-07 기준. 웹 화면은 최대 스킬 강화값이므로 원본의 단계별 텍스트와 기본 CT를 사용했습니다. 인게임 관측이 아닙니다.
 

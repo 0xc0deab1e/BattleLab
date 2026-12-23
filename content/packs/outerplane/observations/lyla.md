@@ -1,5 +1,7 @@
 # 라일라: 광역 방호와 신속 대응
 
+> **현행 등록 대조:** 아래 최초 작성 시점의 WG·체인 미지원 기술은 과거 범위이다. 현재 [단위 정의](../units/lyla.battle)와 [등록 메타데이터](../registrations/lyla.json), [D5 선택 WG](selected-s1-wg-audit-d5-gv1.11.801.csv)·[D6 체인](chain-completion-d6-gv1.11.801.csv)을 기준으로 선언된 동작만 지원 범위로 읽는다. 미확인 타격 클립·자동 행동·개별 효과·실게임 정산 경계는 여전히 별도 관측 사항이다.
+
 - [한국어 도감](https://kr.outerpedia.com/characters/lyla), 1.11.702의 레벨별 표시와 [고정 레벨 데이터](https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000047.json)를 대조했다. [정량 피해·클립](https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json)과 [효과](https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json): 4701–4703, 4719–4721.
 - S1 공격 계수 1350/1450/1450/1550/1650‰, 300‰ 두 번 뒤 400‰. HP 비율 최저 아군을 라일라 최대 HP의 1.5/1.5/2.5/2.5/3.5%만큼 회복.
 - S2 아군 광역 피격 피해 감소 5/5/10/10/15%. 적의 명시된 광역 공격 접촉을 기준으로 행동당 한 번 SwiftResponse를 예약한다. 원본의 턴 종료형 발동을 턴 정산 직후에 연결했고 기본 쿨타임 3/2/2/2/1과 대응 금지 정책을 사용한다. 원본 회복 수치는 수혜자 최대 HP의 15%, S2 1/1/1/2/2턴.
