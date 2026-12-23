@@ -15,9 +15,10 @@ import { captureComparison, capturePvp, type LobbyRun as Run, type PvpArchive } 
 import { thresholdSummary } from './pvpDecision';
 import { seedCounts, seedExecutionCap, seedLabels } from './pvpSamples';
 import { profileInput } from './pvpProfiles';
+import { PvpSpeedComparison } from './PvpSpeedComparison';
 import { PvpProfileEditor } from './PvpProfileEditor';
 
-type Request = Extract<OpponentTeamSpecRequest, { mode: 'seed' | 'exact' }>;
+type Request = OpponentTeamSpecRequest;
 type PolicyChoice = 'first' | 'priority' | 'both';
 type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession; accountConsent?:ReactNode;
     account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;
@@ -25,7 +26,7 @@ type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession
     run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;
     open:(docs:Document[])=>void; openWitness:(witness:OpponentWitness)=>void; recordEvaluation:(record:PvpArchive)=>void;
     save:(file:string,source:string)=>void; updateDraft:(draft:Draft)=>void };
-type Row = { slot:number; evaluatedAllies?:Participant[]; evaluatedTeam?:string; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
+type Row = { speedContext?:{battle:Draft;catalog:Catalog}; slot:number; evaluatedAllies?:Participant[]; evaluatedTeam?:string; lineup?:Lineup; lineupIndex?:number; capturedAt?:string; runs:Run[]; error?:string; start?:Document[]; units?:string[]; power?:number; diagnostics?:string[] };
 const fraction = (r:{numerator:string;denominator:string}) => Number(r.numerator)/Number(r.denominator);
 const percentage = (value: number) => (100 * value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 const policyName = { first: '첫 합법 행동', priority: '합법 행동 우선순위' };
@@ -56,6 +57,15 @@ function victoryInterval(row: Evidence) {
     return [fraction(row.success.lower), Math.min(1, fraction(row.success.upper) + rejected)] as const;
 }
 
+function StrataResult({row}:{row:Evidence}){
+    const evidence=row.evidence;
+    if(evidence.kind!=='initial_gauge_analysis')return <span>층화 증거 없음{evidence.kind==='error'?' · '+evidence.message:''}</span>;
+    return <div>층화 추정 · {evidence.samples}개 표본 · {evidence.sampleBudgetRemaining}개 표본 예산 잔여 · {evidence.gridPoints}개 격자점 · {evidence.strata.length}개 층
+        <p>{Object.entries({win:'승리',loss:'패배',draw:'무승부',unresolved:'미확정',unrun:'미실행',error:'오류'} as const).map(([key,label])=>label+' '+percentage(fraction(evidence.mass[key as keyof typeof evidence.mass]))+'% ('+evidence.mass[key as keyof typeof evidence.mass].numerator+'/'+evidence.mass[key as keyof typeof evidence.mass].denominator+')').join(' · ')}</p>
+        <p>민감도 {evidence.sensitivity.length}개 · 미실행 {evidence.unrunSensitivity}개 · 표본 오차가 있는 모델 추정치, Exact 보장 아님</p>
+        <details><summary>층별 질량과 표본</summary>{evidence.strata.map((layer,i)=><p key={i}>층 {i+1} · {layer.orders.map(order=>order.join(' → ')).join(' / ')} · 질량 {percentage(fraction(layer.mass))}% ({layer.mass.numerator}/{layer.mass.denominator}) · 표본 {layer.trials.length}개</p>)}</details>
+    </div>;
+}
 function SampleResult({row,requested}:{row:Evidence;requested:number}){
     const sample=seedCounts(row.evidence,requested);
     if(!sample)return <span>Seed 요청 {requested}개 · 표본 정산 확인 불가{row.evidence.kind==='error'?' · 평가 오류 '+row.evidence.message:''}</span>;
@@ -65,12 +75,12 @@ function SampleResult({row,requested}:{row:Evidence;requested:number}){
 }
 
 export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
-    disabled: boolean; run: Props['run']; open: Props['openWitness'];
+    disabled: boolean; run?: Props['run']; open: Props['openWitness']; remember?:(run:Run,policyId:string,hypothesisId:string,paths:{win:OpponentWitness|null;loss:OpponentWitness|null})=>void;
 } }) {
     const [pending,setPending]=useState(false);
     const [trace,setTrace]=useState<{run:Run;policyId:string;hypothesisId:string;paths?:{win:OpponentWitness|null;loss:OpponentWitness|null};problem?:string}>();
     async function findPaths(run:Run,policyId:string,hypothesisId:string){
-        if(!witness||witness.disabled||pending)return;
+        if(!witness?.run||witness.disabled||pending)return;
         setPending(true);setTrace(undefined);
         try {
             const reply=await witness.run({...structuredClone(run.input),witness:{policyId,hypothesisId}});
@@ -79,6 +89,7 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
             const column=reply.evaluation.hypotheses.findIndex(h=>h.id===hypothesisId);
             const paths=reply.evaluation.policies.find(p=>p.id===policyId)?.results[column]?.witnesses;
             if(!paths)throw new Error('선택한 정책·가설의 대표 경로를 불러오지 못했습니다.');
+            witness.remember?.(run,policyId,hypothesisId,paths);
             setTrace({run,policyId,hypothesisId,paths});
         }catch(error){setTrace({run,policyId,hypothesisId,problem:error instanceof Error?error.message:'대표 경로 오류'});}
         finally{setPending(false);}
@@ -86,9 +97,9 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
     const reference = runs.filter(row=>row.input.mode==='exact').flatMap(row => row.result?.evaluation?.policies[0].results.slice(0,1) ?? [])[0];
     return <>{runs.map(run => { const { policy, input, result, error }=run; return <section key={policy} aria-label={'상대 정책 · '+policy}>
         <h4>상대 정책 · {policy}</h4>
-        <p>행동 깊이 {input.horizon.maxDepth} · 실행별 노드 {input.budget?.maxNodes} · 가설 한도 {input.teamSpec.budget}
+        {input.mode==='stratified'?<p>층화 · root Seed {input.seed} · 표본 한도 {input.maxSamples} · 민감도 {input.maxSensitivity??0} · 행동 깊이 {input.maxDepth} · 실행별 노드 {input.maxNodes} · 가설 한도 {input.teamSpec.budget} · 조합별 시간 {input.maxMilliseconds??'제한 없음'} ms</p>:<p>행동 깊이 {input.horizon.maxDepth} · 실행별 노드 {input.budget?.maxNodes} · 가설 한도 {input.teamSpec.budget}
             {input.mode==='exact'?<> · Exact · 시도 {input.budget?.maxAttempts} · 확률 분기 {input.budget?.maxSplits}</>
-                :<> · Seed 표본 {input.seeds.length}개 요청 · 실행 한도 {input.budget?.maxSeeds??input.seeds.length}개</>}</p>
+                :<> · Seed 표본 {input.seeds.length}개 요청 · 실행 한도 {input.budget?.maxSeeds??input.seeds.length}개</>}</p>}
         {input.mode==='seed'&&<details><summary>평가 Seed 목록</summary><p className="break-all">{input.seeds.join(', ')}</p></details>}
         {error && <p role="alert">{error}</p>}
         {result && <>
@@ -105,7 +116,8 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
                             const [low, high] = victoryInterval(row);
                             const baseline = input.mode==='exact'&&reference && row !== reference ? victoryInterval(reference) : undefined;
                             const evidence = row.evidence;
-                            return <div key={ally.id}><p>아군 {ally.id} · {input.mode==='seed'?<SampleResult row={row} requested={input.seeds.length}/>:<>
+                            const retained=row.witnesses??(trace?.run===run&&trace.policyId===ally.id&&trace.hypothesisId===candidate.id?trace.paths:undefined);
+                            return <div key={ally.id}><div>아군 {ally.id} · {input.mode==='stratified'?<StrataResult row={row}/>:input.mode==='seed'?<SampleResult row={row} requested={input.seeds.length}/>:<>
                                 조건부 승률 {percentage(low)}% ~ {percentage(high)}%
                                 {baseline && <> · 첫 실행 대비 {percentage(low-baseline[1])} ~ {percentage(high-baseline[0])}%p</>}
                                 {evidence.kind === 'exact' && <> · 미탐색 {percentage(fraction(evidence.unexplored))}%
@@ -113,19 +125,19 @@ export function LobbyResults({ runs, witness }: { runs: Run[]; witness?: {
                                     {' · '}정책 거부 {percentage(fraction(evidence.policyRejected))}% · 오류 {percentage(fraction(evidence.error))}%</>}
                                 {evidence.kind === 'error' && <> · 평가 오류 {evidence.message}</>}
                                 </>}
-                            </p>
+                            </div>
                             {witness&&<section aria-label={'아군 '+ally.id+' · '+candidate.id+' 대표 경로'}>
-                                <Button type="button" size="compact" disabled={witness.disabled||pending||evidence.kind==='error'}
-                                    onClick={()=>void findPaths(run,ally.id,candidate.id)}>대표 승패 기보 찾기</Button>
-                                {trace?.run===run&&trace.policyId===ally.id&&trace.hypothesisId===candidate.id&&<>
-                                    {trace.problem&&<p role="alert">{trace.problem}</p>}
-                                    {trace.paths&&(['win','loss'] as const).map(kind=>{
-                                        const path=trace.paths![kind],name=kind==='win'?'승리':'패배';
-                                        return path?<Button type="button" key={kind} size="compact" disabled={witness.disabled||pending}
-                                            onClick={()=>witness.open(path)}>{name} 기보 열기</Button>
-                                            :<p key={kind}>평가 범위에서 관측된 {name} 경로 없음 (불가능을 의미하지 않음)</p>;
-                                    })}
-                                </>}
+                                {witness.run&&<Button type="button" size="compact" disabled={witness.disabled||pending||evidence.kind==='error'}
+                                    onClick={()=>void findPaths(run,ally.id,candidate.id)}>대표 승패 기보 찾기</Button>}
+                                {input.mode==='stratified'&&<p>동결 입력 재실행으로 찾은 증인입니다. 시간 예산 사용 시 원 평가와 표본 범위가 다를 수 있습니다.</p>}
+                                {trace?.run===run&&trace.policyId===ally.id&&trace.hypothesisId===candidate.id&&trace.problem&&<p role="alert">{trace.problem}</p>}
+                                {retained&&(['win','loss'] as const).map(kind=>{
+                                    const path=retained[kind],name=kind==='win'?'승리':'패배';
+                                    return path?<div key={kind}>{path.replay.kind==='seed'&&'initialGaugeBonuses' in path.replay&&
+                                        <p>{name} Seed {path.replay.seed} · 명시 초기 AG 보너스 {Object.entries(path.replay.initialGaugeBonuses).map(([actor,bonus])=>actor+' +'+bonus+'%p').join(' · ')}</p>}
+                                        <Button type="button" size="compact" disabled={witness.disabled||pending} onClick={()=>witness.open(path)}>{name} 기보 열기</Button></div>
+                                        :<p key={kind}>평가 범위에서 관측된 {name} 경로 없음 (불가능을 의미하지 않음)</p>;
+                                })}
                             </section>}
                             </div>;
                         })}
@@ -144,7 +156,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
     const [side,setSide]=useState('');
-    const [mode,setMode]=useState<'exact'|'seed'>('exact');
+    const [mode,setMode]=useState<'exact'|'seed'|'stratified'>('exact');
+    const [rootSeed,setRootSeed]=useState('17'),[samples,setSamples]=useState('64'),[sensitivity,setSensitivity]=useState('0'),[milliseconds,setMilliseconds]=useState('');
     const [seedText,setSeedText]=useState(Array.from({length:64},(_,i)=>String(i)).join(' '));
     const [initialGaugeRandom,setInitialGaugeRandom]=useState<'on'|'off'>('on');
     const [opponentGauges,setOpponentGauges]=useState(['','','','']);
@@ -213,6 +226,11 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             const rivals = policies(rivalChoice, rivalPriority);
             const seeds=mode==='seed'?parseSeeds(seedText):[];
             const maxSeeds=mode==='seed'?seedExecutionCap(seeds.length,maxNodes,allyPolicies.length,budget):0;
+            const strata=mode==='stratified'?{seed:parseSeeds(rootSeed)[0],maxSamples:integer(samples,1,4096),maxSensitivity:integer(sensitivity,0,256),
+                maxDepth,maxNodes,...(milliseconds.trim()?{maxMilliseconds:integer(milliseconds,1,60000)}:{})}:undefined;
+            if(strata&&(parseSeeds(rootSeed).length!==1||initialGaugeRandom!=='on'))throw new Error('층화 평가에는 초기 AG ON 및 root Seed 하나가 필요합니다.');
+            if(strata&&(strata.maxSamples+strata.maxSensitivity)*maxNodes*allyPolicies.length*budget>2_000_000)
+                throw new Error('조합 × (표본 + 민감도) × 노드는 2,000,000 이하여야 합니다.');
             const maxAttempts = Math.min(maxNodes, Math.floor(20_000_000 / (maxNodes * allyPolicies.length * budget)));
             if(!compare&&allies.length>4)throw new Error('아군은 네 자리 이하로 잡아주세요.');
             const entries=compare?currentLineups.map((lineup,lineupIndex)=>({
@@ -255,17 +273,17 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                             const battle:Draft={...draft,mode:'pvp',limit:'250',initialGaugeRandom,teams:[teamId,opponentTeam],
                                 participants:[...original,...participants],actions:[]};
                             const scenario=generateScenario(battle,current);
+                            answer.speedContext={battle,catalog:current};
                             if(current.documents.length+1>maxDslDocuments)throw new Error('전투 문서 한도를 초과했습니다.');
                             const { files, version } = normalized;
                             for (const rival of rivals) {
                                 const base = {op:'evaluate_opponent_team_specs' as const,documents:[...current.documents,scenario],
-                                    teamId, policies: allyPolicies, requireBattleEnd:true as const, minSuccess:1, evidenceDetail:'summary' as const,
-                                    horizon:{maxDepth},
-                                    goals:[{name:'내 편성 승리',condition:{kind:'victory' as const,teamId}}],
+                                    teamId, policies: allyPolicies, requireBattleEnd:true as const, minSuccess:1,
                                     teamSpec:{...rival.policy, inventory:{files,version}, budget, accountProfiles,
                                         slots:participants.map((p,i)=>({actorId:p.id,position:i+1,profiles:slotProfiles[i]}))}};
-                                const input:Request=mode==='seed'?{...base,mode,seeds,budget:{maxNodes,maxSeeds}}:
-                                    {...base,mode,budget:{maxNodes,maxAttempts,maxSplits:256}};
+                                const legacy={...base,evidenceDetail:'summary' as const,horizon:{maxDepth},goals:[{name:'내 편성 승리',condition:{kind:'victory' as const,teamId}}]};
+                                const input:Request=mode==='stratified'?{...base,mode,...strata!}:mode==='seed'?{...legacy,mode,seeds,budget:{maxNodes,maxSeeds}}:
+                                    {...legacy,mode,budget:{maxNodes,maxAttempts,maxSplits:256}};
                                 const attempt:Run = { policy:rival.id,input };
                                 try {
                                     attempt.result = await run(input);
@@ -315,7 +333,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                     }catch(err){setError(err instanceof Error?err.message:'정적 테이블 오류');}}}/></label>
             <p className="muted">{tables.length?'정적 테이블 '+tables.length+'개 사용':'내 계정에서 인벤토리를 함께 불러오거나 정적 테이블을 직접 선택하세요.'}</p>
             <label>초기 행동 게이지 난수<select aria-label="초기 행동 게이지 난수" value={initialGaugeRandom} disabled={disabled}
-                onChange={e=>{setInitialGaugeRandom(e.target.value === 'on' ? 'on' : 'off');setRows([]);}}>
+                onChange={e=>{setInitialGaugeRandom(e.target.value === 'on' ? 'on' : 'off');if(e.target.value==='off'&&mode==='stratified')setMode('seed');setRows([]);}}>
                 <option value="on">ON · 0~5%p 균등 격자 (잠정 모델)</option>
                 <option value="off">OFF · 설정된 초기 AG 사용</option>
             </select></label>
@@ -341,16 +359,23 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                 change={value=>{setAllyChoice(value);setRows([]);}} setPriority={value=>{setAllyPriority(value);setRows([]);}}/>
             <PolicyControl side="상대" choice={rivalChoice} priority={rivalPriority} disabled={disabled}
                 change={value=>{setRivalChoice(value);setRows([]);}} setPriority={value=>{setRivalPriority(value);setRows([]);}}/>
-            <label>로비 평가 방식<select aria-label="로비 평가 방식" value={mode} disabled={disabled} onChange={e=>{setMode(e.target.value==='seed'?'seed':'exact');setRows([]);}}>
-                <option value="exact">Exact 조건부 확률</option><option value="seed">Seed 표본 비교</option>
+            <label>로비 평가 방식<select aria-label="로비 평가 방식" value={mode} disabled={disabled} onChange={e=>{setMode(e.target.value as typeof mode);setRows([]);}}>
+                <option value="exact">Exact 조건부 확률</option><option value="seed">Seed 표본 비교</option><option value="stratified" disabled={initialGaugeRandom!=='on'}>초기 AG 층화 추정 (ON)</option>
             </select></label>
             {mode==='exact'&&initialGaugeRandom==='on'&&<p className="muted">초기 AG 난수를 켠 Exact는 시작 조합이 많아 미탐색이 커질 수 있습니다. 동일 Seed 표본 비교도 선택할 수 있습니다.</p>}
             {mode==='seed'&&<><label>로비 Seed 목록<textarea aria-label="로비 Seed 목록" value={seedText} disabled={disabled}
                 onChange={e=>{setSeedText(e.target.value);setRows([]);}}/></label>
                 <p className="muted">서로 다른 정수 Seed 1~64개를 모든 상대·편성·정책·가설에 그대로 사용합니다. 실행 한도를 넘는 표본은 미실행으로 남습니다.</p></>}
-            <p className="muted">로비에 없는 성장·계정 보정은 선택한 가설만 적용합니다. {mode==='exact'?'승률 범위는 제공된 가설과 행동 정책을 적용한 Exact 모델의 결과입니다.':'Seed 결과는 지정한 표본의 비교이며 전체 확률이나 실게임 승률이 아닙니다. 패배 표본은 승리 목표의 확정 실패를 뜻합니다.'}</p>
+            {mode==='stratified'&&<fieldset disabled={disabled}><legend>층화 예산</legend>
+                <label>층화 root Seed<input value={rootSeed} onChange={e=>{setRootSeed(e.target.value);setRows([]);}}/></label>
+                <label>층화 표본 한도<input type="number" min="1" max="4096" value={samples} onChange={e=>{setSamples(e.target.value);setRows([]);}}/></label>
+                <label>층화 민감도 한도<input type="number" min="0" max="256" value={sensitivity} onChange={e=>{setSensitivity(e.target.value);setRows([]);}}/></label>
+                <label>층화 조합별 시간 한도 (ms)<input type="number" min="1" max="60000" placeholder="제한 없음" value={milliseconds} onChange={e=>{setMilliseconds(e.target.value);setRows([]);}}/></label>
+                <p>조합 × (표본 + 민감도) × 노드 ≤ 2,000,000. 각 상대 정책 실행의 조합 상한으로 검사합니다.</p>
+            </fieldset>}
+            <p className="muted">로비에 없는 성장·계정 보정은 선택한 가설만 적용합니다. {mode==='exact'?'승률 범위는 제공된 가설과 행동 정책을 적용한 Exact 모델의 결과입니다.':mode==='stratified'?'층화 결과는 표본 기반 추정치이며 실제 확률·공격 기준을 보장하지 않습니다.':'Seed 결과는 지정한 표본의 비교이며 전체 확률이나 실게임 승률이 아닙니다. 패배 표본은 승리 목표의 확정 실패를 뜻합니다.'}</p>
             <label className="model-check"><input type="checkbox" checked={consent} disabled={disabled}
-                onChange={e=>{setConsent(e.target.checked);setRows([]);}}/>{mode==='exact'?'부분 조립 및 위 정책 가정으로 조건부 승률 계산':'부분 조립 및 위 정책 가정으로 Seed 표본 평가'}</label>
+                onChange={e=>{setConsent(e.target.checked);setRows([]);}}/>{mode==='exact'?'부분 조립 및 위 정책 가정으로 조건부 승률 계산':mode==='stratified'?'부분 조립 및 위 정책 가정으로 층화 평가':'부분 조립 및 위 정책 가정으로 Seed 표본 평가'}</label>
             <label>최대 행동 깊이<input aria-label="PvP 최대 행동 깊이" type="number" min="1" max="250" value={depth} disabled={disabled} onChange={e=>{setDepth(e.target.value);setRows([]);}}/></label>
             <label>탐색 노드 한도<input aria-label="PvP 탐색 노드 한도" type="number" min="1" max="5000" value={nodes} disabled={disabled} onChange={e=>{setNodes(e.target.value);setRows([]);}}/></label>
             <label>상대 정책별 가설 한도<input type="number" min="1" max="12" value={profileBudget} disabled={disabled}
@@ -375,10 +400,10 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                 {lineupError&&<p role="alert">{lineupError}</p>}
             </fieldset>
             <Button type="button" disabled={disabled||!teams.length||!catalog||!allies.length||!tables.length||!consent}
-                onClick={()=>void evaluate()}>{running?'평가 중':mode==='exact'?'상대 목록 승률 평가':'상대 목록 Seed 표본 평가'}</Button>
+                onClick={()=>void evaluate()}>{running?'평가 중':mode==='exact'?'상대 목록 승률 평가':mode==='stratified'?'상대 목록 층화 평가':'상대 목록 Seed 표본 평가'}</Button>
             {error&&<p role="alert">{error}</p>}
-            {rows.length>0&&<section aria-label={mode==='exact'?'PvP 조건부 승률 결과':'PvP Seed 표본 결과'}>
-                <p>{mode==='exact'?'가설 간 차이는 각 상대의 첫 조립 성공 실행과 비교합니다. 확률 상한에는 미확정 경로, 정책 거부 및 미탐색 질량이 포함됩니다.':'동일 Seed 집합의 표본 결과입니다. 미확정·미실행·정책 거부·오류는 패배가 아니며, Exact 확률 판정을 하지 않습니다.'}</p>
+            {rows.length>0&&<section aria-label={mode==='exact'?'PvP 조건부 승률 결과':mode==='stratified'?'PvP 층화 추정 결과':'PvP Seed 표본 결과'}>
+                <p>{mode==='exact'?'가설 간 차이는 각 상대의 첫 조립 성공 실행과 비교합니다. 확률 상한에는 미확정 경로, 정책 거부 및 미탐색 질량이 포함됩니다.':mode==='stratified'?'층별 질량과 표본으로 추정한 결과입니다. 조립 누락 및 미실행은 패배가 아니며 공격 기준을 보장하지 않습니다.':'동일 Seed 집합의 표본 결과입니다. 미확정·미실행·정책 거부·오류는 패배가 아니며, Exact 확률 판정을 하지 않습니다.'}</p>
                 {staleSingle&&<p role="alert">평가 당시 아군과 현재 편성이 다릅니다. 아래는 이전 편성의 결과입니다. 현재 편성으로 다시 평가하세요.</p>}
                 {rows.some(row=>row.lineup)&&<p>동일 로비 편성 비교 · 기준과 대안을 각각 표시합니다. 평가 불가나 미탐색을 패배로 해석하지 않습니다.</p>}
                 {rows.some(row=>row.lineup)&&rows.length===evaluatedLineups.length*teams.length&&!running&&
@@ -391,23 +416,23 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         }catch(error){setError(error instanceof Error?error.message:'비교 보관 준비 오류');}
                     }}>전체 비교 작업공간에 보관</Button>}
                 {rows.some(row=>row.lineup)&&<section aria-label="공격 기준 비교">
-                    {mode==='seed'?<p>Seed 표본 비교에는 Exact 공격 기준을 적용하지 않습니다. 정책·가설별 표본 수를 대조하세요.</p>:<label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>}
-                    {mode==='seed'||(threshold.trim() && Number.isInteger(Number(threshold)) && Number(threshold)>=0 && Number(threshold)<=100)
+                    {mode!=='exact'?<p>표본 비교에는 Exact 공격 기준을 적용하지 않습니다. 정책·가설별 표본 수를 대조하세요.</p>:<label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>}
+                    {mode!=='exact'||(threshold.trim() && Number.isInteger(Number(threshold)) && Number(threshold)>=0 && Number(threshold)<=100)
                         ? <><p>가설·정책마다 별도 판정합니다. 조립 및 탐색 누락은 패배가 아닙니다.</p>
                         <table className="run-compare-table"><thead><tr><th>아군 편성</th>{teams.map(t=><th key={t.slot}>상대 {t.slot}</th>)}</tr></thead>
                             <tbody>{evaluatedLineups.map(([index,lineup])=><tr key={lineup.name}><th>{lineup.name}</th>{teams.map(t=>{
                                 const row=rows.find(r=>r.slot===t.slot&&r.lineupIndex===index);
                                 const score=thresholdSummary(row?.runs??[],Number(threshold));
                                 return <td key={t.slot} aria-label={lineup.name+' 상대 '+t.slot}>
-                                    {mode==='seed'?(row?.runs.length?'표본 비교 · Exact 판정 없음':'표본 없음'):
+                                    {mode!=='exact'?(row?.runs.length?'표본 비교 · Exact 판정 없음':'표본 없음'):
                                         score.decision==='met'?'기준 충족':score.decision==='not_met'?'기준 미충족':'불확정'}
                                     <small> · 가설/정책 평가 {score.evaluated}/{score.expected} · 누락 {score.missing}{mode==='exact'&&' · 불완전 '+score.incomplete}{row?.error?' · 조립 불가':''}</small>
                                     {row?.runs.length?<details><summary>정책·가설별 범위</summary>{row.runs.map(run=><div key={run.policy}>
                                         <p>상대 {run.policy} · 조립 불가 {run.result?.coverage.unassemblable??'미확인'} · 미탐색 {run.result?.coverage.unexplored??'미확인'}</p>
                                         {run.result?.evaluation?.policies.flatMap(policy=>policy.results.map((evidence,i)=>{
                                             const [low,high]=victoryInterval(evidence);
-                                            return <p key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {run.input.mode==='seed'
-                                                ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}</p>;
+                                            return <div key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {run.input.mode==='seed'
+                                                ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:run.input.mode==='stratified'?<StrataResult row={evidence}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}</div>;
                                         }))}
                                     </div>)}</details>:null}
                                 </td>;
@@ -428,7 +453,15 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                     {row.units&&<p>{row.units.join(' · ')}</p>}
                     {row.power!==undefined&&<p>표시 전투력 {row.power.toLocaleString('ko-KR')} (참고)</p>}
                     {row.error&&<p role="alert">조립 불가 · {row.error}</p>}
-                    <LobbyResults runs={row.runs} witness={{disabled,run,open:openWitness}}/>
+                    <LobbyResults runs={row.runs} witness={{disabled,run,open:openWitness,remember:(attempt,policyId,hypothesisId,paths)=>{
+                        if(attempt.input.mode!=='stratified'||!attempt.result?.evaluation)return;
+                        const result=structuredClone(attempt.result),evaluation=result.evaluation!;
+                        const column=evaluation.hypotheses.findIndex(h=>h.id===hypothesisId);
+                        const evidence=evaluation.policies.find(p=>p.id===policyId)?.results[column];
+                        if(evidence){evidence.witnesses=paths;setRows(previous=>previous.map(entry=>entry.runs.includes(attempt)?
+                            {...entry,runs:entry.runs.map(r=>r===attempt?{...r,result}:r)}:entry));}
+                    }}}/>
+                    {row.speedContext&&row.runs.some(r=>r.input.mode==='seed')&&<PvpSpeedComparison key={row.capturedAt} context={row.speedContext} runs={row.runs} disabled={disabled} run={run} open={openWitness}/>}
                     {!!row.diagnostics?.length&&<details><summary>조립 제약</summary>{row.diagnostics.map(d=><p key={d}>{d}</p>)}</details>}
                     {row.start&&<Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}

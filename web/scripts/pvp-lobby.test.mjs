@@ -92,3 +92,11 @@ test('Seed counts preserve the requested denominator and each outcome',()=>{
     assert.equal(seedExecutionCap(64,5000,2,12),16);
     assert.equal(seedExecutionCap(64,3000,1,1),64);
 });
+
+test('paired Seed transitions never classify missing or unresolved samples as losses',async()=>{
+    const {pairedTransitions}=await import('../src/scenario-builder/pvpSamples.ts');
+    const sample=(entries)=>({kind:'seed',samples:entries.map(([seed,status])=>({seed,status}))});
+    assert.deepEqual(pairedTransitions(sample([['1','failure'],['2','success'],['3','undetermined']]),
+        sample([['4','success'],['2','failure'],['1','success'],['3','success']])),{lossToWin:['1'],winToLoss:['2']});
+    assert.equal(pairedTransitions({kind:'seed_summary'},sample([])),undefined);
+});
