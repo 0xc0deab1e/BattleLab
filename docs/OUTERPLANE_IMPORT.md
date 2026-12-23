@@ -33,6 +33,8 @@ Import와 장비 후보 재조립은 지원되는 세트 보정을 `stats.break_
 
 ### 입장형 방어구 세트
 
+GV 1.11.802의 개전 방벽(세트 8)은 2부위에 보호 1회와 입장 속도 -300‰ 1턴을 부여한다. 유효한 2부위가 돌파 4단계이면 보호가 2회다. 4부위 전용 효과는 없다. 공식 패치의 면역 무시·해제 불가를 입장 상태에 적용한다. BattleLab은 적의 직접 공격 접촉을 기존 행동별 규칙으로 소비한다. 같은 행동의 다단 공격은 보호를 공유하고 협공의 별도 공격 행동은 자기 접촉을 판정한다. 실드나 0피해도 접촉이면 소비한다. 고정량 공격은 일반 피해율 보정을 받지 않지만 공격 접촉은 소비한다. 추가 고정 피해와 DoT만 있으면 소비하지 않는다. 세부 소비 규칙의 실제 게임 동치는 미관측이다. [공식 2월 24일 패치](https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/) · [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)
+
 GV 1.11.802의 20번 약점 세트는 2부위에 약화 효과를 보유한 대상에 대한 일반 피해율 +250‰, 21번 증강은 2부위에 강화 효과를 보유한 장착자의 일반 피해율 +200‰를 제공한다. 유효한 2부위가 돌파 4단계이면 각각 +350‰와 +300‰다. 4부위에는 별도 효과가 없다. 한글 증강 표의 피해 감소 표기는 영문 공지 및 장착자 `BT_DMG` 원본과 어긋난다. BattleLab은 약점 원본의 적 대상 음수 `BT_DMG_REDUCE`를 해당 장착자의 피해율 증가로 환산한다. 실제 게임의 특수 상태 분류와 피해 경계는 미관측이다. [공식 영문 패치](https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/) · [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)
 
 GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST_ENTER_AP` +25, T4 2부위 +15, T4 4부위 추가 +10을 지정한다. 기본 4부위의 `ignoreLowSet`은 같은 스탯·적용 방식의 T4 2부위 보정을 대체하므로 T4 두 부위와 기본 두 부위의 합은 +25다. 18번 세트는 2부위 `BT_IMMUNE` 약화 면역 1턴과 T4 4부위 `BT_DMG_REDUCE` 300‰를 지정한다. 공개 장비 설명에서 T4 수치와 면역 지속을 대조했다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [버스트 세트](https://outerpedia.com/equipment/bursting-set) · [면역 세트](https://kr.outerpedia.com/equipment/immunity-set)

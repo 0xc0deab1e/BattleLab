@@ -440,6 +440,117 @@ public sealed class ImportTests
         Assert.That(hits, Is.EqualTo(new[] { 720, (900 + bonus) * 80 / 100, weakness ? 1000 : 1000 + bonus, 100, 90, 720 }));
     }
 
+
+    [TestCase("", 0)]
+    [TestCase("4", 0)]
+    [TestCase("00", 1)]
+    [TestCase("40", 1)]
+    [TestCase("4000", 1)]
+    [TestCase("44", 2)]
+    [TestCase("4400", 2)]
+    [TestCase("4444", 2)]
+    public void FortificationArmorUsesSelectedTierAndOneTurnSlow(string tiers, int charges)
+    {
+        var files = TalismanImportFiles();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        string[] slots = ["helmet", "armor", "gloves", "shoes"];
+        foreach (var (slot, index) in slots.Select((slot, index) => (slot, index)))
+        {
+            gear[(501 + index).ToString()] = JsonSerializer.SerializeToNode(new { slot, grade = "test", star = 5, armorSetId = "8" });
+            enhance["expCurves"]![$"{slot}|test|5"] = JsonSerializer.SerializeToNode(new[] { 0, 100, 200 });
+        }
+        files["equipment.json"] = gear.ToJsonString();
+        files["enhance.json"] = enhance.ToJsonString();
+
+        // Set 8 from GV 1.11.802 / Gear Solver abbd3d93. Account and damage inputs are synthetic.
+        var sets = JsonNode.Parse(files["sets.json"])!.AsObject();
+        sets["8"] = JsonNode.Parse("""
+            {"levels":[
+              {"level":1,"breakLimitCounts":[0,1,2,3],"combatEffects":{"p2":[
+                {"buffId":"BID_ITEM_UO_SET_23_1","type":"BT_DMG_REDUCE","ap":"OAT_RATE","v":400,"target":"ME"},
+                {"buffId":"BID_ITEM_UO_SET_23_2","type":"BT_STAT","st":"ST_SPEED","ap":"OAT_RATE","v":-300,"target":"ME"}]}},
+              {"level":2,"breakLimitCounts":[4],"combatEffects":{"p2":[
+                {"buffId":"BID_ITEM_UO_SET_23_3","type":"BT_DMG_REDUCE","ap":"OAT_RATE","v":400,"target":"ME"},
+                {"buffId":"BID_ITEM_UO_SET_23_4","type":"BT_STAT","st":"ST_SPEED","ap":"OAT_RATE","v":-300,"target":"ME"}]}}]}
+            """);
+        files["sets.json"] = sets.ToJsonString();
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = tiers.Select((tier, i) => Fixture.Item(301 + i, 501 + i, tier - '0', main: [11])) });
+        var row = ImportRows(files)[DeltaId];
+        Assert.That(row.GetProperty("stats").TryGetProperty("fortification_charges", out var assembled), Is.EqualTo(charges > 0));
+        if (charges > 0) Assert.That(assembled.GetString(), Is.EqualTo(charges.ToString()));
+        Assert.That(row.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()),
+            Has.None.Matches<string>(value => value.StartsWith("BID_ITEM_UO_SET_23_")));
+
+        var data = RuntimeData(new { op = "batch", documents = new[] { new { file = "fortification.battle", source = $$"""
+            (unit probe (stats (speed 100) (max_hp 10000) (attack 1000))
+              (skill strike (input_targets enemies 1)
+                (effect clear-buff (targets chosen (clear_buffs all)))
+                (effect clear-debuff (targets chosen (clear_debuffs all)))
+                (effect hit (targets chosen (integer_damage 1000 normal)))))
+            (unit dummy (stats (speed 120) (max_hp 10000) (defense 0)) (skill wait))
+            (scenario (seed 7) (max_turns 6)
+              (fighter a probe blue)
+              (fighter d dummy red (immunity debuff) (armor_entry_immunity 1) {{(charges == 0 ? "" : $"(fortification_charges {assembled.GetString()})")}})
+              {{(charges == 0 ? "(act d wait) (act a strike d)" : "(act a strike d) (act d wait)")}}
+              {{(charges == 0 ? "(act d wait) (act a strike d) (act d wait) (act a strike d)" :
+                                "(act a strike d) (act d wait) (act d wait) (act a strike d)")}})
+            """ } } });
+        var events = data.GetProperty("events").EnumerateArray().ToArray();
+        var first = events.First(e => e.GetProperty("kind").GetString() == "turn_started");
+        Assert.That(first.GetProperty("data").GetProperty("actorId").GetString(), Is.EqualTo(charges > 0 ? "a" : "d"));
+        var hits = events.Where(e => e.GetProperty("kind").GetString() == "damage_resolved")
+            .Select(e => e.GetProperty("data").GetProperty("hpLost").GetInt32());
+        Assert.That(hits, Is.EqualTo(Enumerable.Range(0, 3).Select(i => i < charges ? 600 : 1000)));
+        var defender = data.GetProperty("state").GetProperty("units")[1];
+        Assert.That(defender.GetProperty("effectiveStats").GetProperty("speed").GetProperty("numerator").GetString(), Is.EqualTo("120"));
+        if (charges > 0)
+        {
+            var slow = events.Single(e => e.GetProperty("kind").GetString() == "status_removed"
+                && e.GetProperty("data").GetProperty("statusId").GetString() == "armor-set-8-speed-decrease");
+            Assert.That(slow.GetProperty("data").GetProperty("reason").GetString(), Is.EqualTo("Expired"));
+        }
+    }
+
+    [TestCase("clips", new[] { 600, 600, 1000 })]
+    [TestCase("assist", new[] { 600, 1000, 1000 })]
+    [TestCase("shielded", new[] { 0, 1000 })]
+    [TestCase("zero", new[] { 0, 1000 })]
+    [TestCase("extra", new[] { 100, 100, 600 })]
+    [TestCase("fixed-hit", new[] { 100, 1000 })]
+    public void FortificationArmorConsumesTheExistingDirectAttackContact(string skill, int[] expected)
+    {
+        var data = RuntimeData(new { op = "batch", documents = new[] { new { file = "fortification-contacts.battle", source = $$"""
+            (status ward (category buff) (duration permanent) (interceptor incoming 0 (shield)))
+            (unit probe (stats (speed 100) (max_hp 10000) (attack 1000))
+              (skill strike (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal))))
+              (skill clips (input_targets enemies 1)
+                (effect one (targets chosen (integer_damage 1000 normal (hit 500 2 reuse))))
+                (effect two (targets chosen (integer_damage 1000 normal))))
+              (skill assist (input_targets enemies 1)
+                (effect hit (targets chosen (integer_damage 1000 normal)))
+                (effect call (targets other_allies (assist))))
+              (skill shielded (input_targets enemies 1)
+                (effect grant (targets chosen (apply ward 600)))
+                (effect hit (targets chosen (integer_damage 1000 normal))))
+              (skill zero (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal (hit 0 1 reuse)))))
+              (skill extra (input_targets enemies 1)
+                (effect add (targets chosen (additional_damage 100)))
+                (effect dot (targets chosen (dot_damage 100 1000))))
+              (skill fixed-hit (input_targets enemies 1) (effect hit (targets chosen (damage 100)))))
+            (unit helper (stats (speed 1) (max_hp 10000) (attack 1000))
+              (assist_skill strike)
+              (skill strike (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+            (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (skill wait))
+            (scenario (seed 7) (max_turns 2)
+              (fighter a probe blue (gauge 100)) (fighter ally helper blue)
+              (fighter d dummy red (fortification_charges 1)) (act a {{skill}} d) (act a strike d))
+            """ } } });
+        var hits = data.GetProperty("events").EnumerateArray().Where(e => e.GetProperty("kind").GetString() == "damage_resolved")
+            .Select(e => e.GetProperty("data").GetProperty("hpLost").GetInt32());
+        Assert.That(hits, Is.EqualTo(expected));
+    }
+
     [TestCase(0, 0, 0)]
     [TestCase(1, 1, 0)]
     [TestCase(2, 0, 350)]
