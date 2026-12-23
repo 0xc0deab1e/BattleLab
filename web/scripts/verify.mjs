@@ -81,6 +81,7 @@ try {
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
     await (await import('./verify-pvp-seed-core.mjs')).verifyPvpSeedCore(native, async request => (await wasm(request)).response);
+    await (await import('./verify-opponent-strata.mjs')).verifyOpponentStrata(native, async request => (await wasm(request)).response);
     await (await import('./verify-initial-gauge.mjs')).verifyInitialGauge(native, async request => (await wasm(request)).response);
     await verifyInverse(native, async request => (await wasm(request)).response);
     console.log('C25 policy search', await (await import('./verify-policy-search.mjs'))

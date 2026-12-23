@@ -107,6 +107,11 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 [verify-opponents.mjs](../web/scripts/verify-opponents.mjs)의 `--request`는 전체 JSON 예제다. `dotnet build src/BattleLab.Console -c Release` 후 인수 없이 실행한다. 합성 예제에서 위험·안전 정책의 Exact 성공률은 각각 [0.75, 0] 및 [0.5, 0.5]다. 가설 가중치 [0.75, 0.25]에서는 위험 정책의 평균 0.5625가 높고 최악 가설에서는 안전 정책의 0.5가 높다. 가설 ID를 아는 기준선의 가중 성공률은 0.6875다. 정책의 실제 정보 경계와 전이 한계는 [#431 연구](RESEARCH_IMPERFECT_INFORMATION.md)를 참고한다.
 
+
+두 상대 평가 작업은 `mode: "stratified"`에서 조립된 시나리오와 양측 정책으로 팀 승리를 층화 추정한다. 초기 AG ON과 최대 8명이 필요하다. `teamId`, `minSuccess`, 루트 `seed`, `maxSamples`, `maxDepth`, `maxNodes`와 선택적 `maxSensitivity`, `maxMilliseconds`를 사용한다. 시간 제한은 조합별로 적용하며 전체 조합 수 × (표본 + 민감도 예산) × 노드 한도는 2,000,000 이하다. 이 모드는 전투 종료 승리를 기준으로 한다. 임의 목표와 조건은 Exact/Seed에서 설정한다.
+
+각 결과의 `evidence.kind`는 `initial_gauge_analysis`다. 층별 질량과 조건부 표본, 승·패·무승부·미확정·미실행·오류 질량이 포함된다. `success.lower`는 추정 승리 질량이며 `success.upper`는 미확정·미실행·오류를 포함한다. 표본 오차에 대한 신뢰구간은 별도로 계산해야 한다. `victoryRate`는 전체 질량이 판명되었을 때만 제공한다. 팀 스펙의 조립 불가·미탐색은 기존 `coverage`에 남는다. 선택한 `witness`에는 실제 선택 행동, 상태, 이벤트와 함께 `replay.seed` 및 참가자 ID별 `replay.initialGaugeBonuses`가 들어간다. 같은 층화 표본을 재생성하려면 원래 가설, 정책, 루트 Seed와 예산을 유지한다.
+
 ### 입장 사건, AP와 버스트
 
 `prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. `entered_battle`, `action_points_changed`, `unquantified_attack_hit`은 각각 입장, AP 변동, 피해 미산정 접촉을 투영한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다. [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약)

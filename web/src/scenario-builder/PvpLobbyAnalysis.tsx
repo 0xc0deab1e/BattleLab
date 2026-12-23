@@ -17,7 +17,7 @@ import { seedCounts, seedExecutionCap, seedLabels } from './pvpSamples';
 import { profileInput } from './pvpProfiles';
 import { PvpProfileEditor } from './PvpProfileEditor';
 
-type Request = OpponentTeamSpecRequest;
+type Request = Extract<OpponentTeamSpecRequest, { mode: 'seed' | 'exact' }>;
 type PolicyChoice = 'first' | 'priority' | 'both';
 type Props = { draft:Draft; catalog?:Catalog; busy:boolean; session?:GearSession; accountConsent?:ReactNode;
     account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;

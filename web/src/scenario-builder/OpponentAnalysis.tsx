@@ -69,7 +69,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
     const [policies, setPolicies] = useState<Policy[]>([]);
     const [hypotheses, setHypotheses] = useState<Hypothesis[]>([]);
     const [weighted, setWeighted] = useState(false);
-    const [mode, setMode] = useState<Request['mode']>('exact');
+    const [mode, setMode] = useState<Extract<Request['mode'], 'seed' | 'exact'>>('exact');
     const [seeds, setSeeds] = useState('0');
     const [minimum, setMinimum] = useState('50');
     const [nodes, setNodes] = useState('1000');
@@ -204,7 +204,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
             }
             <Button type="button" size="compact" onClick={() => { setAnswer(undefined); setHypotheses(old => old.filter(item => item.id !== row.id)); }}>가설 삭제</Button>
         </details>)}
-        <label>가설 평가 방식<select value={mode} onChange={e => setMode(e.target.value as Request['mode'])}>
+        <label>가설 평가 방식<select value={mode} onChange={e => setMode(e.target.value as Extract<Request['mode'], 'seed' | 'exact'>)}>
             <option value="exact">정확 확률</option><option value="seed">Seed 표본</option></select></label>
         {mode === 'seed' && <label>가설 Seed 목록<input value={seeds} onChange={e => setSeeds(e.target.value)}/></label>}
         <label>가설 성공 기준 (%)<input value={minimum} onChange={e => setMinimum(e.target.value)}/></label>
