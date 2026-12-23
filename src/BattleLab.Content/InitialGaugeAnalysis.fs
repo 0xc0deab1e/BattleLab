@@ -183,7 +183,7 @@ module InitialGaugeAnalysis =
                   Pick = fun bonuses pick -> for i in free do bonuses[i] <- pick size }
             "group_orders", assignments, Array.fold combine [|initial|] groups
 
-    let private trial (request: InitialGaugeRequest) seed predicted simulation =
+    let private trial (request: InitialGaugeRequest) observe seed predicted simulation =
         let mutable outcome = InitialGaugeOutcome.Unresolved
         let mutable turns = []
         let mutable unquantified = 0
@@ -197,6 +197,7 @@ module InitialGaugeAnalysis =
                 | 0, PathEnd.BattleFinished (Victory _) -> InitialGaugeOutcome.Lost
                 | 0, PathEnd.BattleFinished Draw -> InitialGaugeOutcome.Draw
                 | _ -> InitialGaugeOutcome.Unresolved
+            observe outcome history
         let mutable bonuses = []
         let result =
             simulation |> Result.bind (fun (prepared: Simulation) ->
@@ -248,7 +249,7 @@ module InitialGaugeAnalysis =
                     probe "pair_interior" (Array.init count (fun i -> if i = a || i = b then level else 0))
         List.ofSeq results, skipped
 
-    let run (request: InitialGaugeRequest) (scenario: Scenario) =
+    let runObserving observe (request: InitialGaugeRequest) (scenario: Scenario) =
         let timer = Stopwatch.StartNew()
         let hasTime () = request.MaxMilliseconds |> Option.forall (fun ms -> timer.Elapsed.TotalMilliseconds < float ms)
         if scenario.Units.Length > MaxParticipants then Error $"Initial gauge analysis supports at most {MaxParticipants} units."
@@ -296,13 +297,20 @@ module InitialGaugeAnalysis =
                     let forced = if useSeed then None else Some(Array.zeroCreate count)
                     forced |> Option.iter (fun bonus -> buckets[i].Pick bonus pick)
                     let mode = forced |> Option.map (fun bonus -> Choice2Of2(byId bonus, true)) |> Option.defaultValue (Choice1Of2 true)
-                    let result, rolled = trial request seed None (prepare seed mode)
+                    let mutable witness = None
+                    let inspect outcome history =
+                        match outcome with
+                        | InitialGaugeOutcome.Won | InitialGaugeOutcome.Lost -> witness <- Some history
+                        | _ -> ()
+                    let result, rolled = trial request inspect seed None (prepare seed mode)
                     let bonus =
                         match forced with
                         | Some values -> values
                         | None when rolled.Count = count -> actors |> Array.map (fun a -> rolled[a.Id])
                         | None -> [||]
-                    rows[i].Add { result with BonusPoints = Array.toList bonus; PredictedFirst = predict bonus }
+                    let result = { result with BonusPoints = Array.toList bonus; PredictedFirst = predict bonus }
+                    rows[i].Add result
+                    witness |> Option.iter (observe (actors |> Array.map _.Id |> Array.toList) result)
                 let queue = PriorityQueue<int, float * int>()
                 let insert i =
                     let n = rows[i].Count
@@ -317,7 +325,7 @@ module InitialGaugeAnalysis =
                     insert i
                 let sampled = timer.Elapsed
                 let probe bonus =
-                    let result, _ = trial request request.Seed (predict bonus) (prepare request.Seed (Choice2Of2(byId bonus, false)))
+                    let result, _ = trial request (fun _ _ -> ()) request.Seed (predict bonus) (prepare request.Seed (Choice2Of2(byId bonus, false)))
                     { result with BonusPoints = Array.toList bonus }
                 let representatives =
                     if useSeed && request.MaxSensitivity > count + 1 then
@@ -345,3 +353,5 @@ module InitialGaugeAnalysis =
                   ErrorMass = mass (function Some (InitialGaugeOutcome.Error _) -> true | _ -> false)
                   Sensitivity = probes; UnrunSensitivity = skipped
                   ClassificationTime = classified; SamplingTime = sampled - classified; SensitivityTime = timer.Elapsed - sampled })
+
+    let run request scenario = runObserving (fun _ _ _ -> ()) request scenario

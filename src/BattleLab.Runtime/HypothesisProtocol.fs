@@ -156,6 +156,15 @@ module internal HypothesisProtocol =
                 | true, enabled -> enabled
                 | _ -> invalid "requireBattleEnd must be a boolean."
             | _ -> invalid "requireBattleEnd must be a boolean."
+        let stratified =
+            if AnalysisProtocol.text "mode" request = "stratified" then
+                for key in ["goals"; "constraints"; "window"; "horizon"; "budget"; "seeds"] do
+                    if request[key] <> null then invalid $"'{key}' is not supported in stratified victory evaluation."
+                let threshold = AnalysisProtocol.rational request["minSuccess"]
+                if threshold.Numerator <= 0I || threshold.Numerator > threshold.Denominator then
+                    invalid "minSuccess must be greater than zero and at most one."
+                Some(threshold, InitialGaugeProtocol.readSettings cases team true request)
+            else None
         let options world ally rival =
             let input = request.DeepClone().AsObject()
             let resolve = function
@@ -171,7 +180,7 @@ module internal HypothesisProtocol =
             let select explicit (view: PolicyContext) =
                 let selection = if allies.ContainsKey view.Turn.ActorId then selectAlly else selectRival
                 (defaultArg selection explicit) view
-            AnalysisProtocol.readEvaluationWith select world input cases
+            input, select
         let measure (history: SearchHistory) =
             let final = history.Path.FinalState
             let units = allies |> Map.keys |> Seq.map (fun id -> final.Units[id])
@@ -182,8 +191,54 @@ module internal HypothesisProtocol =
                     AnalysisAst.tryValue damage context |> Option.map (fun value -> decimal value.Numerator) |> Option.defaultValue -1m) history
                 |> fun row -> if row.Value < 0m then None else Some(Rational.ofDecimal row.Value)
             victory, surviving, amount
-        let evaluate capture (world: Scenario) ally rival =
-            let threshold, goals, eligible, requested, _ = options world ally rival
+        let projectWitness (world: Scenario) seed replay (history: SearchHistory) =
+            let definitions = world.Units |> List.map (fun unit -> actorId unit, unit.DefinitionId) |> Map.ofList
+            let projectState = state definitions seed world.MaxTurns
+            let events = history.Checkpoints |> List.collect _.Events
+            obj ["replay", replay
+                 "actions", array searchAction history.Path.Actions
+                 "initialState", history.Checkpoints |> List.tryHead |> optional (fun checkpoint -> projectState checkpoint.State)
+                 "state", projectState history.Path.FinalState
+                 "outcome", outcome (Battle.outcome history.Path.FinalState)
+                 "events", array event events
+                 "damageCoverage", damageCoverage history.Path.DamageCoverage]
+        let evaluateStratified capture world select (input: JsonObject) (threshold, settings) =
+            let policies, explicit = AnalysisProtocol.inversePolicy world input["policy"]
+            let settings: InitialGaugeRequest = settings policies (select explicit)
+            let mutable win = None
+            let mutable loss = None
+            let observe actors (trial: InitialGaugeTrial) history =
+                let retain () =
+                    let replay = obj ["kind", str "seed"; "seed", str (string trial.Seed)
+                                      "initialGaugeBonuses", obj (List.map2 (fun actor bonus -> actor, intNode bonus) actors trial.BonusPoints)]
+                    Some(projectWitness world trial.Seed replay history)
+                if capture then
+                    match trial.Outcome with
+                    | InitialGaugeOutcome.Won when win.IsNone -> win <- retain ()
+                    | InitialGaugeOutcome.Lost when loss.IsNone -> loss <- retain ()
+                    | _ -> ()
+            match InitialGaugeAnalysis.runObserving observe settings world with
+            | Error message -> invalid message
+            | Ok report ->
+                let lower = report.WinMass
+                let known = sum [lower; report.LossMass; report.DrawMass]
+                let upper = add lower (sum [report.UnrunMass; report.UnresolvedMass; report.ErrorMass])
+                let verdict =
+                    if not (greater threshold lower) then "success"
+                    elif greater threshold upper then "failure"
+                    else "undetermined"
+                let evidence = (InitialGaugeProtocol.project settings.MaxSamples report).AsObject()
+                evidence["complete"] <- flag (known = one)
+                (lower, upper),
+                obj ["verdict", str verdict; "goalObservations", array id []
+                     "evidence", evidence
+                     "success", obj ["lower", rational lower; "upper", rational upper]
+                     "observedMass", rational known
+                     "victoryRate", optional rational (if known = one then Some lower else None)
+                     "expectedSurvivors", null; "expectedDamage", null
+                     if capture then "witnesses", obj ["win", optional id win; "loss", optional id loss]]
+        let evaluateLegacy capture (world: Scenario) select input =
+            let threshold, goals, eligible, requested, _ = AnalysisProtocol.readEvaluationWith select world input cases
             let observations = ResizeArray<_>()
             let mutable win = None
             let mutable loss = None
@@ -242,18 +297,9 @@ module internal HypothesisProtocol =
                     fullMean (fun (_, _, amount) -> amount.Value)
                 else None
             let lower, upper = bounds
-            let project (replay, history: SearchHistory) =
+            let project (replay, history) =
                 let seed = match replay with DiagnosticReplay.Seed seed -> seed | _ -> world.Seed
-                let definitions = world.Units |> List.map (fun unit -> actorId unit, unit.DefinitionId) |> Map.ofList
-                let projectState = state definitions seed world.MaxTurns
-                let events = history.Checkpoints |> List.collect _.Events
-                obj ["replay", diagnosticReplay replay
-                     "actions", array searchAction history.Path.Actions
-                     "initialState", history.Checkpoints |> List.tryHead |> optional (fun checkpoint -> projectState checkpoint.State)
-                     "state", projectState history.Path.FinalState
-                     "outcome", outcome (Battle.outcome history.Path.FinalState)
-                     "events", array event events
-                     "damageCoverage", damageCoverage history.Path.DamageCoverage]
+                projectWitness world seed (diagnosticReplay replay) history
             bounds, obj ["verdict", str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations", goals
                          "evidence", AnalysisProtocol.inverseEvidence detail evidence
                          "success", obj ["lower", rational lower; "upper", rational upper]
@@ -261,6 +307,11 @@ module internal HypothesisProtocol =
                          "expectedSurvivors", optional rational (fullMean (fun (_, n, _) -> n))
                          "expectedDamage", optional rational modeledDamage
                          if capture then "witnesses", obj ["win", optional project win; "loss", optional project loss]]
+        let evaluate capture world ally rival =
+            let input, select = options world ally rival
+            match stratified with
+            | Some settings -> evaluateStratified capture world select input settings
+            | None -> evaluateLegacy capture world select input
         let average rows = divide (sum rows) (Rational.ofInt (List.length rows))
         let bounds lower upper = obj ["lower", rational lower; "upper", rational upper]
         let aggregate pairs =

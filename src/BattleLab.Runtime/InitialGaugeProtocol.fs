@@ -24,13 +24,7 @@ module internal InitialGaugeProtocol =
               "outcome", str outcome; "error", Projection.optional str error; "nodes", str (string trial.Nodes)
               "unquantifiedContacts", intNode trial.UnquantifiedContacts ]
 
-    let run (scenario: Scenario) (request: JsonObject) =
-        let policies, select = inversePolicy scenario request["policy"]
-        let stratify =
-            match text "mode" request with
-            | "stratified" -> true
-            | "seed" -> false
-            | _ -> invalid "Initial gauge mode must be stratified or seed."
+    let readSettings cases winTeam stratify (request: JsonObject) =
         let seed =
             match UInt64.TryParse(text "seed" request, NumberStyles.None, CultureInfo.InvariantCulture) with
             | true, value -> value
@@ -38,15 +32,16 @@ module internal InitialGaugeProtocol =
         let samples = integer 1 4096 "maxSamples" request
         let sensitivity = AnalysisProtocol.optional "maxSensitivity" (integer 0 256) request |> Option.defaultValue 0
         let nodes = integer 1 5000 "maxNodes" request
-        if int64 (samples + sensitivity) * int64 nodes > 2000000L then
+        if int64 cases * int64 (samples + sensitivity) * int64 nodes > 2000000L then
             invalid "Initial gauge budget exceeds 2,000,000 sample nodes."
-        let settings =
-            { Seed = seed; WinTeam = text "winTeam" request; Stratify = stratify
+        fun policies select ->
+            { Seed = seed; WinTeam = winTeam; Stratify = stratify
               MaxSamples = samples; MaxSensitivity = sensitivity
               MaxMilliseconds = AnalysisProtocol.optional "maxMilliseconds" (integer 1 60000) request
               Limits = { MaxDepth = integer 1 250 "maxDepth" request; MaxNodes = Some nodes }
               Policies = policies; Select = select }
-        let report = InitialGaugeAnalysis.run settings scenario |> unwrap
+
+    let project samples (report: InitialGaugeReport) =
         let count = report.Strata |> List.sumBy (fun row -> row.Trials.Length)
         let compared, mismatches =
             report.Strata |> List.collect _.Trials |> List.fold (fun (compared, mismatches) t ->
@@ -72,3 +67,13 @@ module internal InitialGaugeProtocol =
               "classificationMs", floatNode report.ClassificationTime.TotalMilliseconds
               "samplingMs", floatNode report.SamplingTime.TotalMilliseconds
               "sensitivityMs", floatNode report.SensitivityTime.TotalMilliseconds ]
+
+    let run (scenario: Scenario) (request: JsonObject) =
+        let policies, select = inversePolicy scenario request["policy"]
+        let stratify =
+            match text "mode" request with
+            | "stratified" -> true
+            | "seed" -> false
+            | _ -> invalid "Initial gauge mode must be stratified or seed."
+        let settings = readSettings 1 (text "winTeam" request) stratify request policies select
+        InitialGaugeAnalysis.run settings scenario |> unwrap |> project settings.MaxSamples
