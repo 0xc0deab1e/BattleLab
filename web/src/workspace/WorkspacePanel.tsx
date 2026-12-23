@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { analyzeConditionsSchema, type Document, type Request } from '../contracts/protocol';
+import { analyzeConditionsSchema, type Document, type Request, type OpponentWitness } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { LobbyResults } from '../scenario-builder/PvpLobbyAnalysis';
 import { actualResult, outcomes, recordRuns, comparisonRecords, isPvpComparison, type LobbyRun, type PvpRecord, type PvpArchive } from '../scenario-builder/pvpRecord';
@@ -24,6 +24,7 @@ type Props = {
     analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' | 'optimize_party' }>) => Promise<Payload | undefined>;
     pvpSave?: PvpArchive;
     evaluatePvp: (request: LobbyRun['input']) => Promise<LobbyRun['result']>;
+    openPvpWitness:(witness:OpponentWitness)=>void;
     pvpConsent?: { allowed: boolean; change: (value: boolean) => void };
     repository?: WorkspaceRepository;
     place: WorkspacePlace;
@@ -61,7 +62,7 @@ function describe(value: Payload) {
     return value.result.input.goals.map(x => x.name).join(', ') + ' · ' + (value.result.statistics.complete ? '탐색 완료' : '탐색 불완전');
 }
 
-export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, pvpSave, evaluatePvp, pvpConsent, repository: local = localWorkspace, place, setPlace }: Props) {
+export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, pvpSave, evaluatePvp, openPvpWitness, pvpConsent, repository: local = localWorkspace, place, setPlace }: Props) {
     const repository = place === 'local' ? local : serverWorkspace;
     const other = place === 'local' ? 'server' : 'local';
     const [rows, setRows] = useState<WorkspaceRow[]>([]);
@@ -294,7 +295,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                     <pre>{opened.payload.record.documents.at(-1)?.source}</pre>
                     <pre>{JSON.stringify(opened.payload.record.runs.map(({ policy, input }) => ({ policy, ...input })), null, 2)}</pre>
                 </details>
-                <LobbyResults runs={recordRuns(opened.payload.record)} />
+                <LobbyResults runs={recordRuns(opened.payload.record)} witness={{disabled:locked,open:openPvpWitness}} />
                 <div className="builder-fields">
                     <label>실제 경기 결과<select aria-label="실제 경기 결과" disabled={locked || conflict} value={actual.outcome}
                         onChange={e => setActual({ ...actual, outcome: e.target.value as typeof actual.outcome })}>
@@ -317,7 +318,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                     <h4>재실행 결과</h4>
                     {pvpRerun.find(run => run.result?.evaluation)?.result?.evaluation?.engine !== opened.info.versions.engine &&
                         <p>저장할 때와 다른 엔진 버전이거나 현재 엔진 버전을 확인하지 못했습니다.</p>}
-                    <LobbyResults runs={pvpRerun} />
+                    <LobbyResults runs={pvpRerun} witness={{disabled:locked,open:openPvpWitness}} />
                 </section>}
             </section>}
             {opened.payload.kind==='pvp'&&isPvpComparison(opened.payload.record)&&(()=>{
@@ -335,7 +336,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                                 <pre>{cell.record.documents.at(-1)?.source}</pre>
                                 <pre>{JSON.stringify(cell.record.runs.map(({policy,input})=>({policy,...input})),null,2)}</pre>
                             </details>
-                            <LobbyResults runs={recordRuns(cell.record)}/>
+                            <LobbyResults runs={recordRuns(cell.record)} witness={{disabled:locked,open:openPvpWitness}}/>
                         </>}
                     </section>)}
                     <div className="builder-fields">
@@ -369,7 +370,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                                 <h5>{record.lineups[cell.lineupIndex]} · 상대 {cell.slot}</h5>
                                 {changed&&<p>저장할 때와 다른 엔진 버전이거나 현재 엔진 버전을 확인하지 못했습니다.</p>}
                                 {cell.error&&<p>{cell.error}</p>}
-                                <LobbyResults runs={cell.runs}/>
+                                <LobbyResults runs={cell.runs} witness={{disabled:locked,open:openPvpWitness}}/>
                             </section>;
                         })}
                     </section>}
