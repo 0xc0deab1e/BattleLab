@@ -116,7 +116,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 sharedEquipment: authored.sharedEquipment!
             } : {}),
             stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined, ...row.stats, hp,
+                    armor_entry_immunity: undefined, armor_damage_reduction: undefined, weakness_damage_bonus: undefined, augmentation_damage_bonus: undefined, ...row.stats, hp,
             growth: isGrowth ? String(progress.displayStars) : actor.stats.growth },
             imported: { ...imported, progress, gear: row.gear.map(g => ({ ...g, singularity: g.singularity ?? null })), complete: false } };
         // Only a verified skill-only projection of the very same snapshot is
@@ -168,7 +168,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             const hp = actor.stats.hp && actor.stats.hp !== actor.stats.max_hp
                 ? String(Math.min(Number(actor.stats.hp), Number(assembled.stats.max_hp))) : undefined;
             const after = { ...actor, stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined, ...assembled.stats, hp },
+                    armor_entry_immunity: undefined, armor_damage_reduction: undefined, weakness_damage_bonus: undefined, augmentation_damage_bonus: undefined, ...assembled.stats, hp },
                 equipment: assembled.equipment, equipmentRanks: assembled.equipmentRanks,
                 sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             if (!replace(actor, after)) throw new Error('재조립 중 편성이 바뀌었습니다. 다시 비교하세요.');

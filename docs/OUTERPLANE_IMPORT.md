@@ -33,6 +33,8 @@ Import와 장비 후보 재조립은 지원되는 세트 보정을 `stats.break_
 
 ### 입장형 방어구 세트
 
+GV 1.11.802의 20번 약점 세트는 2부위에 약화 효과를 보유한 대상에 대한 일반 피해율 +250‰, 21번 증강은 2부위에 강화 효과를 보유한 장착자의 일반 피해율 +200‰를 제공한다. 유효한 2부위가 돌파 4단계이면 각각 +350‰와 +300‰다. 4부위에는 별도 효과가 없다. 한글 증강 표의 피해 감소 표기는 영문 공지 및 장착자 `BT_DMG` 원본과 어긋난다. BattleLab은 약점 원본의 적 대상 음수 `BT_DMG_REDUCE`를 해당 장착자의 피해율 증가로 환산한다. 실제 게임의 특수 상태 분류와 피해 경계는 미관측이다. [공식 영문 패치](https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/) · [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)
+
 GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST_ENTER_AP` +25, T4 2부위 +15, T4 4부위 추가 +10을 지정한다. 기본 4부위의 `ignoreLowSet`은 같은 스탯·적용 방식의 T4 2부위 보정을 대체하므로 T4 두 부위와 기본 두 부위의 합은 +25다. 18번 세트는 2부위 `BT_IMMUNE` 약화 면역 1턴과 T4 4부위 `BT_DMG_REDUCE` 300‰를 지정한다. 공개 장비 설명에서 T4 수치와 면역 지속을 대조했다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [버스트 세트](https://outerpedia.com/equipment/bursting-set) · [면역 세트](https://kr.outerpedia.com/equipment/immunity-set)
 
 조립은 두 번째와 네 번째로 높은 부위 티어에서 효과를 한 번씩 읽는다. Import, 조립 카드, 장비·성장 재조립과 상대 가설은 같은 전투 투영을 쓴다. 수동 DSL의 `(armor_entry_ap N)`, `(armor_entry_immunity 1)`, `(armor_damage_reduction 300)`은 이 투영에 해당한다. 새 후보에서 빠진 효과는 재조립 시 제거한다.
