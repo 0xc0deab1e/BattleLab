@@ -87,6 +87,7 @@ try {
     await verifyInverse(native, async request => (await wasm(request)).response);
     console.log('C25 policy search', await (await import('./verify-policy-search.mjs'))
         .verifyPolicySearch(native, async request => (await wasm(request)).response));
+    await (await import('./verify-shichifuja-cap.mjs')).verifyShichifujaCap(native, async request => (await wasm(request)).response);
     const gearRequest = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
     const { engine: nativeGearEngine, ...nativeGear } = data(await native(gearRequest));
     const { engine: wasmGearEngine, ...wasmGear } = data((await wasm(gearRequest)).response);

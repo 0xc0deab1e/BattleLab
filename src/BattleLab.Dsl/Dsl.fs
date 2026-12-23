@@ -855,6 +855,7 @@ module Dsl =
                 | "block", [] -> BlockDamage
                 | "shield", [] when scope = Incoming -> AbsorbWithStatusValue
                 | "retain_hp", [ hp ] -> RetainHp(natural hp)
+                | "request_cap", [maximum] when scope = Incoming -> CapIncomingRequest(natural maximum)
                 | "add", [ amount ] -> AddDamage(integer Int32.MinValue Int32.MaxValue amount)
                 | "scale", [ rate ] ->
                     let factor = ratio rate
@@ -890,6 +891,8 @@ module Dsl =
                 | "source_element", [kind] -> DamageSourceElementIs(element kind)
                 | "target_element", [kind] -> DamageTargetElementIs(element kind)
                 | "dot_family", [family] -> DamageDotFamilyIs(atom family)
+                | "chain", [flag] -> DamageFromChain(boolean flag)
+                | "has_action", [flag] -> DamageHasAction(boolean flag)
                 | "source", [source] when atom source = "status_source" -> DamageFromStatusSource
                 | "source", [source] when atom source = "ally_of_holder" -> DamageFromHolderAlly
                 | "basis", [basis] ->

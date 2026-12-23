@@ -383,10 +383,10 @@ let shichifujaMageVulnerabilityMatchesRawRate kind expected =
 let shichifujaPoisonTicksAndEndsOnCasterDeath kill =
     let action = if kill then "(act a kill boss)" else "(act a wait) (act boss creeping-toxin)"
     let result = run ["shichifuja-very-hard"] [] $"""
-      (unit probe (battle_type mage) (stats (speed 150) (max_hp 100000) (resilience 1000))
+      (unit probe (battle_type mage) (stats (speed 150) (max_hp 100000) (attack 10000000) (resilience 1000))
         (innate_immunity shichifuja-poison)
         (skill wait (input_targets none))
-        (skill kill (input_targets enemies 1) (effect defeat (targets chosen (damage 10000000)))))
+        (skill kill (input_targets enemies 1) (effect defeat (targets chosen (scaled_damage 1000 normal)))))
       (scenario (seed 12) (max_turns 3)
         (fighter a probe blue (gauge 99))
         (fighter boss shichifuja-very-hard red (gauge 100))

@@ -1,0 +1,5 @@
+; Very Hard passive: cap each non-chain fixed request and each independent Curse tick.
+(status shichifuja-incoming-damage-cap (dispellable false)
+  (interceptor incoming 0 (request_cap 1000) (basis fixed) (kind attack) (chain false))
+  (interceptor incoming 0 (request_cap 1000) (basis fixed) (kind additional) (chain false))
+  (interceptor incoming 0 (request_cap 1000) (kind periodic) (dot_family curse) (has_action false)))

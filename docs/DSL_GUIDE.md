@@ -109,6 +109,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `turn_budget` Interceptor는 일반 턴 또는 추가 턴 전체에서 보유자의 수신 피해를 제한한다. 연계 행동의 깊이와 행위자가 달라도 같은 턴 정산에 속하면 같은 수신자 예산을 사용한다. 동일한 정책을 여러 상태가 부여해도 해당 수신자에게 예산을 한 번 적용한다. `TurnAcquired` 경계에서 턴별 사용량을 새로 계산한다.
 
+`(interceptor incoming PRIORITY (request_cap AMOUNT) CONDITIONS...)`는 피해 공유 후 수신자에게 남은 요청을 실드 흡수와 턴 피해 예산 전에 제한한다. `(chain true|false)`는 원인 행동이 체인 개시 또는 체인 참가인지 읽고, `(has_action true|false)`는 원인 행동의 존재를 검사한다. 독립적인 상태 틱에는 원인 행동이 없다.
+
 ```lisp
 (status shared-budget
   (interceptor incoming 0
