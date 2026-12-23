@@ -119,7 +119,7 @@ module EffectiveStats =
                       match modifier.Amount with
                       | Flat amount -> yield amount
                       | Rate rate -> yield Rational.multiply baseReduction (Rational.add (Rational.ofInt 1) rate)
-                      | LostHpBaseSpeedRate _ -> () ]
+                      | LostHpRate _ -> () ]
 
     let private teamStatPermille (state: BattleState) team effect =
         state.TeamStatRates |> Map.tryFind team |> Option.bind (Map.tryFind effect) |> Option.defaultValue 0
@@ -164,9 +164,12 @@ module EffectiveStats =
                         match modifier.Amount with
                         | Flat amount -> Rational.add flat (scaled amount), rate, finalFlat
                         | Rate amount -> flat, Rational.add rate (scaled amount), finalFlat
-                        | LostHpBaseSpeedRate amount ->
+                        | LostHpRate(amount, fullEfficiencyLoss, basis) ->
                             let lostHpRatio = Rational.divideByPositive (Rational.ofInt (unit.MaxHp - unit.Hp)) (Rational.ofInt unit.MaxHp)
-                            let bonus = Rational.multiply unit.CharacterBaseSpeed (Rational.multiply lostHpRatio (scaled amount))
+                            let efficiency = Rational.divideByPositive lostHpRatio fullEfficiencyLoss
+                            let capped = if Rational.compare efficiency one > 0 then one else efficiency
+                            let basis = match basis with BaseStat -> baseStat | CharacterSpeed -> unit.CharacterBaseSpeed
+                            let bonus = Rational.multiply basis (Rational.multiply capped (scaled amount))
                             flat, rate, Rational.add finalFlat bonus) sums) (zero, zero, zero)
 
         let flat, rate =

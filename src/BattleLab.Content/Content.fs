@@ -127,6 +127,9 @@ type UnitConfig =
       Growth: int
       AssembledStats: bool
       BreakDamageBonusPermille: int
+      RevengeSetTier: int
+      PatienceSetTier: int
+      SwiftnessSetTier: int
       FortificationCharges: int
       WeaknessDamageBonusPermille: int
       AugmentationDamageBonusPermille: int
@@ -483,6 +486,23 @@ module Scenario =
                             Modifiers = [{ Stat = DamageReductionStat; Condition = Always
                                            Amount = Flat(Rational.ofDecimal 0.30m) }] }
               Triggers = []; DamageRateModifiers = [] }
+        let lostHpArmorStatuses =
+            let definition (name, stat, permille, tier) =
+                if tier = 0 then None
+                else
+                    let threshold = if tier = 2 then Rational.ofDecimal 0.5m else Rational.ofInt 1
+                    let rate = Rational.ofDecimal (decimal permille / 1000m)
+                    Some { Policy = { StatusPolicy.create $"armor-lost-hp-{name}-{tier}" with
+                                        Dispellable = false
+                                        Modifiers = [{ Stat = stat; Condition = Always
+                                                       Amount = LostHpRate(rate, threshold, BaseStat) }] }
+                           Triggers = []; DamageRateModifiers = [] }
+            units |> Map.map (fun _ unit ->
+                let input = unit.Input
+                [ "revenge", AttackStat, 1600, input.RevengeSetTier
+                  "patience", DefenseStat, 1600, input.PatienceSetTier
+                  "swiftness", SpeedStat, 1000, input.SwiftnessSetTier ]
+                |> List.choose definition)
         let fortificationProtection =
             { Policy = { StatusPolicy.create "armor-set-8-protection" with
                             Dispellable = false; UsesAttackContactCharges = true }
@@ -497,7 +517,9 @@ module Scenario =
             scenario.Units |> List.choose (fun unit ->
                 let input = unit.Input
                 let effects =
-                    [ if input.FortificationCharges > 0 then
+                    [ for status in lostHpArmorStatuses[input.Participant.Combatant.Id] do
+                          ApplyDefined(status.Policy.Id, number 0)
+                      if input.FortificationCharges > 0 then
                           ApplyDefined(fortificationProtection.Policy.Id, number input.FortificationCharges)
                           ApplyDefined(fortificationSlow.Policy.Id, number 0)
                       if input.ArmorEntryImmunity then ApplyDefined(armorImmunity.Policy.Id, number 0)
@@ -513,7 +535,8 @@ module Scenario =
         let allTriggers = armorTriggers @ triggerRows @ sharedTriggers
         let triggers =
             let statuses =
-                [ if inputs |> List.exists (fun input -> input.FortificationCharges > 0) then
+                [ yield! lostHpArmorStatuses |> Map.values |> Seq.concat |> Seq.distinctBy (fun status -> status.Policy.Id)
+                  if inputs |> List.exists (fun input -> input.FortificationCharges > 0) then
                       fortificationProtection
                       fortificationSlow
                   if scenario.Units |> List.exists (fun unit -> unit.Input.ArmorEntryImmunity) then armorImmunity

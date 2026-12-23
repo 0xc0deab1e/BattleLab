@@ -273,6 +273,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(fighter … (break_damage_bonus N))`은 활성 Break 대상을 공격할 때 해당 참가자의 일반 피해율에 정수 퍼밀 `N`을 합산한다. 생략하면 0으로 평가한다. Import와 장비 재조립은 분쇄 세트가 제공하는 값을 이 필드에 전달한다.
 
+`(revenge_set_tier N)`, `(patience_set_tier N)`, `(swiftness_set_tier N)`은 각각 손실 HP에 비례해 공격력, 방어력, 속도를 높인다. `0`과 생략은 미장착, `1`은 일반형, `2`는 돌파형이다. 현재 HP 비율로 스탯을 읽을 때마다 다시 계산하며 보유 게이지는 유지한다. [조립 기준과 개발 가정](OUTERPLANE_IMPORT.md#손실-hp-비례-방어구-세트)
+
 `(fighter … (fortification_charges N))`은 개전 방벽 보호를 `N`회 부여한다. `1` 또는 `2`를 지정하면 입장 시 보호와 1턴 속도 감소가 함께 적용된다. `0`과 생략은 미장착이다. 보호는 적의 일반 공격 피해율에서 400‰를 빼고 적 스킬의 직접 공격 접촉을 행동당 한 번 소비한다. 속도는 착용자의 첫 턴 종료까지 30% 감소한다. 두 상태는 해제할 수 없으며 입장 속도 감소는 약화 면역을 무시한다.
 
 `(fighter … (weakness_damage_bonus N) (augmentation_damage_bonus M))`은 대상의 약화 효과와 실행자의 강화 효과를 각각 현재 상태에서 확인해 일반 피해율에 퍼밀 `N`과 `M`을 더한다. 생략 시 0으로 평가한다. 고정 피해와 지속 피해에는 적용하지 않는다.

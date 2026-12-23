@@ -31,6 +31,10 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 Import와 장비 후보 재조립은 지원되는 세트 보정을 `stats.break_damage_bonus`(정수 퍼밀)로 전달한다. 빌더가 생성하는 `(break_damage_bonus N)`은 장착자의 일반 공격이 활성 Break 대상에게 가하는 피해율에 합산된다. WG 고갈만으로는 적용되지 않으며 Break 회복 후에는 해제된다. 지원한 세트 17 효과는 미지원 목록에서 제외한다.
 
+### 손실 HP 비례 방어구 세트
+
+GV 1.11.802의 복수(세트 15)와 인내(세트 16)는 4부위에서 각각 공격력과 방어력에 1600‰, 신속(세트 19)은 2부위에서 속도에 1000‰를 지정한다. 원본은 돌파 4단계 효과의 최대 효율 지점을 HP 50%로 표시한다. 개발 모델은 일반형에 손실 HP 비율, 돌파형에 `min(1, 손실 HP 비율 ÷ 0.5)`를 적용한다. 이 비율에 원본 계수와 전투 입력의 기준 스탯을 곱해 다른 스탯 보정 후 더한다. 조립 입력은 장비를 포함한 전투 기준 스탯을 사용한다. 넬라의 기존 유닛 정의 기본 속도 기준은 유지한다. 돌파 정규화, 기준 스탯 층과 중간 절삭은 실게임 관측으로 확인하지 않았다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [신속 세트](https://outerpedia.com/equipment/swiftness-set) · [인내 세트](https://outerpedia.com/equipment/patience-set) · [복수 세트](https://outerpedia.com/equipment/revenge-set)
+
 ### 입장형 방어구 세트
 
 GV 1.11.802의 개전 방벽(세트 8)은 2부위에 보호 1회와 입장 속도 -300‰ 1턴을 부여한다. 유효한 2부위가 돌파 4단계이면 보호가 2회다. 4부위 전용 효과는 없다. 공식 패치의 면역 무시·해제 불가를 입장 상태에 적용한다. BattleLab은 적의 직접 공격 접촉을 기존 행동별 규칙으로 소비한다. 같은 행동의 다단 공격은 보호를 공유하고 협공의 별도 공격 행동은 자기 접촉을 판정한다. 실드나 0피해도 접촉이면 소비한다. 고정량 공격은 일반 피해율 보정을 받지 않지만 공격 접촉은 소비한다. 추가 고정 피해와 DoT만 있으면 소비하지 않는다. 세부 소비 규칙의 실제 게임 동치는 미관측이다. [공식 2월 24일 패치](https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/) · [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)

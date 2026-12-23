@@ -7,6 +7,9 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     decimal DamageReduction, decimal CriticalDamageReduction)
 {
     public int BreakDamageBonusPermille { get; init; }
+    public int RevengeSetTier { get; init; }
+    public int PatienceSetTier { get; init; }
+    public int SwiftnessSetTier { get; init; }
     public int FortificationCharges { get; init; }
     public int WeaknessDamageBonusPermille { get; init; }
     public int AugmentationDamageBonusPermille { get; init; }
@@ -29,6 +32,9 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             s.CriticalChancePermille / 1000, s.CriticalDamagePermille / 1000, s.PenetrationPermille / 1000,
             s.DamageIncreasePermille / 1000, s.DamageReductionPermille / 1000, s.CriticalDamageReductionPermille / 1000)
         {
+            RevengeSetTier = result.RevengeSetTier,
+            PatienceSetTier = result.PatienceSetTier,
+            SwiftnessSetTier = result.SwiftnessSetTier,
             FortificationCharges = result.FortificationCharges,
             WeaknessDamageBonusPermille = result.WeaknessDamageBonusPermille,
             AugmentationDamageBonusPermille = result.AugmentationDamageBonusPermille,
@@ -47,6 +53,12 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             ("critical_damage_reduction", CriticalDamageReduction)
         ];
         var result = fields.ToDictionary(x => x.Key, x => x.Value.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);
+        if (RevengeSetTier != 0)
+            result.Add("revenge_set_tier", RevengeSetTier.ToString(CultureInfo.InvariantCulture));
+        if (PatienceSetTier != 0)
+            result.Add("patience_set_tier", PatienceSetTier.ToString(CultureInfo.InvariantCulture));
+        if (SwiftnessSetTier != 0)
+            result.Add("swiftness_set_tier", SwiftnessSetTier.ToString(CultureInfo.InvariantCulture));
         if (FortificationCharges != 0)
             result.Add("fortification_charges", FortificationCharges.ToString(CultureInfo.InvariantCulture));
         if (WeaknessDamageBonusPermille != 0)

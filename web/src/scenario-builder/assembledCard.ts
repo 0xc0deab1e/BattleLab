@@ -23,6 +23,9 @@ const statsSchema = z.strictObject({
     penetration: decimal.optional(),
     damage_increase: decimal.optional(),
     break_damage_bonus: whole.optional(),
+    revenge_set_tier: z.enum(['0', '1', '2']).optional(),
+    patience_set_tier: z.enum(['0', '1', '2']).optional(),
+    swiftness_set_tier: z.enum(['0', '1', '2']).optional(),
     fortification_charges: z.enum(['0', '1', '2']).optional(),
     weakness_damage_bonus: whole.optional(),
     augmentation_damage_bonus: whole.optional(),
@@ -64,7 +67,7 @@ export const assembledCardSchema = z.strictObject({
 export type AssembledCard = z.infer<typeof assembledCardSchema>;
 
 const allowedStats = [...statFields.map(([key]) => key), 'final_damage_increase', 'final_damage_reduction', 'team_talisman',
-    'armor_entry_ap', 'armor_entry_immunity', 'armor_damage_reduction', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus'] as const;
+    'armor_entry_ap', 'armor_entry_immunity', 'armor_damage_reduction', 'revenge_set_tier', 'patience_set_tier', 'swiftness_set_tier', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus'] as const;
 
 export function assembleCard(row: OwnedCharacter, version: OuterplaneImport['version'], contentVersion: string): AssembledCard {
     const answer = assembledCardSchema.safeParse({

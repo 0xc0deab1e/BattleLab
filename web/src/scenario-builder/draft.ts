@@ -10,6 +10,9 @@ export const statFields = [
     ['penetration', '관통력'], ['damage_increase', '피해 증가'], ['damage_reduction', '피해 감소'],
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
     ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계'], ['break_damage_bonus', '브레이크 대상 추가 피해(‰)'],
+    ['revenge_set_tier', '복수 세트 단계'],
+    ['patience_set_tier', '인내 세트 단계'],
+    ['swiftness_set_tier', '신속 세트 단계'],
     ['fortification_charges', '개전 방벽 보호 횟수'],
     ['weakness_damage_bonus', '약화 대상 피해 증가(‰)'], ['augmentation_damage_bonus', '강화 보유 시 피해 증가(‰)'],
     ['armor_entry_ap', '방어구 세트 입장 AP'], ['armor_entry_immunity', '방어구 세트 입장 면역'],
@@ -109,7 +112,7 @@ const nat = /^\d+$/;
 const decimal = /^[+-]?\d+(?:\.\d+)?$/;
 const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
 const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth', 'break_damage_bonus',
-    'armor_entry_ap', 'armor_entry_immunity', 'armor_damage_reduction', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus']);
+    'armor_entry_ap', 'armor_entry_immunity', 'armor_damage_reduction', 'revenge_set_tier', 'patience_set_tier', 'swiftness_set_tier', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 export const teamTalismanPattern = /^(?:\((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))(?: \((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))*$/u;
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
