@@ -55,6 +55,7 @@ module internal GearProtocol =
                                              CriticalDamageReduction = ratio stats.CriticalDamageReduction }
                 Application = { input.Application with Effectiveness = Rational.ofInt stats.Effectiveness
                                                        Resilience = Rational.ofInt stats.Resistance }
+                FortificationCharges = stats.FortificationCharges
                 BreakDamageBonusPermille = stats.BreakDamageBonusPermille
                 ArmorEntryAp = stats.ArmorEntryAp
                 ArmorEntryImmunity = stats.ArmorEntryImmunity
