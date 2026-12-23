@@ -127,6 +127,8 @@ type UnitConfig =
       Growth: int
       AssembledStats: bool
       BreakDamageBonusPermille: int
+      WeaknessDamageBonusPermille: int
+      AugmentationDamageBonusPermille: int
       ArmorEntryAp: int
       ArmorEntryImmunity: bool
       ArmorDamageReductionPermille: int
@@ -296,10 +298,14 @@ module Content =
                     let innateBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None)
                     let equipmentBonuses =
                         equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessBonuses |> List.map snd)
-                    let breakDamageBonus =
-                        if input.BreakDamageBonusPermille = 0 then []
-                        else [OwnDamageRate, { Condition = IsBreakActive CurrentTarget
-                                               Amount = Number (Rational.ofInt input.BreakDamageBonusPermille) }]
+                    let armorDamageBonuses =
+                        let hasStatus unit category = Compare(StatusCount(unit, category), Greater, number 0)
+                        [ IsBreakActive CurrentTarget, input.BreakDamageBonusPermille
+                          hasStatus CurrentTarget Debuff, input.WeaknessDamageBonusPermille
+                          hasStatus Actor Buff, input.AugmentationDamageBonusPermille ]
+                        |> List.choose (fun (condition, amount) ->
+                            if amount = 0 then None
+                            else Some(OwnDamageRate, { Condition = condition; Amount = Number (Rational.ofInt amount) }))
                     let advantageReward select =
                         equipped |> List.tryPick (fun gear ->
                             select gear.Contribution
@@ -315,7 +321,7 @@ module Content =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
                             @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessModifiers |> List.map snd))
                          DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd)
-                         DamageRateModifiers = breakDamageBonus @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd)) })
+                         DamageRateModifiers = armorDamageBonuses @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd)) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
 
