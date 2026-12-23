@@ -62,6 +62,9 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     IReadOnlyList<string> Assumptions)
 {
     public int BreakDamageBonusPermille { get; internal init; }
+    public int ArmorEntryAp { get; internal init; }
+    public bool ArmorEntryImmunity { get; internal init; }
+    public int ArmorDamageReductionPermille { get; internal init; }
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; internal init; } = [];
     internal StatSheet? PersonalBattleStats { get; init; }
     public ArchiveBonus? Archive { get; internal init; }

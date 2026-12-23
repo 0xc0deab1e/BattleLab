@@ -7,6 +7,9 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     decimal DamageReduction, decimal CriticalDamageReduction)
 {
     public int BreakDamageBonusPermille { get; init; }
+    public int ArmorEntryAp { get; init; }
+    public bool ArmorEntryImmunity { get; init; }
+    public int ArmorDamageReductionPermille { get; init; }
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; init; } = [];
 
     public static BattleStatInput? FromAssembly(AssemblyResult result, bool allowPartial = false) =>
@@ -22,7 +25,11 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
         return new(s.MaxHp, s.Attack, s.Defense, s.Speed, s.Effectiveness, s.Resistance,
             s.CriticalChancePermille / 1000, s.CriticalDamagePermille / 1000, s.PenetrationPermille / 1000,
             s.DamageIncreasePermille / 1000, s.DamageReductionPermille / 1000, s.CriticalDamageReductionPermille / 1000)
-        { BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions };
+        {
+            BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions,
+            ArmorEntryAp = result.ArmorEntryAp, ArmorEntryImmunity = result.ArmorEntryImmunity,
+            ArmorDamageReductionPermille = result.ArmorDamageReductionPermille
+        };
     }
 
     public IReadOnlyDictionary<string, string> ToDslFields()
@@ -36,6 +43,12 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
         var result = fields.ToDictionary(x => x.Key, x => x.Value.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);
         if (BreakDamageBonusPermille != 0)
             result.Add("break_damage_bonus", BreakDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
+        if (ArmorEntryAp != 0)
+            result.Add("armor_entry_ap", ArmorEntryAp.ToString(CultureInfo.InvariantCulture));
+        if (ArmorEntryImmunity)
+            result.Add("armor_entry_immunity", "1");
+        if (ArmorDamageReductionPermille != 0)
+            result.Add("armor_damage_reduction", ArmorDamageReductionPermille.ToString(CultureInfo.InvariantCulture));
         if (TeamTalismanOptions.Count != 0)
             result.Add("team_talisman", string.Join(" ", TeamTalismanOptions
                 .Select(option => FormattableString.Invariant($"({option.Stat} {option.OptionId} {option.Permille})"))));

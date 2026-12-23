@@ -9,7 +9,9 @@ export const statFields = [
     ['resilience', '효과 저항'], ['critical_rate', '치명 확률'], ['critical_damage', '치명 피해'],
     ['penetration', '관통력'], ['damage_increase', '피해 증가'], ['damage_reduction', '피해 감소'],
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
-    ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계'], ['break_damage_bonus', '브레이크 대상 추가 피해(‰)']
+    ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계'], ['break_damage_bonus', '브레이크 대상 추가 피해(‰)'],
+    ['armor_entry_ap', '방어구 세트 입장 AP'], ['armor_entry_immunity', '방어구 세트 입장 면역'],
+    ['armor_damage_reduction', '방어구 세트 피해 감소(‰)']
 ] as const;
 export type StatField = typeof statFields[number][0] | 'team_talisman';
 const statKeys = [...statFields.map(([key]) => key), 'team_talisman'] as const;
@@ -103,7 +105,8 @@ const number = (value: string, expression: RegExp) => {
 const nat = /^\d+$/;
 const decimal = /^[+-]?\d+(?:\.\d+)?$/;
 const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
-const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth', 'break_damage_bonus']);
+const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth', 'break_damage_bonus',
+    'armor_entry_ap', 'armor_entry_immunity', 'armor_damage_reduction']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 export const teamTalismanPattern = /^(?:\((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))(?: \((?:attack|defense|max_hp|critical_rate|critical_damage|effectiveness|resilience|damage_increase|damage_reduction) [1-9]\d{0,9} [1-9]\d{0,3}\))*$/u;
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
