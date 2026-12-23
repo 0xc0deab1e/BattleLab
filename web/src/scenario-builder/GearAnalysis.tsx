@@ -211,7 +211,8 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                 const afterMax = Number(assembled.stats.max_hp);
                 const hp = actor.stats.hp && Number(actor.stats.hp) !== beforeMax ? String(Math.min(Number(actor.stats.hp), afterMax)) : undefined;
                 return { ...actor, assembledBaseline: undefined, equipmentBaseline: undefined, stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined, ...assembled.stats, hp }, equipment: assembled.equipment,
+                    armor_entry_immunity: undefined, armor_damage_reduction: undefined,
+                    revenge_set_tier: undefined, patience_set_tier: undefined, swiftness_set_tier: undefined, ...assembled.stats, hp }, equipment: assembled.equipment,
                     equipmentRanks: assembled.equipmentRanks, sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             });
             const after = { ...draft, participants };

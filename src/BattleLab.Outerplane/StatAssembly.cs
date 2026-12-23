@@ -134,6 +134,9 @@ public static class StatAssembly
             if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
             var result = Result(progress, sheet, definition.Identity.Id) with
             {
+                RevengeSetTier = gear.RevengeSetTier,
+                PatienceSetTier = gear.PatienceSetTier,
+                SwiftnessSetTier = gear.SwiftnessSetTier,
                 BreakDamageBonusPermille = gear.BreakDamageBonusPermille,
                 ArmorEntryAp = gear.ArmorEntryAp,
                 ArmorEntryImmunity = gear.ArmorEntryImmunity,

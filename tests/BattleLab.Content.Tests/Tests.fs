@@ -26,7 +26,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
             { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 ; BattleType = None}
               InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-              Growth = growth; AssembledStats = false; BreakDamageBonusPermille = 0
+              Growth = growth; AssembledStats = false; BreakDamageBonusPermille = 0; RevengeSetTier = 0; PatienceSetTier = 0; SwiftnessSetTier = 0
               ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
               TeamStatOptions = []; Equipment = equipment; EquipmentRanks = Map.empty; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
@@ -51,7 +51,7 @@ let ``configuration rejects absent patch removal`` label effect =
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}
           InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-          Growth = 0; AssembledStats = false; BreakDamageBonusPermille = 0
+          Growth = 0; AssembledStats = false; BreakDamageBonusPermille = 0; RevengeSetTier = 0; PatienceSetTier = 0; SwiftnessSetTier = 0
           ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
           TeamStatOptions = []; Equipment = Set.empty; EquipmentRanks = Map.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with

@@ -372,6 +372,147 @@ public sealed class ImportTests
         }
     }
 
+    [TestCase("15", "", 0)]
+    [TestCase("15", "4", 0)]
+    [TestCase("15", "44", 0)]
+    [TestCase("15", "444", 0)]
+    [TestCase("15", "4440", 1)]
+    [TestCase("15", "4444", 2)]
+    [TestCase("16", "444", 0)]
+    [TestCase("16", "0000", 1)]
+    [TestCase("16", "4444", 2)]
+    [TestCase("19", "4", 0)]
+    [TestCase("19", "40", 1)]
+    [TestCase("19", "44", 2)]
+    [TestCase("19", "4400", 2)]
+    public void LostHpArmorImportsTheSelectedTier(string set, string pieces, int expectedTier)
+    {
+        var files = TalismanImportFiles();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        string[] slots = ["helmet", "armor", "gloves", "shoes"];
+        foreach (var (slot, index) in slots.Select((slot, index) => (slot, index)))
+        {
+            gear[(501 + index).ToString()] = JsonSerializer.SerializeToNode(new { slot, grade = "test", star = 5, armorSetId = set });
+            enhance["expCurves"]![$"{slot}|test|5"] = JsonSerializer.SerializeToNode(new[] { 0, 100, 200 });
+        }
+        files["equipment.json"] = gear.ToJsonString();
+        files["enhance.json"] = enhance.ToJsonString();
+
+        // Effect rows from GV 1.11.802 / Gear Solver abbd3d93. Equipment and account are synthetic.
+        var (pieceField, field, stat, coefficient) = set switch
+        {
+            "15" => ("p4", "revenge_set_tier", "ST_ATK", 1600),
+            "16" => ("p4", "patience_set_tier", "ST_DEF", 1600),
+            _ => ("p2", "swiftness_set_tier", "ST_SPEED", 1000)
+        };
+        var sets = JsonNode.Parse(files["sets.json"])!.AsObject();
+        sets[set] = JsonSerializer.SerializeToNode(new
+        {
+            levels = new[] { 1, 2 }.Select(tier => new
+            {
+                level = tier, breakLimitCounts = tier == 1 ? new[] { 0, 1, 2, 3 } : new[] { 4 },
+                combatEffects = new Dictionary<string, object>
+                {
+                    [pieceField] = new[] { new { buffId = "BID_ITEM_UO_SET_" + set,
+                        type = tier == 1 ? "BT_STAT_OWNER_LOST_HP_RATE" : "BT_STAT_OWNER_LOST_HP_RATE_HALF",
+                        st = stat, ap = "OAT_RATE", v = coefficient, target = "ME" } }
+                }
+            })
+        });
+        files["sets.json"] = sets.ToJsonString();
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = pieces.Select((tier, i) => Fixture.Item(301 + i, 501 + i, tier - '0', main: [11])) });
+        var row = ImportRows(files)[DeltaId];
+        Assert.That(row.GetProperty("stats").TryGetProperty(field, out var value), Is.EqualTo(expectedTier != 0));
+        if (expectedTier != 0) Assert.That(value.GetString(), Is.EqualTo(expectedTier.ToString()));
+        Assert.That(row.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()), Does.Not.Contain("BID_ITEM_UO_SET_" + set));
+    }
+
+    [TestCase(1, 1000, 1000, 100)]
+    [TestCase(1, 750, 1400, 125)]
+    [TestCase(1, 500, 1800, 150)]
+    [TestCase(1, 250, 2200, 175)]
+    [TestCase(2, 1000, 1000, 100)]
+    [TestCase(2, 750, 1800, 150)]
+    [TestCase(2, 500, 2600, 200)]
+    [TestCase(2, 250, 2600, 200)]
+    public void LostHpArmorUsesCurrentHealthAndBattleBaseStats(int tier, int hp, int attackDefense, int speed)
+    {
+        var data = RuntimeData(new { op = "batch", documents = new[] { new { file = "lost-hp.battle", source = $$"""
+            (unit probe (stats (speed 80) (max_hp 2000) (attack 800) (defense 800))
+              (skill wait (input_targets none)))
+            (scenario (seed 7) (max_turns 1)
+              (fighter a probe blue (max_hp 1000) (hp {{hp}}) (attack 1000) (defense 1000) (speed 100) (gauge 100)
+                (stat_source assembled) (effectiveness 0) (resilience 0) (critical_rate 0%) (critical_damage 150%)
+                (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)
+                (revenge_set_tier {{tier}}) (patience_set_tier {{tier}}) (swiftness_set_tier {{tier}}))
+              (fighter d probe red (speed 1)) (act a wait))
+            """ } } });
+        var unit = data.GetProperty("state").GetProperty("units")[0];
+        var stats = unit.GetProperty("effectiveStats");
+        foreach (var (stat, expected) in new[] { ("attack", attackDefense), ("defense", attackDefense), ("speed", speed) })
+        {
+            Assert.That(stats.GetProperty(stat).GetProperty("numerator").GetString(), Is.EqualTo(expected.ToString()), stat);
+            Assert.That(stats.GetProperty(stat).GetProperty("denominator").GetString(), Is.EqualTo("1"), stat);
+        }
+    }
+
+    [Test]
+    public void LostHpArmorReadsDamageAndRecoveryWithinAnAction()
+    {
+        var data = RuntimeData(new { op = "batch", documents = new[] { new { file = "lost-hp-combat.battle", source = """
+            (unit striker (stats (speed 100) (max_hp 1000) (attack 1000) (defense 0))
+              (skill strike (input_targets enemies 1)
+                (effect full (targets chosen (integer_damage 1000 normal)))
+                (effect injury (targets self (damage 500)))
+                (effect injured (targets chosen (integer_damage 1000 normal)))
+                (effect heal (targets self (heal 250)))
+                (effect restore-defender (targets chosen (heal 1000)))
+                (effect healed (targets chosen (integer_damage 1000 normal)))))
+            (unit defender (stats (speed 1) (max_hp 100000) (defense 1000)) (skill wait))
+            (scenario (seed 7) (max_turns 1)
+              (fighter a striker blue (gauge 100) (revenge_set_tier 1))
+              (fighter d defender red (patience_set_tier 1))
+              (act a strike d))
+            """ } } });
+        var calculations = data.GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("kind").GetString() == "damage_calculated").Select(e => e.GetProperty("data")).ToArray();
+        // Defense rises to 1008 after the first hit and returns to 1006 after the second hit and recovery.
+        Assert.That(calculations.Select(e => e.GetProperty("defense").GetString()), Is.EqualTo(new[] { "1000", "1008", "1006" }));
+        // Attack goes 1000 → 1800 → 1400; each hit divides by 1000 + current defense.
+        Assert.That(calculations.Select(e => e.GetProperty("referenceDamage").GetString()), Is.EqualTo(new[] { "500", "896", "697" }));
+    }
+
+    [TestCase(false, "a")]
+    [TestCase(true, "b")]
+    public void LostHpArmorHealingPreservesGaugeAndChangesWhoActsNext(bool heal, string next)
+    {
+        const string units = """
+            (unit medic (stats (speed 100) (max_hp 1000))
+              (skill treat (input_targets allies 1) (effect heal (targets chosen (heal 250))))
+              (skill wait (input_targets none)))
+            (unit probe (stats (speed 100) (max_hp 1000)) (skill wait (input_targets none)))
+            """;
+        JsonElement Battle(int turns, string actions) => RuntimeData(new { op = "batch", documents = new[] { new {
+            file = "lost-hp-order.battle", source = $$"""
+            {{units}}
+            (scenario (seed 7) (max_turns {{turns}})
+              (fighter m medic blue (gauge 100))
+              (fighter a probe blue (gauge 40) (hp 500) (swiftness_set_tier 1))
+              (fighter b probe red (gauge 35) (speed 140))
+              {{(heal ? "(act m treat a)" : "(act m wait)")}} {{actions}})
+            """ } } });
+        var first = Battle(1, "").GetProperty("state").GetProperty("units")[1];
+        var gauge = first.GetProperty("gauge");
+        Assert.That(gauge.GetProperty("numerator").GetString(), Is.EqualTo("40"));
+        Assert.That(gauge.GetProperty("denominator").GetString(), Is.EqualTo("1"));
+        Assert.That(first.GetProperty("effectiveStats").GetProperty("speed").GetProperty("numerator").GetString(), Is.EqualTo(heal ? "125" : "150"));
+        var turns = Battle(2, $"(act {next} wait)").GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("kind").GetString() == "turn_started")
+            .Select(e => e.GetProperty("data").GetProperty("actorId").GetString());
+        Assert.That(turns, Is.EqualTo(new[] { "m", next }));
+    }
+
     [TestCase(0, 0, 0)]
     [TestCase(1, 1, 0)]
     [TestCase(2, 0, 350)]

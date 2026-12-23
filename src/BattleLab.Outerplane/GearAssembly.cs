@@ -7,6 +7,9 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal StatBlock TeamDisplayPremium { get; } = new();
     internal List<TalismanTeamOption> TeamTalismanOptions { get; } = [];
     internal int BreakDamageBonusPermille { get; private set; }
+    internal int RevengeSetTier { get; private set; }
+    internal int PatienceSetTier { get; private set; }
+    internal int SwiftnessSetTier { get; private set; }
     internal int ArmorEntryAp { get; private set; }
     internal bool ArmorEntryImmunity { get; private set; }
     internal int ArmorDamageReductionPermille { get; private set; }
@@ -219,10 +222,28 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             else if (source == "sets/18" && pieces == 4 &&
                 effect is { Key: "BID_ITEM_UO_SET_18_1", Type: "BT_DMG_REDUCE", Apply: "OAT_RATE", Target: "ME", Value: 300 })
                 ArmorDamageReductionPermille = 300;
+            else if (effects.Length == 1 && effect is { Apply: "OAT_RATE", Target: "ME" } &&
+                LostHpTier(effect.Type) is > 0 and var tier)
+            {
+                switch (source, pieces, effect.Key, effect.Stat, effect.Value)
+                {
+                    case ("sets/15", 4, "BID_ITEM_UO_SET_15", "ST_ATK", 1600): RevengeSetTier = tier; break;
+                    case ("sets/16", 4, "BID_ITEM_UO_SET_16", "ST_DEF", 1600): PatienceSetTier = tier; break;
+                    case ("sets/19", 2, "BID_ITEM_UO_SET_19", "ST_SPEED", 1000): SwiftnessSetTier = tier; break;
+                    default: deferred.Add(new(source + "/" + pieces, effect.Key)); break;
+                }
+            }
             else
                 deferred.Add(new(source + "/" + pieces, effect.Key));
         }
     }
+
+    private static int LostHpTier(string? type) => type switch
+    {
+        "BT_STAT_OWNER_LOST_HP_RATE" => 1,
+        "BT_STAT_OWNER_LOST_HP_RATE_HALF" => 2,
+        _ => 0
+    };
 
     private void Apply(Option option, decimal? amount, StatBlock block, string source)
     {

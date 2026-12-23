@@ -58,7 +58,11 @@ type ModifierStat =
     | FinalDamageIncreaseStat | FinalDamageReductionStat
     | EffectivenessStat | ResilienceStat
     | GaugeGainRateStat
-type ModifierAmount = Flat of Rational | Rate of Rational | LostHpBaseSpeedRate of Rational
+type LostHpStatBasis = BaseStat | CharacterSpeed
+type ModifierAmount =
+    | Flat of Rational
+    | Rate of Rational
+    | LostHpRate of rate: Rational * fullEfficiencyLoss: Rational * basis: LostHpStatBasis
 type ModifierCondition = Always | HasLivingOtherAlly | NonBasicSkillAttack | OnApplication of ModifierCondition
 type ModifierRefreshPolicy = KeepApplicationConditions | RecheckApplicationConditions
 

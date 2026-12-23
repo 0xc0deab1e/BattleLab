@@ -31,6 +31,10 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 Import와 장비 후보 재조립은 지원되는 세트 보정을 `stats.break_damage_bonus`(정수 퍼밀)로 전달한다. 빌더가 생성하는 `(break_damage_bonus N)`은 장착자의 일반 공격이 활성 Break 대상에게 가하는 피해율에 합산된다. WG 고갈만으로는 적용되지 않으며 Break 회복 후에는 해제된다. 지원한 세트 17 효과는 미지원 목록에서 제외한다.
 
+### 손실 HP 비례 방어구 세트
+
+GV 1.11.802의 복수(세트 15)와 인내(세트 16)는 4부위에서 각각 공격력과 방어력에 1600‰, 신속(세트 19)은 2부위에서 속도에 1000‰를 지정한다. 원본은 돌파 4단계 효과의 최대 효율 지점을 HP 50%로 표시한다. 개발 모델은 일반형에 손실 HP 비율, 돌파형에 `min(1, 손실 HP 비율 ÷ 0.5)`를 적용한다. 이 비율에 원본 계수와 전투 입력의 기준 스탯을 곱해 다른 스탯 보정 후 더한다. 조립 입력은 장비를 포함한 전투 기준 스탯을 사용한다. 넬라의 기존 유닛 정의 기본 속도 기준은 유지한다. 돌파 정규화, 기준 스탯 층과 중간 절삭은 실게임 관측으로 확인하지 않았다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [신속 세트](https://outerpedia.com/equipment/swiftness-set) · [인내 세트](https://outerpedia.com/equipment/patience-set) · [복수 세트](https://outerpedia.com/equipment/revenge-set)
+
 ### 입장형 방어구 세트
 
 GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST_ENTER_AP` +25, T4 2부위 +15, T4 4부위 추가 +10을 지정한다. 기본 4부위의 `ignoreLowSet`은 같은 스탯·적용 방식의 T4 2부위 보정을 대체하므로 T4 두 부위와 기본 두 부위의 합은 +25다. 18번 세트는 2부위 `BT_IMMUNE` 약화 면역 1턴과 T4 4부위 `BT_DMG_REDUCE` 300‰를 지정한다. 공개 장비 설명에서 T4 수치와 면역 지속을 대조했다. [GV802 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [버스트 세트](https://outerpedia.com/equipment/bursting-set) · [면역 세트](https://kr.outerpedia.com/equipment/immunity-set)
