@@ -1,0 +1,10 @@
+; GV1.11.903 BID_CEQUIP_2000076 / _CHANGE: MY_TEAM, OWNER_HAS_BUFF(29).
+; MY_TEAM includes both living other allies and the holder's own execution.
+(equipment bryn-ee
+  (damage_rate_modifier shield-self self (when (has_shield actor)) 300)
+  (damage_rate_modifier shield-ally other_allies (when (has_shield actor)) 300)
+  (damage_rate_modifier shield-self (equipment bryn-ee (enhancement 10)) self (when (has_shield actor)) 600)
+  (damage_rate_modifier shield-ally (equipment bryn-ee (enhancement 10)) other_allies (when (has_shield actor)) 600)
+  ; Legacy +10 inputs supply their complete rate from the alias definition.
+  (damage_rate_modifier shield-self (equipment bryn-ee-plus10) self (when (has_shield actor)) 0)
+  (damage_rate_modifier shield-ally (equipment bryn-ee-plus10) other_allies (when (has_shield actor)) 0))

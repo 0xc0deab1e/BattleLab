@@ -832,6 +832,67 @@ public sealed class ImportTests
         Assert.That(Damage($"(saeran-ee (enhancement {enhancement}))", false), Is.EqualTo(expected));
     }
 
+    [TestCase(0, 0, 1300)]
+    [TestCase(9, 900, 1300)]
+    [TestCase(10, 1000, 1600)]
+    public void ImportedAndManualBrynShieldAuraApplySameRank(int enhancement, int xp, int expected)
+    {
+        const int bryn = 2000076;
+        var files = TalismanImportFiles();
+        var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
+        characters[bryn.ToString()] = characters["1"]!.DeepClone();
+        files["characters.json"] = characters.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[bryn.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 6 });
+        files["equipment.json"] = gear.ToJsonString();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        curves["exclusive|test|6"] = curves["talisman|test|6"]!.DeepClone();
+        files["enhance.json"] = enhance.ToJsonString();
+        files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
+        {
+            new { CharUID = 101, CharID = bryn, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+        } });
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[] { Fixture.Item(301, bryn, 0, xp, []) } });
+        var imported = ImportRows(files)[bryn];
+        var rank = imported.GetProperty("equipmentRanks").GetProperty("bryn-ee").GetProperty("enhancement").GetInt32();
+        Assert.That(rank, Is.EqualTo(enhancement));
+        Assert.That(Equipment(imported), Is.EquivalentTo(enhancement == 10 ? new[] { "bryn-ee", "bryn-ee-plus10" } : new[] { "bryn-ee" }));
+        var equipped = string.Join(" ", Equipment(imported).Select(id =>
+            id == "bryn-ee" ? $"(bryn-ee (enhancement {rank}))" : id));
+
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "content", "packs"))) directory = directory.Parent;
+        Assert.That(directory, Is.Not.Null);
+        var root = Path.Combine(directory!.FullName, "content", "packs", "outerplane", "equipment");
+        var equipment = new[] { "bryn-ee.battle", "bryn-ee-plus10.battle" }
+            .Select(file => new { file, source = File.ReadAllText(Path.Combine(root, file)) }).ToArray();
+        int Damage(string equip, bool assembled)
+        {
+            const string fields = "(speed 1) (max_hp 5000) (attack 0) (defense 0) (effectiveness 0) (resilience 0) "
+                + "(critical_rate 0) (critical_damage 0) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0)";
+            var documents = equipment.Append(new { file = "bryn-aura-probe.battle", source = $$"""
+                (status barrier (category buff) (interceptor incoming 10 (shield)))
+                (unit probe (element neutral) (stats (speed 100) (max_hp 5000) (attack 1000))
+                  (skill strike (input_targets enemies 1)
+                    (effect hit (targets chosen (scaled_damage 1000 normal)))))
+                (unit provider (element neutral) (stats (speed 1) (max_hp 5000))
+                  (passive (trigger shield entered_battle owner 1 (targets allies (apply barrier 1000))))
+                  (skill wait (input_targets none)))
+                (scenario (seed 7) (max_turns 1)
+                  (fighter a probe blue (gauge 100))
+                  (fighter b provider blue {{fields}} {{(assembled ? "(stat_source assembled)" : "")}} (equipment {{equip}}))
+                  (fighter x provider red)
+                  (act a strike x))
+                """ });
+            var events = RuntimeData(new { op = "batch", documents }).GetProperty("events").EnumerateArray();
+            return events.Single(e => e.GetProperty("kind").GetString() == "attack_hit")
+                .GetProperty("data").GetProperty("context").GetProperty("requested").GetInt32();
+        }
+        Assert.That(Damage(equipped, true), Is.EqualTo(expected));
+        Assert.That(Damage($"(bryn-ee (enhancement {enhancement}))", false), Is.EqualTo(expected));
+    }
+
     private static JsonObject ItemRow(object row) => JsonSerializer.SerializeToNode(row)!.AsObject();
 
     private static Dictionary<string, string> TalismanImportFiles(string prophetSlot = "talisman", int prophetStars = 6)

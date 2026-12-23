@@ -1,0 +1,21 @@
+{
+  "seed": "7",
+  "turns": "5",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "b": 500,
+    "x": 97100,
+    "a": 100000,
+    "h": 100000,
+    "c": 100000
+  },
+  "skills": [
+    "lovely-solo",
+    "kill",
+    "strike",
+    "raise",
+    "strike"
+  ]
+}
