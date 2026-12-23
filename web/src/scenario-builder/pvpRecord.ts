@@ -3,7 +3,7 @@ import { documentListSchema, documentSchema, importVersionSchema, opponentTeamSp
     type OpponentTeamSpecRequest, type OpponentTeamSpecResult } from '../contracts/protocol';
 import { isLobbyStaticTable, parsePvpLobby } from './pvpLobby';
 
-type Request = Extract<OpponentTeamSpecRequest, { mode: 'exact' }>;
+type Request = Extract<OpponentTeamSpecRequest, { mode: 'seed' | 'exact' }>;
 export const outcomes = { unknown: '미확인', not_played: '미실행', win: '승리', loss: '패배' } as const;
 export const actualResult = z.object({
     outcome: z.enum(['unknown', 'not_played', 'win', 'loss']), note: z.string().trim().max(500)

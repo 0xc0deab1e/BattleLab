@@ -421,6 +421,154 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         console.log('Same lobby lineups',loc,'100/0% → 0/100%, unmatched third opponent, draft preserved and apply/undo verified; Native parity');
 
     }finally{await page.close();}
+    await verifyPvpSeedUi(browser,url,native,loc);
+}
+async function verifyPvpSeedUi(browser,url,native,loc){
+    const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:900}});
+    const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true});
+    const field=(name,scope=page)=>scope.getByLabel(name,{exact:true});
+    const requested=['0','2','7'];
+    const panel=page.locator('details[aria-label="PvP 상대 목록 승률"]');
+    const results=panel.getByRole('region',{name:'PvP Seed 표본 결과'});
+    const workspace=page.getByRole('region',{name:'저장 작업공간'});
+    const {lobby,tables}=lobbyFixture();
+    for(const row of lobby.PVPMatchInfo.ExCharInfo)if(lobby.PVPMatchInfo.MatchList[1].CharList.includes(row.CharUID))row.Exp=9900;
+    const teams=parsePvpLobby(JSON.stringify(lobby));
+    const download=async(name,scope)=>{
+        const promise=page.waitForEvent('download');await button(name,scope).click();return JSON.parse(await readFile(await (await promise).path(),'utf8'));
+    };
+    const checkRuns=async(row,slot)=>{
+        const data=await download('분석 내보내기',row);
+        for(const {input,result} of data.runs){
+            assert.equal(input.mode,'seed');assert.deepEqual(input.seeds,requested);
+            assert.equal(input.budget.maxSeeds,requested.length);assert(!('maxAttempts' in input.budget));
+            input.teamSpec.inventory.files=lobbyImport(teams[slot-1],tables).files;
+            const reply=await native(input);assert(reply.ok,JSON.stringify(reply.error));assert.deepEqual(stripEngine(result),stripEngine(reply.data));
+        }
+        assert.equal(await row.getByText(/조건부 승률/).count(),0);
+    };
+    async function loadDraft(value){
+        await button('시나리오 빌더').click();
+        await field('초안 파일').setInputFiles(file('seed-draft.json',JSON.stringify(value)));
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();await button('현재 편성 분석').click();
+    }
+    async function loadLobby(){
+        if(!await panel.evaluate(el=>el.open))await panel.locator('summary').first().click();
+        if(loc==='server')await field('계정 원본 및 인벤토리를 실행 서버로 보내기 허용',panel).check();
+        await field('PvP 로비 JSON',panel).setInputFiles(file('pvp_info.json',JSON.stringify(lobby)));
+        await panel.getByText(/상대 3 · 4자리/).waitFor();
+        await field('PvP 정적 테이블',panel).setInputFiles(tables.map(d=>file(d.file,d.source)));
+        await field('초기 행동 게이지 난수',panel).selectOption('off');
+        await field('로비 평가 방식',panel).selectOption('seed');
+        await field('로비 Seed 목록',panel).fill(requested.join(' '));
+        await field('PvP 상대 스킬 가정',panel).selectOption('1');
+        await field('부분 조립 및 위 정책 가정으로 Seed 표본 평가',panel).check();
+        await field('PvP 최대 행동 깊이',panel).fill('4');
+    }
+    try{
+        await page.goto(url);
+        if(loc==='server'){await button('설정').click();await field('실행 위치').selectOption('server');}
+        await button('전투 시뮬레이터').click();await button('고급 DSL 편집').click();await button('새 문서 작업').click();
+        await page.locator('label[aria-label="DSL 파일 가져오기"] input').setInputFiles(file('lobby-probe.battle',
+            `(unit lobby-probe (stats (speed 50) (max_hp 1))
+                (skill a-light (slot 1) (input_targets none) (effect damage (if (> (stat actor attack) 1000)
+                    (each enemies (when (> (stat target max_hp) 530) (additional_damage 1000000)))
+                    (targets enemies (damage 530)))))
+                (skill z-heavy (slot 3) (input_targets none) (effect damage (targets enemies (damage 1000000)))))`));
+        await page.getByRole('button',{name:'lobby-probe.battle'}).waitFor();
+        await loadDraft(draft);await loadLobby();
+        await field('아군 정책',panel).selectOption('both');
+        await field('상대 정책',panel).selectOption('both');
+        // Invalid input must not execute partial evaluation.
+        await field('로비 Seed 목록',panel).fill('1 01');
+        await button('상대 목록 Seed 표본 평가',panel).click();
+        await panel.getByRole('alert').filter({hasText:/서로 다른 Seed/}).waitFor();
+        assert.equal(await results.count(),0);
+        const single=slot=>results.getByRole('region',{name:'상대 '+slot,exact:true});
+        // Shared execution cap derives from the declared policy/hypothesis budget,
+        // not the number of assembled worlds for an individual opponent.
+        await field('로비 Seed 목록',panel).fill(Array.from({length:64},(_,i)=>String(i)).join(' '));
+        await field('PvP 탐색 노드 한도',panel).fill('5000');
+        await field('상대 정책별 가설 한도',panel).fill('12');
+        await button('상대 목록 Seed 표본 평가',panel).click();
+        await single(3).waitFor({timeout:60000});
+        for(let slot=1;slot<=3;slot++){
+            assert.equal(await single(slot).getByText(/Seed 표본 16\/64개 실행.*미실행 48개/).count(),4);
+            const capped=await download('분석 내보내기',single(slot));
+            assert(capped.runs.every(run=>run.input.seeds.length===64&&run.input.budget.maxSeeds===16));
+        }
+        await field('PvP 탐색 노드 한도',panel).fill('3000');
+        await field('상대 정책별 가설 한도',panel).fill('1');
+        await field('로비 Seed 목록',panel).fill(requested.join(' '));
+        await button('상대 목록 Seed 표본 평가',panel).click();
+        await single(3).waitFor({timeout:60000});
+        for(let slot=1;slot<=3;slot++)await checkRuns(single(slot),slot);
+        const loss=single(2).getByRole('region',{name:'상대 정책 · 첫 합법 행동',exact:true})
+            .getByRole('region',{name:'아군 첫 합법 행동 · team-spec-1 대표 경로',exact:true});
+        const win=single(2).getByRole('region',{name:'상대 정책 · 첫 합법 행동',exact:true})
+            .getByRole('region',{name:'아군 합법 행동 우선순위 · team-spec-1 대표 경로',exact:true});
+        await button('대표 승패 기보 찾기',loss).click();
+        await loss.getByText(/관측된 승리 경로 없음/).waitFor();await button('패배 기보 열기',loss).click();
+        await page.getByRole('complementary',{name:'사건 이력'}).getByText(/a-light/).first().waitFor();await button('분석').click();
+        await button('대표 승패 기보 찾기',win).click();
+        await win.getByText(/관측된 패배 경로 없음/).waitFor();await button('승리 기보 열기',win).click();
+        await page.getByRole('complementary',{name:'사건 이력'}).getByText(/z-heavy/).first().waitFor();await button('분석').click();
+        await button('작업공간에 보관',single(2)).click();
+        if(loc==='server')await field('저장 위치',workspace).selectOption('server');
+        await field('새 작업 이름',workspace).fill('PvP Seed one');await button('현재 작업 저장',workspace).click();
+        const saved=workspace.getByRole('region',{name:'저장한 PvP 평가'});
+        await saved.getByText(/로비 상대 2번/).waitFor();
+        const one=await download('작업 JSON 내보내기',workspace);
+        for(const run of one.payload.record.runs)assert.deepEqual(run.input.seeds,requested);
+        // Reload and restore the actual record (without the original lobby).
+        await page.reload();
+        if(loc==='server'){await button('설정').click();await field('실행 위치').selectOption('server');}
+        await button('작업공간').click();
+        if(loc==='server')await field('저장 위치',workspace).selectOption('server');
+        await button('PvP Seed one',workspace).click();
+        await saved.getByText(/로비 상대 2번/).waitFor();
+        if(loc==='server')await field('정제된 PvP 입력을 실행 서버로 보내기 허용',saved).check();
+        await button('저장 입력으로 재실행',saved).click();
+        const rerun=saved.getByRole('region',{name:'PvP 재실행 결과'});
+        await rerun.getByText(/Seed 표본 3\/3개 실행/).first().waitFor();
+        assert.equal(await rerun.getByText(/패배 3개/).count(),2);
+        assert.equal(await rerun.getByText(/승리 3개/).count(),2);
+        // Same explicit seed list, across every opponent and two frozen lineups.
+        await loadDraft(draft);await loadLobby();
+        await field('로비 편성 이름',panel).fill('Seed 기준');await button('현재 로비 편성 담기',panel).click();
+        const alternative=structuredClone(draft);alternative.participants[0].stats.attack='1200';
+        await loadDraft(alternative);
+        await field('로비 편성 이름',panel).fill('Seed 대안');await button('현재 로비 편성 담기',panel).click();
+        await button('같은 로비 편성 비교',panel).click();
+        const cell=(slot,name)=>results.getByRole('region',{name:'상대 '+slot+' · '+name,exact:true});
+        await cell(3,'Seed 대안').waitFor({timeout:60000});
+        for(const name of ['Seed 기준','Seed 대안'])for(let slot=1;slot<=3;slot++)await checkRuns(cell(slot,name),slot);
+        const matrix=results.getByRole('region',{name:'공격 기준 비교'});
+        assert.equal(await matrix.getByText(/표본 비교 · Exact 판정 없음/).count(),6);
+        assert.equal(await matrix.getByLabel('최소 조건부 승률 (%)').count(),0);
+        assert.equal(await cell(1,'Seed 기준').getByText(/승리 3개/).count(),1);
+        assert.equal(await cell(2,'Seed 기준').getByText(/패배 3개/).count(),1);
+        assert.equal(await cell(1,'Seed 대안').getByText(/패배 3개/).count(),1);
+        assert.equal(await cell(2,'Seed 대안').getByText(/승리 3개/).count(),1);
+        await button('전체 비교 작업공간에 보관',results).click();
+        if(loc==='server')await field('저장 위치',workspace).selectOption('server');
+        await field('새 작업 이름',workspace).fill('PvP Seed comparison');await button('현재 작업 저장',workspace).click();
+        const archive=workspace.getByRole('region',{name:'저장한 PvP 비교'});
+        await archive.getByText(/2개 편성 × 3개 상대/).waitFor();
+        const whole=await download('작업 JSON 내보내기',workspace);
+        assert.equal(whole.payload.record.cells.length,6);
+        for(const cell of whole.payload.record.cells)for(const run of cell.record.runs)assert.deepEqual(run.input.seeds,requested);
+        await field('작업 JSON 가져오기',workspace).setInputFiles(file('seed-comparison.json',JSON.stringify(whole)));
+        await button('PvP Seed comparison',workspace).nth(1).waitFor();
+        if(loc==='server')await field('정제된 PvP 입력을 실행 서버로 보내기 허용',archive).check();
+        await button('저장 입력으로 재실행',archive).click();
+        const replay=archive.getByRole('region',{name:'PvP 비교 재실행 결과'});
+        await replay.getByText(/Seed 표본 3\/3개 실행/).first().waitFor({timeout:60000});
+        assert.equal(await replay.getByText(/Seed 표본 3\/3개 실행/).count(),6);
+        assert.equal(await replay.getByText(/조건부 승률/).count(),0);
+        console.log('PvP Seed lobby',loc,'common explicit set, Native parity, witnesses, single/multi archive and no Exact threshold claim');
+    }finally{await page.close();}
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const loc=process.argv.includes('--http')?'server':'wasm',config=process.env.BATTLELAB_CONFIGURATION??'Debug';

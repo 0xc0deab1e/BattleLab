@@ -416,9 +416,7 @@ const savedLobbyProfile = z.object({
     id: z.string().min(1).max(64), effectiveLevel: z.int().min(1).max(120).optional(), transcendence: z.int().min(0).max(100).optional(),
     skills: z.object({ first: z.int().min(1).max(5).optional(), second: z.int().min(1).max(5).optional(), ultimate: z.int().min(1).max(5).optional() }).optional()
 });
-export const pvpLobbyRequestSchema = inverseRequest.options[1].omit({
-    op: true, documents: true, variables: true, policy: true, objective: true
-}).extend({
+const savedLobbyFields = {
     op: z.literal('evaluate_opponent_team_specs'), teamId: z.string().min(1),
     requireBattleEnd: z.literal(true),
     policies: z.array(savedLobbySide.extend({ id: z.string().min(1).max(100) }).refine(oneSidePolicy)).min(1).max(2),
@@ -429,7 +427,14 @@ export const pvpLobbyRequestSchema = inverseRequest.options[1].omit({
             gifts: z.record(z.string().regex(/^[1-9]\d*$/), z.int().min(1).max(100)).optional() })).min(1).max(12),
         budget: z.int().min(1).max(12)
     }).refine(oneSidePolicy)
-});
+};
+export const pvpLobbyRequestSchema = z.discriminatedUnion('mode', [
+    inverseRequest.options[0].omit({ op: true, documents: true, variables: true, policy: true, objective: true }).extend({
+        ...savedLobbyFields, seeds:z.array(natural.refine(raw=>/^\d+$/.test(raw)&&BigInt(raw)<=18446744073709551615n)).min(1).max(64)
+            .refine(values=>values.every(raw=>/^\d+$/.test(raw))&&new Set(values.map(raw=>BigInt(raw).toString())).size===values.length)
+    }),
+    inverseRequest.options[1].omit({ op: true, documents: true, variables: true, policy: true, objective: true }).extend(savedLobbyFields)
+]);
 const teamSpecCandidate = z.object({
     id: z.string(), accountProfileId: z.string(), accountUncertainty: z.array(z.string()),
     slotProfiles: z.array(z.object({ actorId: z.string(), profileId: z.string() })).length(4)
