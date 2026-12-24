@@ -104,18 +104,18 @@ test('paired Seed transitions never classify missing or unresolved samples as lo
 import {captureAllyCoverage,allyCoverageSchema,modelCoverageSummary,opponentCoverage} from '../src/scenario-builder/pvpCoverage.ts';
 test('model omissions are candidate-specific, not threshold failures or explicit assumptions',()=>{
     const ally=captureAllyCoverage([
-        {id:'private-instance-123456789012',imported:{unsupported:['equipment-passive/771'],diagnostics:[],complete:true,gear:[{itemId:'private'}]}},
+        {id:'private-instance-123456789012',imported:{unsupported:['equipment-passive/754'],diagnostics:[],complete:true,gear:[{itemId:'private'}]}},
         {id:'manual',equipment:[]}
     ]);
     assert.deepEqual(ally,[
-        {position:1,source:'imported',unsupported:['equipment-passive/771'],diagnostics:[],incomplete:false,metadataIncomplete:false},
+        {position:1,source:'imported',unsupported:['equipment-passive/754'],diagnostics:[],incomplete:false,metadataIncomplete:false},
         {position:2,source:'manual'}
     ]);
     assert.deepEqual(allyCoverageSchema.parse(ally),ally);
     const rows=fixtureDecision([[100,100],[100,100]]);
     const slot=(unsupported,diagnostics=[])=>({unsupported,diagnostics,assumptions:['effective-level: profile','skill-1: profile']});
     rows[0].result.candidates[0]={id:'h0',status:'evaluated_unconfirmed',accountUncertainty:['archive: profile','geas: profile'],
-        slots:[slot(['equipment-passive/771']),slot([]),slot([]),slot([])]};
+        slots:[slot(['equipment-passive/754']),slot([]),slot([]),slot([])]};
     rows[0].result.candidates[1]={id:'h1',status:'evaluated_unconfirmed',accountUncertainty:['archive: unresolved'],
         slots:[slot([]),slot([]),slot([]),slot([])]};
     assert.equal(opponentCoverage(rows[0].result.candidates[0]).unknown,false);

@@ -1563,6 +1563,26 @@ module Dsl =
         let chainOpeners = named "chain_opener" |> Map.map (fun id (n,args) -> chainOpenerDefinition knownStatuses id n args, pos n)
         units, statuses, equipment, rules, chainOpeners
 
+    // Read authoritative embedded normal-equipment fallback documents with
+    // the same parser and policy builder as authored statuses. Parse once:
+    // candidate composition reuses the built definitions.
+    let private parseFallbackStatusDefinitions (documents: (string * string) list) =
+        let rows =
+            documents |> List.map (fun (expectedId, source) ->
+                let file = $"normal-equipment/{expectedId}.battle"
+                match Syntax.parse file source with
+                | Result.Ok [node] ->
+                    match parts node with
+                    | "status", id :: fields when atom id = expectedId -> expectedId, node, fields
+                    | _ -> invalidOp $"Invalid normal equipment fallback status {expectedId}"
+                | Result.Ok _ -> invalidOp $"Expected one normal equipment fallback status {expectedId}"
+                | Result.Error diagnostic -> invalidOp $"Invalid normal equipment fallback status {expectedId}: {diagnostic.Message}")
+        let known = rows |> List.map (fun (id, _, _) -> id) |> Set.ofList
+        if Set.count known <> rows.Length then invalidOp "Duplicate normal equipment fallback status"
+        rows |> List.map (fun (id, node, fields) -> status known node id fields)
+
+    let private normalStatusFallbacks = lazy (parseFallbackStatusDefinitions NormalEquipment.canonicalStatusDocuments)
+
     let private compileWith readDefinitions (replacements: Map<string, Node>) nodes =
         let pick, named = topLevel nodes
         let scenarios = pick "scenario"
@@ -1583,8 +1603,18 @@ module Dsl =
                 equipmentRows |> Map.fold (fun built id (definition, position) ->
                     if (NormalEquipment.slot id).IsSome then fail (Atom(position, id)) "Reserved normal equipment ID"
                     Map.add id definition built) NormalEquipment.definitions
-            let statuses = statusRows |> List.map fst
-            let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
+            statusRows |> List.iter (fun ((item: StatusDefinition), position) ->
+                if NormalEquipment.isReservedStackStatus item.Policy.Id then
+                    fail (Atom(position, item.Policy.Id)) "Reserved normal equipment stack status ID")
+            let authoredStatuses = statusRows |> List.map fst
+            let knownStatuses = authoredStatuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
+            // Supply built-in gear status policies before the battle starts.
+            // Candidate gear/opponent projections reconfigure the existing units
+            // without reparsing the scenario, so definitions must not depend on
+            // initially equipped gear. Only the equipped trigger activates them.
+            let fallbacks = normalStatusFallbacks.Value |> List.filter (fun item -> not (Set.contains item.Policy.Id knownStatuses))
+            let recovery = NormalEquipment.recoveryStatuses |> List.filter (fun item -> not (Set.contains item.Policy.Id knownStatuses))
+            let statuses = authoredStatuses @ fallbacks @ recovery @ NormalEquipment.stackStatuses
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
             let opts = byName ["seed";"max_turns";"initial_gauge_random"] plain
             let randomizeGauge =

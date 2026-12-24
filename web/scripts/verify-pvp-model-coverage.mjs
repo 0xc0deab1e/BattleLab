@@ -5,14 +5,14 @@ import {lobbyImport,parsePvpLobby} from '../src/scenario-builder/pvpLobby.ts';
 
 // Existing synthetic static table + ordinary weapon definition with a public
 // text-only passive ID. The fixture uses synthetic stats, not GV802 real stats.
-const omitted='equipment-passive/771';
+const omitted='equipment-passive/754';
 function coverageFixture(){
     const {lobby,tables}=lobbyFixture();
     const edit=(name,fn)=>{const file=tables.find(d=>d.file===name),data=JSON.parse(file.source);fn(data);file.source=JSON.stringify(data);};
-    edit('equipment.json',data=>{data['771']={...data['201'],name:'Legacy of the Dream (synthetic)'};});
-    edit('equipment-passives.json',data=>{data['771']={name:'Recuperation',textByTier:['cooldown effect (model fixture)']};});
+    edit('equipment.json',data=>{data['754']={...data['201'],name:'Surefire Greatsword (synthetic)'};});
+    edit('equipment-passives.json',data=>{data['754']={name:'Destruction',textByTier:['single-target max-HP damage effect (model fixture)']};});
     const [deferred,,invalid]=lobby.PVPMatchInfo.MatchList;
-    deferred.ItemList[0].find(item=>item.ItemID===201).ItemID=771;
+    deferred.ItemList[0].find(item=>item.ItemID===201).ItemID=754;
     lobby.PVPMatchInfo.ExCharInfo.find(c=>c.CharUID===invalid.CharList[0]).TransStar=7;
     return {lobby,tables};
 }

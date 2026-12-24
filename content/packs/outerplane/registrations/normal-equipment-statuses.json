@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-burn",
+      "kind": "status",
+      "name": "Burned",
+      "file": "statuses/outerplane-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json"
+      ],
+      "baseline": "GV1.11.802 ordinary weapon Burned grant",
+      "scope": "Ordinary two-turn burn; existing engine burn family and source-attack DoT policy",
+      "evidence": [
+        { "rule": "Scorching grants Burned for two turns", "level": "SourceDerived" },
+        { "rule": "Uses the existing ordinary burn factor, stacking and source-death policy", "level": "Hypothesis" }
+      ],
+      "limitations": ["Live ordinary weapon DoT coefficient and settlement are not independently observed"],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-bleed",
+      "kind": "status",
+      "name": "Bleeding",
+      "file": "statuses/outerplane-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json"
+      ],
+      "baseline": "GV1.11.802 ordinary weapon Bleeding grant",
+      "scope": "Ordinary bleed; existing engine bleed family and source-attack DoT policy, gear specifies one-turn override",
+      "evidence": [
+        { "rule": "Incision and Appearance Fee Bleed-Out grant Bleeding for one turn", "level": "SourceDerived" },
+        { "rule": "Uses the existing ordinary bleed factor, stacking and source-death policy", "level": "Hypothesis" }
+      ],
+      "limitations": ["Live ordinary weapon DoT coefficient and settlement are not independently observed"],
+      "omissions": []
+    }
+  ]
+}

@@ -1072,7 +1072,10 @@ let ``shield sharing and HP floor compile to the same damage pipeline`` () =
              "protection",DamageInterceptor.incoming (RetainHp 1)
              "bodyguard",{ DamageInterceptor.incoming (ShareDamage(Rational.tryCreate 1I 4I |> Option.get)) with
                                Scope = OtherAllyIncoming; Priority = 3 }]
-    let direct = scenario.Statuses |> List.map (fun row -> { row with Policy = { row.Policy with Interceptors = [rules[row.Policy.Id]] } })
+    let direct = scenario.Statuses |> List.map (fun row ->
+        match Map.tryFind row.Policy.Id rules with
+        | Some interceptor -> { row with Policy = { row.Policy with Interceptors = [interceptor] } }
+        | None -> row)
     let result = Scenario.run scenario |> ok
     eq 1 result.State.Units["a"].Hp
     Assert.That(result.Events |> List.exists (function DamageShared _ -> true | _ -> false), Is.True)
