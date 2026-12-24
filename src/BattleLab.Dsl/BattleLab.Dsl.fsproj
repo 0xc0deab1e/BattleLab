@@ -1,6 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-burn.battle" LogicalName="BattleLab.NormalEquipment.outerplane-burn.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-chain-marked.battle" LogicalName="BattleLab.NormalEquipment.outerplane-chain-marked.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-bleed.battle" LogicalName="BattleLab.NormalEquipment.outerplane-bleed.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-defense-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-defense-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-speed-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-speed-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-attack-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-attack-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-debuff-immunity.battle" LogicalName="BattleLab.NormalEquipment.outerplane-debuff-immunity.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-effect-resistance.battle" LogicalName="BattleLab.NormalEquipment.outerplane-effect-resistance.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-critical-damage-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-critical-damage-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-effectiveness-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-effectiveness-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-penetration-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-penetration-up.battle" />
     <Compile Include="Syntax.fs" />
     <Compile Include="NormalEquipment.fs" />
     <Compile Include="Dsl.fs" />

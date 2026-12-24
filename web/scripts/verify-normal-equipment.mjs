@@ -6,6 +6,10 @@ import { browserHost } from './execution-hosts.mjs';
 import { startServer } from './http-runtime.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { opponentSpecExample } from './verify-opponent-specs.mjs';
+import { verifyNormalEquipmentActions } from './verify-normal-equipment-actions.mjs';
+import { verifyNormalEquipmentRecovery } from './verify-normal-equipment-recovery.mjs';
+import { verifyNormalEquipmentStatusEffects } from './verify-normal-equipment-status.mjs';
+import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
 
 // Synthetic stat tables and account IDs. The equipment definition IDs, tiers
 // and expected combat deltas come from GV 1.11.802 and the public item specs.
@@ -189,6 +193,10 @@ export async function verifyNormalEquipment(native, peers = []) {
     update(opponent.teamSpec.inventory, 'user_item.json', ({ ItemList }) => { ItemList.find(x => x.ItemUID === 301).CharUID = 0; });
     const without = await run(opponent);
     assert(without.evaluation.policies[0].results.every(item => item.goalObservations[0].observed[0] === 'No'));
+    await verifyNormalEquipmentActions(native, peers);
+    await verifyNormalEquipmentRecovery(native, peers);
+    await verifyNormalEquipmentStatusEffects(native, peers);
+    await verifyNormalGearStacks(native, peers);
     return { account, run };
 }
 

@@ -9,6 +9,82 @@ module internal NormalEquipment =
     let private number = Rational.ofInt >> Number
     let private enemy = OpposingTeams(Actor, CurrentTarget)
 
+    // For the explicit "when hit" family, fully prevented zero-damage contacts do not
+    // trigger the equipment effect. HP or shield loss counts, including a glancing
+    // missed clip that still deals positive reduced damage.
+    // Do not read EventClipHits: fixed/manual damage does not carry clip information.
+    let private landed =
+        Or(Compare(EventHpLost, Greater, number 0), Compare(EventAbsorbedDamage, Greater, number 0))
+    let private burst = Compare(EventBurstLevel, Greater, number 0)
+    let private skill = Or(EventSkillClassifiedAs AttackSkill, EventSkillClassifiedAs NonAttackSkill)
+    let private chance amount = Number(Rational.ofDecimal(decimal amount / 1000m))
+    let private apply target status turns =
+        ForTargets(Target.create target, ApplyDefinedFor(status, number 0, number turns))
+    let private statusProc status turns condition amount =
+        let policy =
+            { ApplicationPolicy.create (StatusEffect status) with
+                Activation = Some(chance amount); ResistanceBonus = Some(number 0) }
+        let effect = ForEachTarget(Target.create (RoleTarget EventTarget),
+                        Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number turns))))
+        { Trigger.create "passive" OnAttackContact effect with
+            Source = Owner; Target = Enemy
+            Condition = Some condition; Limit = PerActionTarget 1 }
+    let private buffProc event source target condition limit amount effect =
+        { Trigger.create "passive" event effect with
+            Source = source; Target = target; Condition = condition; Limit = limit
+            Probability = Some(chance amount) }
+    let private fraction permille = Rational.ofDecimal (decimal permille / 1000m)
+    let private stackPrefix = "outerplane-normal-stack-"
+    let isReservedStackStatus (id: string) = id.StartsWith(stackPrefix, System.StringComparison.Ordinal)
+
+    // The status amount is constant for a family/stage and the existing engine
+    // scales its modifier by the AddStacks count. Equivalent equipment IDs all
+    // refer to the same family/stage status, not equipment-specific duplicates.
+    let private stackSpec effect tier permille =
+        let stack slug maximum stat amount event source target condition probability =
+            let statusId = stackPrefix + slug + "-" + string amount
+            let modifierAmount = if stat = AttackStat then Rate(fraction amount) else Flat(fraction amount)
+            let definition =
+                { Policy =
+                    { StatusPolicy.create statusId with
+                        Category = Unique; Duration = Permanent; Dispellable = false
+                        EndsOnHolderDeath = true; StackPolicy = AddStacks maximum
+                        Modifiers = [{ Stat = stat; Amount = modifierAmount; Condition = ModifierCondition.Always }] }
+                  Triggers = []; DamageRateModifiers = [] }
+            let belowCap = Compare(StatusStacksOf(EffectOwner, statusId), Less, number maximum)
+            let condition = condition |> Option.map (fun test -> And(test, belowCap)) |> Option.defaultValue belowCap
+            let payload = ForTargets(Target.create Self, ApplyDefined(statusId, number 0))
+            let trigger =
+                { Trigger.create "passive" event payload with
+                    Source = source; Target = target
+                    Limit = if event = OnTurnStarted then Unlimited else PerAction 1
+                    Condition = Some condition; Probability = probability |> Option.map (fraction >> Number)
+                    Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } }
+            Some(definition, trigger)
+        match effect with
+        | NormalEquipmentEffect.MindsEye ->
+            stack "minds-eye" 5 CriticalRateStat permille OnSkillUsed Owner AnySubject None None
+        | NormalEquipmentEffect.SwordDance ->
+            stack "sword-dance" 5 CriticalDamageStat 100 OnAttackContact Owner Enemy (Some EventWasCritical) (Some permille)
+        | NormalEquipmentEffect.Revenge ->
+            stack "revenge" 7 PenetrationStat permille OnAttackContact Enemy Owner None None
+        | NormalEquipmentEffect.Organization ->
+            let probability = [|500; 625; 750; 875; 1000|][tier]
+            stack "organization" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None (Some probability)
+        | NormalEquipmentEffect.Maturation ->
+            stack "maturation" 5 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | _ -> None
+
+    // Supply inactive definitions even before a candidate equips them:
+    // GearProtocol and OpponentSpecProtocol reconfigure a compiled Scenario
+    // without reparsing definitions.
+    let stackStatuses =
+        NormalEquipmentPassives.Definitions
+        |> Seq.collect (fun definition ->
+            definition.TierPermille |> Seq.mapi (stackSpec definition.Effect) |> Seq.choose (Option.map fst))
+        |> Seq.distinctBy (fun definition -> definition.Policy.Id)
+        |> Seq.toList
+
     let private contribution id (definition: NormalEquipmentPassive) =
         let tiers =
             definition.TierPermille |> Seq.mapi (fun tier permille ->
@@ -18,6 +94,14 @@ module internal NormalEquipment =
         let damage condition =
             tiers |> List.map (fun (gate, amount) ->
                 gate, "passive", (OwnDamageRate, { Condition = And(enemy, condition); Amount = number amount }))
+        let recoveryPassive (makeTrigger: int -> Trigger) =
+            tiers |> List.map (fun (gate, amount) -> gate, makeTrigger amount), []
+        let ratioPermille amount = Number(Rational.ofDecimal (decimal amount / 1000m))
+        let scaledStat role stat amount = Multiply(StatOf(role, stat), ratioPermille amount)
+        // A scaled clip may publish AttackHit even when no HP/shield damage is settled.
+        // Count positive HP loss or shield absorption (including glancing damage).
+        let self = Target.create Self
+        let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
             | NormalEquipmentEffect.Reliability ->
@@ -35,10 +119,148 @@ module internal NormalEquipment =
                         gate, { Trigger.create "passive" OnSkillUsed effect with
                                     Source = Owner; Condition = Some condition; Limit = PerAction 1 })
                 passives, []
-            | effect -> invalidOp $"Unhandled normal equipment effect {effect}"
+            | NormalEquipmentEffect.Recuperation ->
+                let basic = And(EventIsBasicSkill, Not(Or(EventActionKindIs Assist, EventActionKindIs ChainMember)))
+                let condition = And(basic, And(Not EventChainOpener, Compare(EventBurstLevel, Equal, number 0)))
+                let effect = ForTargets(Target.create Self, LowerAllCooldowns(number 1))
+                tiers |> List.map (fun (gate, amount) ->
+                    let probability = Number(Rational.ofDecimal (decimal amount / 1000m))
+                    gate, { Trigger.create "passive" OnSkillUsed effect with
+                                Source = Owner; Condition = Some condition; Probability = Some probability
+                                Limit = PerAction 1 }), []
+            | NormalEquipmentEffect.Cycle ->
+                // The existing death signal attributes the defeat to its source.
+                let effect = ForTargets(Target.create Self, ChangeSlotCooldown(UltimateSlot, LowerSlotCooldown(number 1)))
+                tiers |> List.map (fun (gate, amount) ->
+                    let probability = Number(Rational.ofDecimal (decimal amount / 1000m))
+                    gate, { Trigger.create "passive" OnDeath effect with
+                                Source = Owner; Target = Enemy; Probability = Some probability; Limit = PerAction 1 }), []
+            | NormalEquipmentEffect.Alacrity ->
+                let condition = And(EventActionKindIs Selected, And(EventHasSingleTarget, Not EventChainOpener))
+                let effect = ForTargets(Target.create Self, ExtraTurn)
+                tiers |> List.map (fun (gate, amount) ->
+                    let probability = Number(Rational.ofDecimal (decimal amount / 1000m))
+                    gate, { Trigger.create "passive" OnSkillUsed effect with
+                                Source = Owner; Condition = Some condition; Probability = Some probability
+                                Limit = PerAction 1 }), []
+            | NormalEquipmentEffect.WrathBlessing ->
+                let condition = And(EventActionKindIs Selected, And(EventSkillClassifiedAs NonAttackSkill, Not EventChainOpener))
+                tiers |> List.map (fun (gate, amount) ->
+                    let effect = ForTargets(Target.create Self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+                    gate, { Trigger.create "passive" OnSkillUsed effect with
+                                Source = Owner; Condition = Some condition; Limit = PerTurns(OwnerTurns, 2, 1) }), []
+            | NormalEquipmentEffect.WarmUp ->
+                let condition = And(EventActionKindIs Selected,
+                                    And(EventWasArea, And(EventSkillClassifiedAs AttackSkill, Not EventChainOpener)))
+                tiers |> List.map (fun (gate, amount) ->
+                    let effect = ForTargets(Target.create Self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+                    gate, { Trigger.create "passive" OnSkillUsed effect with
+                                Source = OtherAlly; Condition = Some condition; Limit = PerTurns(OwnerTurns, 2, 1) }), []
+            | NormalEquipmentEffect.Scorching ->
+                tiers |> List.map (fun (gate, amount) -> gate, statusProc "outerplane-burn" 2 EventHasSingleTarget amount), []
+            | NormalEquipmentEffect.Hunt ->
+                tiers |> List.map (fun (gate, amount) -> gate, statusProc "outerplane-chain-marked" 1 EventHasSingleTarget amount), []
+            | NormalEquipmentEffect.Incision ->
+                tiers |> List.map (fun (gate, amount) -> gate, statusProc "outerplane-bleed" 1 EventWasArea amount), []
+            | NormalEquipmentEffect.Invigoration ->
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnActionFinished Owner AnySubject (Some burst) (PerAction 1) amount
+                        (apply Allies "outerplane-defense-up" 1)), []
+            | NormalEquipmentEffect.Celerity ->
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnActionFinished Owner AnySubject (Some(EventSkillClassifiedAs NonAttackSkill)) (PerAction 1) amount
+                        (apply Self "outerplane-speed-up" 1)), []
+            | NormalEquipmentEffect.WrathAggression ->
+                let effects = Sequence [apply Self "outerplane-attack-up" 1; apply Self "outerplane-debuff-immunity" 1]
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnDeath Owner Enemy None Unlimited amount effects), []
+            | NormalEquipmentEffect.WrathMystery ->
+                tiers |> List.map (fun (gate, amount) ->
+                    // The existing canonical resistance status ticks on the grant turn.
+                    // Settle this one-turn post-burst grant after the holder's turn boundary.
+                    gate, { buffProc OnActionFinished Owner AnySubject (Some burst) (PerAction 1) amount
+                                (apply Self "outerplane-effect-resistance" 1) with Boundary = AfterTurnSettlement }), []
+            | NormalEquipmentEffect.Indomitable ->
+                let weakened = Compare(StatusCount(Actor, Debuff), Greater, number 0)
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnTurnStarted Owner AnySubject (Some weakened) Unlimited amount
+                        (apply Self "outerplane-critical-damage-up" 1)), []
+            | NormalEquipmentEffect.VanityBlessing ->
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnActionFinished Owner AnySubject (Some burst) (PerAction 1) amount
+                        (apply Allies "outerplane-effectiveness-up" 1)), []
+            | NormalEquipmentEffect.ActionPenetration ->
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnActionFinished Owner AnySubject (Some skill) (PerAction 1) amount
+                        (apply Self "outerplane-penetration-up" 1)), []
+            | NormalEquipmentEffect.HitPenetration ->
+                tiers |> List.map (fun (gate, amount) ->
+                    gate, buffProc OnAttackHit Enemy Owner (Some landed) (PerAction 1) amount
+                        (apply Self "outerplane-penetration-up" 1)), []
+            | NormalEquipmentEffect.VanityDetermination ->
+                // This family's registered tier numbers are turn intervals, not per mille chances.
+                tiers |> List.map (fun (gate, interval) ->
+                    gate, { Trigger.create "passive" OnAttackHit (apply Self "outerplane-defense-up" 1) with
+                                Source = Enemy; Target = Owner; Condition = Some(And(landed, EventWasArea))
+                                Limit = Activation.perTurns interval 1 }), []
+            | NormalEquipmentEffect.Protection ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-protection", scaledStat Actor Attack amount))
+                    { Trigger.create "passive" OnAttackHit barrier with Source = Enemy; Target = Owner; Condition = Some landed; Limit = PerTurns(AllTurns, 1, 1) })
+            | NormalEquipmentEffect.Solidity ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-solidity", scaledStat Actor MaxHp amount))
+                    { Trigger.create "passive" OnSkillUsed barrier with Source = Owner; Limit = PerAction 1 })
+            | NormalEquipmentEffect.Uplift ->
+                recoveryPassive (fun amount ->
+                    let buff = ForTargets(self, ApplyDefinedFor("outerplane-attack-up", number 0, number 1))
+                    { Trigger.create "passive" OnEnteredBattle buff with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerBattle 1 })
+            | NormalEquipmentEffect.MomentFrozenInTime ->
+                recoveryPassive (fun amount ->
+                    let heal = ForTargets(self, RestoreHp(scaledStat Actor MaxHp amount))
+                    { Trigger.create "passive" OnAttackHit heal with Source = Owner; Target = Enemy; Condition = Some(And(EventWasCritical, landed)); Probability = Some(ratioPermille 200) })
+            | NormalEquipmentEffect.Rescue ->
+                recoveryPassive (fun amount ->
+                    let heal = ForTargets(lowestHpAlly, RestoreHp(scaledStat CurrentTarget MaxHp amount))
+                    { Trigger.create "passive" OnSkillUsed heal with Source = Owner; Condition = Some(Compare(EventBurstLevel, Greater, number 0)); Limit = PerAction 1 })
+            | NormalEquipmentEffect.Consecration ->
+                recoveryPassive (fun amount ->
+                    let heal = ForTargets(self, RestoreHp(scaledStat Actor MaxHp 200))
+                    { Trigger.create "passive" OnCounterSkillFinished heal with Source = Enemy; Probability = Some(ratioPermille amount); Limit = PerAction 1 })
+            | NormalEquipmentEffect.Maneuver ->
+                recoveryPassive (fun amount ->
+                    let heal = ForTargets(self, RestoreHp(scaledStat Actor MaxHp amount))
+                    { Trigger.create "passive" OnAttackHit heal with Source = Enemy; Target = Owner; Condition = Some landed; Limit = PerTurns(AllTurns, 2, 1) })
+            | NormalEquipmentEffect.Sublimation ->
+                recoveryPassive (fun amount ->
+                    let cleanse = ForTargets(self, ClearDebuffs(Some 1))
+                    { Trigger.create "passive" OnSkillUsed cleanse with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerAction 1 })
+            | NormalEquipmentEffect.Blessing ->
+                recoveryPassive (fun amount ->
+                    let cleanse = ForTargets(self, ClearDebuffs(Some 1))
+                    { Trigger.create "passive" OnTurnStarted cleanse with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerTurns(OwnerTurns, 1, 1) })
+            | effect ->
+                let passives =
+                    tiers |> List.mapi (fun tier (gate, permille) ->
+                        match stackSpec effect tier permille with
+                        | Some(_, trigger) -> gate, trigger
+                        | None -> invalidOp $"Unhandled normal equipment effect {effect}")
+                passives, []
         { Passives = passives; DamageRateModifiers = damageRates
           AdvantageAttackStartAp = []; AdvantageAttackStartCp = []; WeaknessBonuses = []
           WeaknessModifiers = []; DamagePolicyRules = [] }
+
+    // Same shield interceptor as existing outerplane barriers. Keep independent
+    // family IDs so weapon/accessory shields can both be represented.
+    let recoveryStatuses =
+        let barrier id turns =
+            { Policy = { StatusPolicy.create id with
+                            Category = Buff; Duration = OwnerTurnEnd turns
+                            DurationTick = SkipHolderGrantTurn; StackPolicy = Replace
+                            Interceptors = [{ DamageInterceptor.incoming AbsorbWithStatusValue with Priority = 10 }] }
+              Triggers = []; DamageRateModifiers = [] }
+        [ barrier "outerplane-normal-gear-protection" 1
+          barrier "outerplane-normal-gear-solidity" 2 ]
 
     let definitions =
         NormalEquipmentPassives.Definitions |> Seq.collect (fun definition ->
@@ -55,3 +277,17 @@ module internal NormalEquipment =
                 match System.Int32.TryParse(id[prefix.Length..]) with
                 | true, definitionId when definitionId > 0 -> id = NormalEquipmentPassives.EquipmentId(slot, definitionId)
                 | _ -> false)
+
+    // Ordinary status policies are authored in the OUTERPLANE pack. Embed the same source
+    // documents so an imported or manually equipped item works without unrelated unit dependencies.
+    // Existing explicit documents take precedence at scenario compile.
+    let canonicalStatusDocuments =
+        ["outerplane-burn"; "outerplane-chain-marked"; "outerplane-bleed"; "outerplane-defense-up"
+         "outerplane-speed-up"; "outerplane-attack-up"; "outerplane-debuff-immunity"; "outerplane-effect-resistance"
+         "outerplane-critical-damage-up"; "outerplane-effectiveness-up"; "outerplane-penetration-up"]
+        |> List.map (fun id ->
+            let resource = $"BattleLab.NormalEquipment.{id}.battle"
+            use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
+            if isNull stream then invalidOp $"Missing canonical normal equipment status {id}"
+            use reader = new System.IO.StreamReader(stream)
+            id, reader.ReadToEnd())

@@ -1,0 +1,251 @@
+module BattleLab.Dsl.NormalEquipmentStatusTests
+
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open BattleLab.Engine
+open BattleLab.Outerplane
+open NUnit.Framework
+
+let private fixture = """
+(unit gear-owner (stats (speed 100) (max_hp 20000) (attack 1000) (defense 0))
+ (skill single-hit (input_targets enemies 1) (skill_class attack)
+  (effect hit (targets chosen (integer_damage 1000 normal (attack_rate 1000 1000)))) (burst 1 1 0))
+ (skill double-hit (input_targets enemies 1)
+  (effect hit1 (targets chosen (integer_damage 1000 normal (attack_rate 1000 1000))))
+  (effect hit2 (targets chosen (integer_damage 1000 normal (attack_rate 1000 1000)))))
+ (skill evade-test (input_targets enemies 1)
+  (effect hit (targets chosen (integer_damage 1000 missed (attack_rate 1000 1000)))))
+ (skill area-hit (input_targets enemies 1) (damage_policy area allow_revival)
+  (effect hit (targets enemies (integer_damage 1000 normal (attack_rate 1000 1000)))))
+ (skill support (input_targets none) (skill_class non_attack)))
+(unit dummy (stats (speed 1) (max_hp 20000) (defense 0))
+ (skill wait (input_targets none) (skill_class non_attack)))
+"""
+
+let private load equipment action extra targetFields =
+    let source = fixture + extra + $"""
+        (scenario (seed 7) (max_turns 1)
+         (fighter a gear-owner blue (gauge 100) (effectiveness 10000) (ap 10) {equipment})
+         (fighter h dummy blue)
+         (fighter b dummy red {targetFields})
+         (fighter c dummy red (immunity debuff))
+         (act a {action}))"""
+    Dsl.loadMany ["normal-status-fixture.battle", source] |> ok
+
+let private rank (slot: string) (id: int) tier = $"(equipment (outerplane-{slot}-{id} (breakthrough {tier})))"
+let private has id status (state: BattleState) = state.Units[id].Statuses.ContainsKey status
+let private durations id status (state: BattleState) =
+    state.Units[id].Statuses |> Map.tryFind status |> Option.defaultValue [] |> List.map _.RemainingTurns
+let private application status events =
+    events |> List.choose (function EffectApplicationChecked r when r.Kind = StatusEffect status -> Some r | _ -> None)
+
+[<TestCase(756, "single-hit b", "outerplane-burn", 2)>]
+[<TestCase(606, "single-hit b", "outerplane-burn", 2)>]
+[<TestCase(756, "double-hit b", "outerplane-burn", 2)>]
+[<TestCase(756, "evade-test b", "outerplane-burn", 2)>]
+[<TestCase(761, "single-hit b", "outerplane-chain-marked", 1)>]
+[<TestCase(762, "area-hit b", "outerplane-bleed", 1)>]
+let ordinaryGearStatusPoliciesLoadWithoutUnrelatedUnitDependencies id action status turns =
+    let result = load (rank "weapon" id 4) action "" "" |> Scenario.run |> ok
+    eq [Some turns] (durations "b" status result.State)
+    eq false (has "a" status result.State)
+    eq false (has "c" status result.State)
+    let applications = application status result.Events
+    eq (if id = 762 then 2 else 1) applications.Length
+    eq PassedApplication applications.Head.Result
+    if id = 762 then eq ImmuneApplication applications.Tail.Head.Result
+    if action = "evade-test b" then eq 19500 result.State.Units["b"].Hp
+
+[<TestCase(756, "area-hit b")>]
+[<TestCase(761, "area-hit b")>]
+[<TestCase(762, "single-hit b")>]
+let ordinaryEquipmentAttackScopeSuppressesWrongKind id action =
+    let result = load (rank "weapon" id 4) action "" "" |> Scenario.run |> ok
+    eq true result.State.Units["b"].Statuses.IsEmpty
+    eq true (application "outerplane-burn" result.Events).IsEmpty
+    eq true (application "outerplane-bleed" result.Events).IsEmpty
+    eq true (application "outerplane-chain-marked" result.Events).IsEmpty
+
+[<Test>]
+let gearMarkUsesCanonicalReceivedDamageNonretroactively () =
+    let source = fixture + """
+      (scenario (seed 7) (max_turns 2)
+       (fighter a gear-owner blue (gauge 100) (effectiveness 10000) (equipment (outerplane-weapon-761 (breakthrough 4))))
+       (fighter h gear-owner blue (gauge 99))
+       (fighter b dummy red)
+       (act a single-hit b) (act h single-hit b))"""
+    let result = Dsl.loadMany ["normal-gear-mark.battle", source] |> ok |> Scenario.run |> ok
+    let hits = result.Events |> List.choose (function DamageResolved r when r.Context.TargetId = "b" -> Some r.HpLost | _ -> None)
+    eq [1000;1150] hits
+
+[<Test>]
+let gearMarkRespectsAuthoredCanonicalStatusWithoutDuplicate () =
+    let explicitStatus = "(status outerplane-chain-marked (category debuff) (duration owner_turn_end 2) (stacking refresh_duration) (received_attack_multiplier 1150))"
+    let result = load (rank "weapon" 761 4) "single-hit b" explicitStatus "" |> Scenario.run |> ok
+    eq [Some 1] (durations "b" "outerplane-chain-marked" result.State)
+
+[<TestCase(756, 0, 500)>]
+[<TestCase(756, 1, 625)>]
+[<TestCase(756, 2, 750)>]
+[<TestCase(756, 3, 875)>]
+[<TestCase(756, 4, 1000)>]
+[<TestCase(655, 0, 350)>]
+[<TestCase(655, 1, 437)>]
+[<TestCase(655, 2, 525)>]
+[<TestCase(655, 3, 612)>]
+[<TestCase(655, 4, 700)>]
+let ordinaryGearDebuffActivationRetainsEveryRawTier id tier expected =
+    let action, status = if id = 655 then "area-hit b", "outerplane-bleed" else "single-hit b", "outerplane-burn"
+    let scenario = load (rank "weapon" id tier) action "" ""
+    let result = Scenario.run scenario |> ok
+    let a = (application status result.Events).Head
+    eq (Some(Rational.ofDecimal(decimal expected / 1000m))) a.ActivationRate
+
+[<Test>]
+let ordinaryGearDebuffUsesExistingResistanceAndImmunity () =
+    let result = load (rank "weapon" 762 4) "area-hit b" "" "(resilience 20000)" |> Scenario.run |> ok
+    let checks = application "outerplane-bleed" result.Events
+    eq (Some(Rational.tryCreate 1I 101I |> Option.get)) checks.Head.ResistancePassRate
+    eq ImmuneApplication checks.Tail.Head.Result
+
+[<Test>]
+let ordinaryGearExactActivationMatchesRawChance () =
+    let scenario = load (rank "weapon" 756 0) "single-hit b" "" ""
+    let limits = { MaxDepth=1; MaxNodes=None }
+    let policies = [{ Scope=PolicyScope.Actor "a"; Policy=ActionPolicy.Fixed { SkillId="single-hit"; BurstLevel=0; Targets=["b"] }}]
+    let settings = { SearchSettings.Default with Policies=policies }
+    let goal = { Scope=EvaluationScope.Final; InWindow=(fun _ -> true); Predicate=(fun v -> has "b" "outerplane-burn" v.State) }
+    let metric (view: EvaluationContext) = if has "b" "outerplane-burn" view.State then 1m else 0m
+    let exact =
+        { Settings=settings; Mode=ExactMode.Single(fun context -> Seq.tryHead context.Choices); Limits=limits
+          Budget={ MaxAttempts=None; MaxSplits=None }; Goal=goal; Constraints=[]; Metric=metric; RetainLeaves=false }
+    eq [(0m,Rational.ofDecimal 0.5m);(1m,Rational.ofDecimal 0.5m)] (ExactAnalysis.run exact scenario |> ok).Summary.Value.Distribution
+
+[<TestCase(763, "weapon", "single-hit (burst 1) b", "outerplane-defense-up", true)>]
+[<TestCase(778, "weapon", "support", "outerplane-speed-up", false)>]
+[<TestCase(789, "weapon", "single-hit (burst 1) b", "outerplane-effect-resistance", false)>]
+[<TestCase(1802, "accessory", "single-hit (burst 1) b", "outerplane-effectiveness-up", true)>]
+let ordinaryGearConditionalBuffsGrantOneTurn id slot action status team =
+    let result = load (rank slot id 4) action "" "" |> Scenario.run |> ok
+    eq [Some 1] (durations "a" status result.State)
+    eq team (has "h" status result.State)
+    eq false (has "b" status result.State)
+
+[<TestCase(763, "weapon", "single-hit b", "outerplane-defense-up")>]
+[<TestCase(778, "weapon", "single-hit b", "outerplane-speed-up")>]
+[<TestCase(789, "weapon", "single-hit b", "outerplane-effect-resistance")>]
+[<TestCase(1802, "accessory", "single-hit b", "outerplane-effectiveness-up")>]
+let ordinaryGearConditionalBuffsDoNotGrantOnWrongAction id slot action status =
+    let result = load (rank slot id 4) action "" "" |> Scenario.run |> ok
+    eq false (has "a" status result.State)
+    eq false (has "h" status result.State)
+
+[<Test>]
+let ordinaryGearKillBuffPairUsesOneApplicationAndLivingOwner () =
+    let result = load (rank "weapon" 786 4) "single-hit b" "" "(hp 1)" |> Scenario.run |> ok
+    eq [Some 1] (durations "a" "outerplane-attack-up" result.State)
+    eq [Some 1] (durations "a" "outerplane-debuff-immunity" result.State)
+    eq false (has "h" "outerplane-attack-up" result.State)
+
+[<Test>]
+let ordinaryGearTurnStartCriticalDamageRequiresDebuff () =
+    let scenario withDebuff =
+        let extra = if withDebuff then """
+(status gear-test-down (category debuff) (duration owner_turn_end 2) (stacking refresh_duration))
+(unit afflictor (stats (speed 1) (max_hp 100))
+ (passive (trigger test entered_battle owner 1 (targets enemies (apply gear-test-down))))
+ (skill wait (input_targets none)))""" else ""
+        let enemy = if withDebuff then "afflictor" else "dummy"
+        fixture + extra + $"""
+         (scenario (seed 7) (max_turns 1)
+          (fighter a gear-owner blue (gauge 100) (equipment (outerplane-accessory-1765 (breakthrough 4))))
+          (fighter b {enemy} red)
+          (act a support))"""
+        |> fun source -> Dsl.loadMany ["gear-start.battle", source] |> ok |> Scenario.run |> ok
+    eq true (has "a" "outerplane-critical-damage-up" (scenario true).State)
+    eq false (has "a" "outerplane-critical-damage-up" (scenario false).State)
+
+[<TestCase("area-hit a", true)>]
+[<TestCase("single-hit a", false)>]
+let ordinaryGearAreaDefenseRespondsOnlyToEnemyAreaHit action expected =
+    let source = fixture + $"""
+     (scenario (seed 7) (max_turns 1)
+      (fighter a dummy blue (equipment (outerplane-accessory-1799 (breakthrough 4))))
+      (fighter x gear-owner red (gauge 100))
+      (act x {action}))"""
+    let result = Dsl.loadMany ["gear-defense.battle", source] |> ok |> Scenario.run |> ok
+    eq expected (has "a" "outerplane-defense-up" result.State)
+
+[<Test>]
+let ordinaryGearStatusRegistrationMatchesAllEquivalentIdsAndWrongSlots () =
+    let rows = NormalEquipmentPassives.Definitions |> Seq.filter (fun r ->
+        r.Effect = NormalEquipmentEffect.Scorching || r.Effect = NormalEquipmentEffect.Hunt
+        || r.Effect = NormalEquipmentEffect.Incision || r.Effect = NormalEquipmentEffect.VanityDetermination)
+    eq 36 (rows |> Seq.sumBy (fun row -> row.DefinitionIds.Count))
+    for row in rows do
+        for id in row.DefinitionIds do
+            for tier in 0..4 do eq true (NormalEquipmentPassives.Supports(row.Slot,id,System.Nullable tier))
+            eq false (NormalEquipmentPassives.Supports((if row.Slot = "weapon" then "accessory" else "weapon"), id, System.Nullable 4))
+
+
+[<TestCase(780, "weapon", false, "single-hit")>]
+[<TestCase(1792, "accessory", true, "single-hit")>]
+[<TestCase(1491, "accessory", true, "evade-test")>]
+let ordinaryGearPenetrationHasThirtyPercentExactAtTierFour id slot incoming hitSkill =
+    let equipment = rank slot id 4
+    let source =
+        if incoming then
+            fixture + $"""
+             (scenario (seed 7) (max_turns 1)
+              (fighter a dummy blue {equipment})
+              (fighter x gear-owner red (gauge 100)))"""
+        else
+            fixture + $"""
+             (scenario (seed 7) (max_turns 1)
+              (fighter a gear-owner blue (gauge 100) {equipment})
+              (fighter x dummy red))"""
+    let scenario = Dsl.loadMany ["gear-pierce.battle", source] |> ok
+    let policies =
+        if incoming then [{ Scope=PolicyScope.Actor "x"; Policy=ActionPolicy.Fixed { SkillId=hitSkill; BurstLevel=0; Targets=["a"] }}]
+        else [{ Scope=PolicyScope.Actor "a"; Policy=ActionPolicy.Fixed { SkillId="single-hit"; BurstLevel=0; Targets=["x"] }}]
+    let goal = { Scope=EvaluationScope.Final; InWindow=(fun _ -> true); Predicate=(fun v -> has "a" "outerplane-penetration-up" v.State) }
+    let metric (view: EvaluationContext) = if has "a" "outerplane-penetration-up" view.State then 1m else 0m
+    let exact =
+        { Settings={ SearchSettings.Default with Policies=policies }
+          Mode=ExactMode.Single(fun context -> Seq.tryHead context.Choices); Limits={ MaxDepth=1; MaxNodes=None }
+          Budget={ MaxAttempts=None; MaxSplits=None }; Goal=goal; Constraints=[]; Metric=metric; RetainLeaves=false }
+    eq [(0m,Rational.ofDecimal 0.7m);(1m,Rational.ofDecimal 0.3m)] (ExactAnalysis.run exact scenario |> ok).Summary.Value.Distribution
+
+[<Test>]
+let ordinaryGearZeroDamageContactDoesNotGrantHitBuff () =
+    let source = fixture + """
+     (status test-invulnerable (category buff) (interceptor incoming 0 (block)))
+     (unit guarded (stats (speed 1) (max_hp 10000))
+      (passive (trigger enter entered_battle owner 1 (targets self (apply test-invulnerable))))
+      (skill wait (input_targets none)))
+     (scenario (seed 7) (max_turns 1)
+      (fighter a guarded blue (equipment (outerplane-accessory-1792 (breakthrough 4))))
+      (fighter x gear-owner red (gauge 100))
+      (act x single-hit a))"""
+    let result = Dsl.loadMany ["gear-miss.battle", source] |> ok |> Scenario.run |> ok
+    eq false (has "a" "outerplane-penetration-up" result.State)
+    let activated = result.Events |> List.exists (function
+        | EffectActivated t when t.TriggerId = Some "equipment/outerplane-accessory-1792/passive" -> true
+        | _ -> false)
+    eq false activated
+
+[<TestCase(0, 1)>]
+[<TestCase(4, 2)>]
+let ordinaryGearDefenseIntervalUsesOwnerConsumedTurns tier expected =
+    let gear = rank "accessory" 1799 tier
+    let source = fixture + $"""
+     (scenario (seed 7) (max_turns 3)
+      (fighter a gear-owner blue (gauge 99) {gear})
+      (fighter x gear-owner red (gauge 100))
+      (act x area-hit a) (act a support) (act x area-hit a))"""
+    let result = Dsl.loadMany ["gear-interval.battle", source] |> ok |> Scenario.run |> ok
+    let activated = result.Events |> List.filter (function
+        | EffectActivated t when t.TriggerId = Some "equipment/outerplane-accessory-1799/passive" -> true
+        | _ -> false)
+    eq expected activated.Length
