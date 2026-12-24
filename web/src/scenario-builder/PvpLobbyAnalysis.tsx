@@ -466,7 +466,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                         if(evidence){evidence.witnesses=paths;setRows(previous=>previous.map(entry=>entry.runs.includes(attempt)?
                             {...entry,runs:entry.runs.map(r=>r===attempt?{...r,result}:r)}:entry));}
                     }}}/>
-                    {row.speedContext&&row.runs.some(r=>r.input.mode==='seed')&&<PvpSpeedComparison key={row.capturedAt} context={row.speedContext} runs={row.runs} disabled={disabled} run={run} open={openWitness}/>}
+                    {row.speedContext&&row.runs.some(r=>r.input.mode==='seed')&&<PvpSpeedComparison key={row.capturedAt} context={row.speedContext} runs={row.runs} disabled={disabled} run={run} open={openWitness} session={session} account={account} apply={applyLineup} applied={!!applied||!catalog}/>}
                     {!!row.diagnostics?.length&&<details><summary>조립 제약</summary>{row.diagnostics.map(d=><p key={d}>{d}</p>)}</details>}
                     {row.start&&<Button size="compact" type="button" variant="outline" disabled={disabled}
                         onClick={()=>open(row.start!)}>첫 조립 후보 시작 상태 열기</Button>}
