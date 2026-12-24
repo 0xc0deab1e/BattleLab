@@ -4,17 +4,22 @@ import type { Catalog, OpponentTeamSpecRequest, OpponentTeamSpecResult, Opponent
 import { generateScenario, type Draft } from './draft';
 import type { LobbyRun } from './pvpRecord';
 import { seedCounts, seedLabels, pairedTransitions } from './pvpSamples';
+import { PvpOwnedGearComparison } from './PvpOwnedGearComparison';
+import type { GearSession } from './GearAnalysis';
+import type { ImportRequest, OuterplaneImport } from '../contracts/protocol';
+import type { Lineup } from './scenarioMatrixModel';
 
 type Request=Extract<OpponentTeamSpecRequest,{mode:'seed'}>;
 type Evidence=NonNullable<OpponentTeamSpecResult['evaluation']>['policies'][number]['results'][number]['evidence'];
 type Trial={gauge:'on'|'off';speed:number;policy:string;input:Request;result?:OpponentTeamSpecResult;error?:string};
 type Props={context:{battle:Draft;catalog:Catalog};runs:LobbyRun[];disabled:boolean;
-    run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;open:(witness:OpponentWitness)=>void};
+    run:(request:Request)=>Promise<OpponentTeamSpecResult|undefined>;open:(witness:OpponentWitness)=>void;
+    session?:GearSession;account:(request:ImportRequest)=>Promise<OuterplaneImport|undefined>;apply:(lineup:Lineup)=>void;applied:boolean};
 function Counts({evidence,requested}:{evidence:Evidence;requested:number}){
     const counts=seedCounts(evidence,requested);
     return <span>{counts?Object.entries(seedLabels).map(([k,label])=>label+' '+counts.groups[k as keyof typeof seedLabels]).join(' · ')+' · 미실행 '+counts.unrun+' / 요청 '+counts.requested:'표본 정산 없음'}</span>;
 }
-export function PvpSpeedComparison({context,runs,disabled,run,open}:Props){
+export function PvpSpeedComparison({context,runs,disabled,run,open,session,account,apply,applied}:Props){
     const {battle,catalog}=context;
     const allies=battle.participants.filter(p=>p.team===battle.teams[0]);
     const [actor,setActor]=useState(allies[0]?.id??'');
@@ -104,5 +109,8 @@ export function PvpSpeedComparison({context,runs,disabled,run,open}:Props){
                 }))}
             </section>)}
         </section>}
+        <PvpOwnedGearComparison key={actor} context={context} actor={actor} session={session}
+            target={trials.length?Math.max(...trials.map(row=>row.speed)):undefined}
+            runs={runs} disabled={disabled||pending} account={account} run={run} apply={apply} applied={applied}/>
     </details>;
 }
