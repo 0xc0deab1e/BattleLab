@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-critical-damage-down",
+      "kind": "status",
+      "name": "Reduced Critical Damage",
+      "localizedNames": {
+        "ko": "치명 피해 감소"
+      },
+      "file": "statuses/outerplane-critical-damage-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/tree/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage"
+      ],
+      "baseline": "GV1.11.802 raw equipment/buffs; tooltipId 23",
+      "scope": "일반 치명 피해 감소 -50%p, 기본 2턴; Scorn은 1턴",
+      "observations": [],
+      "evidence": [
+        {
+          "rule": "공용 tooltipId 23의 치명 피해 감소 50%",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "가산 -50%p와 같은 ID 갱신",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실게임 상태 정산 및 경합은 미확인; Caren의 tooltipId 1023은 별도 상태."
+      ],
+      "omissions": []
+    }
+  ]
+}
