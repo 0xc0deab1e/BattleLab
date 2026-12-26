@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '../shared/ui';
 import type { Catalog, ImportRequest, OuterplaneImport, OpponentTeamSpecRequest, OpponentTeamSpecResult } from '../contracts/protocol';
 import type { GearSession } from './GearAnalysis';
@@ -9,6 +9,8 @@ import { seedCounts, seedLabels, pairedTransitions } from './pvpSamples';
 import { captureAllyCoverage } from './pvpCoverage';
 import { AllyModelCoverage, ModelCoverageSummary } from './ModelCoveragePanel';
 import { ordinaryGearSlots, ownedGearContext, reassembleOwnedGear } from './pvpOwnedGear';
+import { gearOptionDetails, readGearOptionStats } from './gearOptionLabels';
+import { moveOwnedGearCandidate, planOwnedGearCandidates } from './ownedGearSelection';
 
 type Request=Extract<OpponentTeamSpecRequest,{mode:'seed'}>;
 type Trial={name:string;changes:0|1;actor?:Participant;lineup?:Lineup;runs:LobbyRun[];error?:string;belowTarget?:boolean};
@@ -23,10 +25,13 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
     const [slot,setSlot]=useState('');
     const [goal,setGoal]=useState('');
     const [limit,setLimit]=useState('4');
-    const [chosen,setChosen]=useState<string[]>([]);
+    const [selection,setSelection]=useState<{session?:GearSession; ids:string[]}>({ids:[]});
+    const chosen=selection.session===session ? selection.ids : [];
+    const setChosen=(ids:string[])=>setSelection({session,ids});
+    const optionStats=useMemo(()=>readGearOptionStats(session?.input),[session]);
     const [pending,setPending]=useState(false);
     const [problem,setProblem]=useState('');
-    const [report,setReport]=useState<{session:GearSession;trials:Trial[];untested:number;outside:number;excluded:number;threshold:number}>();
+    const [report,setReport]=useState<{session:GearSession;trials:Trial[];untested:string[];outside:number;excluded:number;threshold:number}>();
     let compatible:ReturnType<typeof ownedGearContext>|undefined,reason='';
     try{ if(session)compatible=ownedGearContext(allies,actor,session); }
     catch(e){reason=(e as Error).message;}
@@ -36,17 +41,16 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
         const sequence=session?.result.inventory?.items.indexOf(item)??-1;
         return '장비 '+(sequence+1)+' · '+item.slot+' · 정의 '+item.definitionId+' · +'+(item.enhancement??'?');
     };
-    const selected=visible.filter(item=>chosen.includes(item.itemId));
     const defaultTarget=target??Number(participant?.stats.speed);
     const threshold=goal.trim()?Number(goal):defaultTarget;
     const max=/^[1-8]$/.test(limit)?Number(limit):0;
+    const {selected,candidates,untested}=planOwnedGearCandidates(visible,chosen,max);
     const frozen=report?.session===session ? report:undefined;
     function reset(){setReport(undefined);setProblem('');}
     async function evaluate(){
         if(disabled||pending||!session||!compatible||!max||!Number.isFinite(threshold)||threshold<=0)return;
         setPending(true);reset();
         const trials:Trial[]=[];
-        const candidates=selected.slice(0,max);
         const snapshot=session;
         const evaluated=async(name:string,next:Participant,changes:0|1)=>{
             const candidateBattle={...battle,participants:battle.participants.map(p=>p.id===actor?next:p)};
@@ -80,7 +84,7 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
                     trials.push({name,changes:1,runs:[],error:message.startsWith('장착 가능성')||message.startsWith('재조립한 장비')||message.startsWith('미장착 일반')?message:'장비 검증 또는 조립을 완료하지 못했습니다.'});
                 }
             }
-            setReport({session:snapshot,trials,untested:Math.max(0,selected.length-max),outside:compatible.items.length-selected.length,
+            setReport({session:snapshot,trials,untested:untested.map(itemName),outside:compatible.items.length-selected.length,
                 excluded:compatible.excluded,threshold});
         }catch(e){setProblem('장비 비교를 완료하지 못했습니다.');}
         finally{setPending(false);}
@@ -98,13 +102,24 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
                 <label>후보 평가 한도 (1~8, 기준 제외)<input type="number" min="1" max="8" aria-label="실제 장비 후보 한도" value={limit}
                     onChange={e=>{setLimit(e.target.value);reset();}}/></label>
                 <p>미장착 일반 장비 {compatible.items.length}개 · 표시 {visible.length}개 · 장착 중 또는 일반 슬롯 아님 {compatible.excluded}개 제외</p>
-                <Button type="button" size="compact" onClick={()=>{setChosen(visible.map(row=>row.itemId));reset();}}>표시 후보 모두 선택</Button>
+                <Button type="button" size="compact" onClick={()=>{setChosen([...new Set([...chosen,...visible.map(row=>row.itemId)])]);reset();}}>표시 후보 모두 선택</Button>
                 <Button type="button" size="compact" variant="outline" onClick={()=>{setChosen([]);reset();}}>선택 해제</Button>
                 <div style={{maxHeight:'18rem',overflowY:'auto'}}>{visible.map(item=><label key={item.itemId} style={{display:'block'}}>
-                    <input type="checkbox" checked={chosen.includes(item.itemId)} onChange={e=>{
-                        setChosen(prev=>e.target.checked?[...prev,item.itemId]:prev.filter(id=>id!==item.itemId));reset();
-                    }}/>{itemName(item)}</label>)}</div>
-                <p>선택 {selected.length}개 · 한도 내 {Math.min(selected.length,max)}개 · 기준 0슬롯도 평가 · 목표 미달 후보도 관측</p>
+                    <input type="checkbox" aria-label={itemName(item)} checked={chosen.includes(item.itemId)} onChange={e=>{
+                        setChosen(e.target.checked?[...new Set([...chosen,item.itemId])]:chosen.filter(id=>id!==item.itemId));reset();
+                    }}/>{itemName(item)} · {gearOptionDetails(optionStats,item)}</label>)}</div>
+                <p>선택 {selected.length}개 · 한도 내 {candidates.length}개 · 기준 0슬롯도 평가 · 목표 미달 후보도 관측</p>
+                <section aria-label="실제 장비 평가 순서 미리보기">
+                    <p>기준 장비를 먼저 평가한 뒤 선택 순서대로 시도합니다. 한도 밖 장비는 미평가이며 조립 불가와 다릅니다.</p>
+                    {!max&&<p>후보 한도 1~8을 확인하세요.</p>}
+                    {!!selected.length&&<ol>{selected.map((item,index)=><li key={item.itemId}>
+                        {itemName(item)} · {index<candidates.length?'평가 예정':'한도 밖 미평가'}
+                        {' '}<Button type="button" size="compact" variant="outline" disabled={index===0}
+                            aria-label={itemName(item)+' 순서 앞당기기'} onClick={()=>{setChosen(moveOwnedGearCandidate(selected.map(row=>row.itemId),item.itemId,-1));reset();}}>위로</Button>
+                        {' '}<Button type="button" size="compact" variant="outline" disabled={index===selected.length-1}
+                            aria-label={itemName(item)+' 순서 뒤로'} onClick={()=>{setChosen(moveOwnedGearCandidate(selected.map(row=>row.itemId),item.itemId,1));reset();}}>아래로</Button>
+                    </li>)}</ol>}
+                </section>
                 <Button type="button" disabled={!max||!Number.isFinite(threshold)||threshold<=0||threshold>100000}
                     onClick={()=>void evaluate()}>실제 보유 장비 동일 Seed 비교 실행</Button>
             </fieldset>
@@ -112,7 +127,8 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
             {problem&&<p role="alert">{problem}</p>}
             {report&&!frozen&&<p>계정 자료가 변경되었습니다. 다시 평가하세요.</p>}
             {frozen&&<section aria-label="실제 보유 장비 비교 결과">
-                <p>목표 속도 {frozen.threshold} · 미평가 {frozen.untested}개 (후보 한도) · 선택 범위 밖 {frozen.outside}개 · 장착/슬롯 제외 {frozen.excluded}개</p>
+                <p>목표 속도 {frozen.threshold} · 미평가 {frozen.untested.length}개 (후보 한도) · 선택 범위 밖 {frozen.outside}개 · 장착/슬롯 제외 {frozen.excluded}개</p>
+                {!!frozen.untested.length&&<ul aria-label="한도 밖 미평가 장비">{frozen.untested.map(name=><li key={name}>{name}</li>)}</ul>}
                 {frozen.trials.map((trial,index)=>{
                     const base=frozen.trials[0];
                     const coverage=trial.actor?captureAllyCoverage(allies.map(a=>a.id===actor?trial.actor!:a)):undefined;
