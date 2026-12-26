@@ -21,6 +21,7 @@ module EffectAst =
         | OtherAllies
         | Enemies
         | Chosen
+        | ChosenPlus of Target
         | PreviousTargets
         | PreviousChainMember
         | NextChainMember
