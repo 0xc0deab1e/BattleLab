@@ -249,3 +249,125 @@ let ordinaryGearDefenseIntervalUsesOwnerConsumedTurns tier expected =
         | EffectActivated t when t.TriggerId = Some "equipment/outerplane-accessory-1799/passive" -> true
         | _ -> false)
     eq expected activated.Length
+
+let private shieldValues status events =
+    events |> List.choose (function
+        | StatusApplied(target, _, value) when value.Definition.Id = status -> Some(target, value.Value)
+        | StatusReplaced(target, _, _, value) when value.Definition.Id = status -> Some(target, value.Value)
+        | _ -> None)
+
+[<TestCase(0, 3000)>]
+[<TestCase(1, 3740)>]
+[<TestCase(2, 4500)>]
+[<TestCase(3, 5240)>]
+[<TestCase(4, 6000)>]
+let resonanceUsesReceiverMaximumHpAndLowestRatio tier amount =
+    let gear = rank "weapon" 768 tier
+    let source = fixture + $"""
+      (scenario (seed 7) (max_turns 1)
+       (fighter a gear-owner blue (gauge 100) (max_hp 10000) (hp 4000) {gear})
+       (fighter h dummy blue (hp 6000))
+       (fighter b dummy red)
+       (act a single-hit b))"""
+    let result = Dsl.loadMany ["resonance.battle",source] |> ok |> Scenario.run |> ok
+    eq [("h", Rational.ofInt amount)] (shieldValues "outerplane-normal-gear-resonance" result.Events)
+    eq [Some 1] (durations "h" "outerplane-normal-gear-resonance" result.State)
+
+[<TestCase("area-hit b")>]
+[<TestCase("support")>]
+let resonanceDoesNotTriggerForAreaOrSupport action =
+    let result = load (rank "weapon" 92143 4) action "" "" |> Scenario.run |> ok
+    eq [] (shieldValues "outerplane-normal-gear-resonance" result.Events)
+
+let private counterFixture = """
+(unit counter-owner (stats (speed 1) (max_hp 20000) (attack 1000) (defense 0))
+ (passive (trigger reply attack_contact enemy (per_action 1) (target owner) (counter_basic)))
+ (skill hit (slot 1) (input_targets enemies 1) (skill_class attack)
+  (effect hit (targets chosen (integer_damage 1000 normal (attack_rate 1000 1000))))))
+"""
+
+[<TestCase(0, 500)>]
+[<TestCase(1, 650)>]
+[<TestCase(2, 700)>]
+[<TestCase(3, 850)>]
+[<TestCase(4, 1000)>]
+let vanguardUsesCounterAndCasterEffectiveAttack tier amount =
+    let gear = rank "accessory" 1786 tier
+    let source = fixture + counterFixture + $"""
+      (scenario (seed 7) (max_turns 2)
+       (fighter a gear-owner red (gauge 100))
+       (fighter h counter-owner blue {gear})
+       (act a single-hit h) (act a single-hit h))"""
+    let result = Dsl.loadMany ["vanguard.battle",source] |> ok |> Scenario.run |> ok
+    eq [("h", Rational.ofInt amount)] (shieldValues "outerplane-normal-gear-vanguard" result.Events)
+
+[<Test>]
+let vanguardDoesNotTriggerForOrdinarySkill () =
+    let result = load (rank "accessory" 93443 4) "single-hit b" "" "" |> Scenario.run |> ok
+    eq [] (shieldValues "outerplane-normal-gear-vanguard" result.Events)
+
+let private precisionFixture = """
+(status long-boon (category buff) (duration owner_turn_end 20))
+(status eternal-boon (category buff) (duration permanent))
+(status short-curse (category debuff) (duration owner_turn_end 20))
+(unit precision-owner (stats (speed 100) (max_hp 10000) (attack 1))
+ (passive (trigger begin entered_battle owner 1
+  (each self (apply long-boon) (apply eternal-boon) (apply short-curse))))
+ (skill area (input_targets enemies 1) (skill_class attack) (damage_policy area allow_revival)
+  (effect hit (targets enemies (integer_damage 1000 normal (attack_rate 1000 1000)))))
+ (skill single (input_targets enemies 1) (skill_class attack)
+  (effect hit (targets chosen (integer_damage 1000 normal (attack_rate 1000 1000)))))
+ (skill wait (input_targets none) (skill_class non_attack)))
+"""
+
+[<TestCase(0, 2)>]
+[<TestCase(1, 2)>]
+[<TestCase(2, 2)>]
+[<TestCase(3, 3)>]
+[<TestCase(4, 6)>]
+let wrathPrecisionExtendsOnlyFiniteBuffsAtOwnerTurnIntervals tier expected =
+    let gear = rank "weapon" 788 tier
+    let actions = List.replicate 6 "(act a area b)" |> String.concat " "
+    let source = fixture + precisionFixture + $"""
+      (scenario (seed 7) (max_turns 6)
+       (fighter a precision-owner blue (gauge 100) {gear})
+       (fighter b dummy red)
+       {actions})"""
+    let result = Dsl.loadMany ["precision.battle",source] |> ok |> Scenario.run |> ok
+    let extended = result.Events |> List.choose (function StatusDurationExtended("a", id, _, _) -> Some id | _ -> None)
+    eq (List.replicate expected "long-boon") extended
+
+[<TestCase("single b")>]
+[<TestCase("wait")>]
+let wrathPrecisionExcludesNonAreaActions action =
+    let gear = rank "weapon" 92323 4
+    let source = fixture + precisionFixture + $"""
+      (scenario (seed 7) (max_turns 1)
+       (fighter a precision-owner blue (gauge 100) {gear})
+       (fighter b dummy red)
+       (act a {action}))"""
+    let result = Dsl.loadMany ["precision.battle",source] |> ok |> Scenario.run |> ok
+    eq [] (result.Events |> List.choose (function StatusDurationExtended(_, id, _, _) -> Some id | _ -> None))
+
+[<Test>]
+let shieldAndDurationRegistrationUsesAllExactAliases () =
+    let rows = NormalEquipmentPassives.Definitions |> Seq.filter (fun r ->
+         r.Effect = NormalEquipmentEffect.Resonance || r.Effect = NormalEquipmentEffect.Vanguard || r.Effect = NormalEquipmentEffect.WrathPrecision)
+    eq 25 (rows |> Seq.sumBy (fun row -> row.DefinitionIds.Count))
+    for row in rows do
+        for id in row.DefinitionIds do
+            for tier in 0..4 do eq true (NormalEquipmentPassives.Supports(row.Slot, id, System.Nullable tier))
+            eq false (NormalEquipmentPassives.Supports((if row.Slot = "weapon" then "accessory" else "weapon"), id, System.Nullable 4))
+
+[<Test>]
+let resonanceRefreshesSameFamilyWithoutDuplicatingShield () =
+    let source = fixture + """
+      (scenario (seed 7) (max_turns 2)
+       (fighter a gear-owner blue (gauge 100) (hp 6000)
+        (equipment (outerplane-weapon-768 (breakthrough 4)) (outerplane-accessory-1784 (breakthrough 4))))
+       (fighter x gear-owner blue (gauge 99) (equipment (outerplane-weapon-92143 (breakthrough 4))))
+       (fighter b dummy red)
+       (act a single-hit b) (act x single-hit b))"""
+    let result = Dsl.loadMany ["resonance-refresh.battle",source] |> ok |> Scenario.run |> ok
+    eq [("a", Rational.ofInt 6000);("a", Rational.ofInt 6000)] (shieldValues "outerplane-normal-gear-resonance" result.Events)
+    eq 1 result.State.Units["a"].Statuses["outerplane-normal-gear-resonance"].Length

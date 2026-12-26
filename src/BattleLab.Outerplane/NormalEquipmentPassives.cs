@@ -35,7 +35,10 @@ public enum NormalEquipmentEffect
     SwordDance,
     Revenge,
     Organization,
-    Maturation
+    Maturation,
+    Resonance,
+    Vanguard,
+    WrathPrecision
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -150,7 +153,16 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([30, 40, 50, 60, 70])),
         new(NormalEquipmentEffect.Maturation, "accessory",
             Array.AsReadOnly<int>([1023, 1173, 1323, 1473, 1623, 1773, 93131, 93132, 93133, 93521, 93522, 93523]),
-            Array.AsReadOnly<int>([40, 50, 60, 70, 80]))
+            Array.AsReadOnly<int>([40, 50, 60, 70, 80])),
+        new(NormalEquipmentEffect.Resonance, "weapon",
+            Array.AsReadOnly<int>([18, 168, 318, 468, 618, 768, 92141, 92142, 92143]),
+            Array.AsReadOnly<int>([150, 187, 225, 262, 300])),
+        new(NormalEquipmentEffect.Vanguard, "accessory",
+            Array.AsReadOnly<int>([1036, 1186, 1336, 1486, 1636, 1786, 93201, 93202, 93203, 93441, 93442, 93443]),
+            Array.AsReadOnly<int>([500, 650, 700, 850, 1000])),
+        new(NormalEquipmentEffect.WrathPrecision, "weapon",
+            Array.AsReadOnly<int>([788, 92321, 92322, 92323]),
+            Array.AsReadOnly<int>([5, 4, 3, 2, 1]))
     ]);
 
     private static readonly IReadOnlyDictionary<int, NormalEquipmentPassive> ByDefinition =

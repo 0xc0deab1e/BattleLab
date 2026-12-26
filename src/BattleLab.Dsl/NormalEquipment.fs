@@ -239,6 +239,25 @@ module internal NormalEquipment =
                 recoveryPassive (fun amount ->
                     let cleanse = ForTargets(self, ClearDebuffs(Some 1))
                     { Trigger.create "passive" OnTurnStarted cleanse with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerTurns(OwnerTurns, 1, 1) })
+            | NormalEquipmentEffect.Resonance ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(lowestHpAlly, ApplyDefined("outerplane-normal-gear-resonance", scaledStat CurrentTarget MaxHp amount))
+                    { Trigger.create "passive" OnActionFinished barrier with
+                        Source = Owner
+                        Condition = Some(And(EventHasSingleTarget, EventSkillClassifiedAs AttackSkill))
+                        Limit = PerAction 1 })
+            | NormalEquipmentEffect.Vanguard ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-vanguard", scaledStat Actor Attack amount))
+                    { Trigger.create "passive" OnCounterSkillFinished barrier with Source = Owner; Limit = Activation.perTurns 1 1 })
+            | NormalEquipmentEffect.WrathPrecision ->
+                // Tier entries are owner-turn intervals, not per mille.
+                recoveryPassive (fun interval ->
+                    let extend = ForTargets(self, ExtendBuffs(number 1))
+                    { Trigger.create "passive" OnActionFinished extend with
+                        Source = Owner
+                        Condition = Some(And(EventWasArea, EventSkillClassifiedAs AttackSkill))
+                        Limit = Activation.perTurns interval 1 })
             | effect ->
                 let passives =
                     tiers |> List.mapi (fun tier (gate, permille) ->
@@ -260,7 +279,9 @@ module internal NormalEquipment =
                             Interceptors = [{ DamageInterceptor.incoming AbsorbWithStatusValue with Priority = 10 }] }
               Triggers = []; DamageRateModifiers = [] }
         [ barrier "outerplane-normal-gear-protection" 1
-          barrier "outerplane-normal-gear-solidity" 2 ]
+          barrier "outerplane-normal-gear-solidity" 2
+          barrier "outerplane-normal-gear-resonance" 1
+          barrier "outerplane-normal-gear-vanguard" 1 ]
 
     let definitions =
         NormalEquipmentPassives.Definitions |> Seq.collect (fun definition ->
