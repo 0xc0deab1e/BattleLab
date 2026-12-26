@@ -29,7 +29,7 @@ export function GearGrowthSearch({ items, busy, run, stage, canStage }: {
     const valid = minimum !== '' && Number.isSafeInteger(min) && min >= 0 && max >= min &&
         (max === Infinity || Number.isSafeInteger(max)) && Number.isInteger(Number(budget)) &&
         Number(budget) >= 1 && Number(budget) <= 32;
-    const space = valid ? boundedGrowthCandidates(selected, switches, Number(budget)) : undefined;
+    const space = valid ? boundedGrowthCandidates(selected, switches, Number(budget), { axis, min, max }) : undefined;
     async function search() {
         if (!space?.candidates.length || pending || busy) return;
         setPending(true); invalidate();
@@ -82,6 +82,7 @@ export function GearGrowthSearch({ items, busy, run, stage, canStage }: {
                 <label>평가할 후보 수<input type="number" min={1} max={32} value={budget} onChange={e => { setBudget(e.target.value); invalidate(); }}/></label>
             </div>
             {!valid && <p role="alert">증가량 범위와 평가 수(1~32개)를 확인하세요.</p>}
+            {switches.reforge && <p>증가 목표가 있으면 해당 스탯의 증가 방향이 확인된 재련 한 칸을 먼저 시도합니다. 실제 증가량은 조립 후 확인합니다.</p>}
             {space && <p>생성 범위 {space.total.toLocaleString()}개 · 평가 {space.candidates.length}개 · 미탐색 {(space.total - BigInt(space.candidates.length)).toLocaleString()}개.</p>}
             {!!space?.unresolved.length && <details><summary>일부 성장 범위 확인 자료 부족</summary>
                 {space.unresolved.join(' · ')}</details>}
@@ -89,7 +90,8 @@ export function GearGrowthSearch({ items, busy, run, stage, canStage }: {
         </fieldset>
         {error && <p role="alert">{error}</p>}
         {report && <section aria-label="장비 성장 탐색 결과" aria-live="polite">
-            <p>목표 범위 {rows.filter(r => r.distance === 0 && r.row.complete).length}개 · 제약 위반 {rows.filter(r => r.row.status === 'RejectedByCheckedRules').length}개.
+            <p>목표 범위 {rows.filter(r => r.distance === 0 && r.row.complete).length}개 · 제약 위반 {rows.filter(r => r.row.status === 'RejectedByCheckedRules').length}개
+                {' · '}불명확 {rows.filter(r => r.row.status !== 'RejectedByCheckedRules' && (r.row.status === 'Undetermined' || !r.row.complete || !Number.isFinite(r.delta))).length}개.
                 전체 최적성이나 획득 가능성을 증명하지 않습니다.</p>
             <table className="run-compare-table"><thead><tr><th>성장 조합</th><th>{axisName}</th><th>판정</th><th>전투 대안</th></tr></thead><tbody>
                 {rows.map(({ row, i, value, delta, distance }) => {

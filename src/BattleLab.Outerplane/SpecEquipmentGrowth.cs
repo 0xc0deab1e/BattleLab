@@ -5,8 +5,9 @@ public sealed record SpecEquipmentGrowthRequest(int? Enhancement, int? Breakthro
     IReadOnlyList<SpecReforgeIncrement> Reforge);
 public sealed record SpecEquipmentTransition(SpecConstraintStatus Status, ItemInstance? Candidate,
     IReadOnlyList<string> Reasons);
+public sealed record SpecReforgeLimit(int Row, int Increments, string? IncreasingAxis);
 public sealed record SpecGrowthLimits(IReadOnlyList<int> Enhancements, IReadOnlyList<int> Breakthroughs,
-    int? RemainingReforges, IReadOnlyList<SpecReforgeIncrement> ReforgeRows, SpecGrowthActivation? Activation,
+    int? RemainingReforges, IReadOnlyList<SpecReforgeLimit> ReforgeRows, SpecGrowthActivation? Activation,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Unresolved);
 public sealed record SpecGrowthActivation(int Enhancement, int Reforges);
 
@@ -26,7 +27,7 @@ public static class SpecEquipmentGrowth
         var unresolved = new Dictionary<string, IReadOnlyList<string>>();
         var enhancements = new List<int>();
         var breakthroughs = new List<int>();
-        var reforgeRows = new List<SpecReforgeIncrement>();
+        var reforgeRows = new List<SpecReforgeLimit>();
         ItemInstance? Probe(string mechanism, SpecEquipmentGrowthRequest request)
         {
             var result = Project(tables, source, request);
@@ -60,8 +61,21 @@ public static class SpecEquipmentGrowth
                 for (var step = 1; step <= Math.Min(remaining.Value, MaxReforgeIncrement); step++)
                 {
                     if (Probe("reforge", new(null, null, false, [new(row, step)])) is null) break;
-                    if (step == 1) reforgeRows.Add(new(row, step));
-                    else reforgeRows[^1] = new(row, step);
+                    if (step == 1)
+                    {
+                        // Direction only. Final deltas depend on the assembled loadout.
+                        var option = SpecGearSpace.DescribeOption(tables, source.SubOptions[row - 1].Id);
+                        var axis = option is { Deferred: false, PerSegmentRaw: > 0 } ? option.AssemblyKey switch
+                        {
+                            "spd" or "spdPct" => "speed",
+                            "hp" or "hpPct" => "max_hp",
+                            "atk" or "atkPct" => "attack",
+                            "def" or "defPct" => "defense",
+                            _ => null
+                        } : null;
+                        reforgeRows.Add(new(row, step, axis));
+                    }
+                    else reforgeRows[^1] = reforgeRows[^1] with { Increments = step };
                 }
             }
         }
@@ -78,7 +92,7 @@ public static class SpecEquipmentGrowth
             {
                 if (left == 0) break;
                 var step = Math.Min(left, row.Increments);
-                fill.Add(row with { Increments = step });
+                fill.Add(new(row.Row, step));
                 left -= step;
             }
             if (Probe("activate", new(required, null, true, fill)) is not null)
