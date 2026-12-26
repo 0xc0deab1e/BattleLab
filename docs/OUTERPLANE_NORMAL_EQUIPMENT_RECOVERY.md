@@ -23,3 +23,19 @@
 - Blessing은 착용자의 `turn_started`에서 처리한다. 약화가 없거나 모두 해제 불가이면 공통 해제기가 상태를 제거하지 않는다. 확률 판정 단위, 실드가 전부 흡수한 접촉, 사망한 시전자, 순서 및 복수 장비 동시 발동의 실게임 의미는 추가 관측이 필요하다.
 
 검증: `web/scripts/verify-normal-equipment-recovery.mjs`의 합성 수동 DSL, GV802 실제 ID 기반 합성 Import 및 장착 해제, Seed/Exact 대표 대조. Native와 동일 입력의 WASM/HTTP Native 대조에 연결 가능하다. 실제 플레이어의 장비나 전투 결과를 보장하지 않는다.
+
+## #672 최저 HP 아군 보호막·반격 보호막·강화 기간
+
+GV802 [장비 고유옵션 연결](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) 및 [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)의 효과 계열·대상·단계가 동일한 25개 ID를 추가한다.
+
+| 효과 / 슬롯 | 정의 ID | T0 / T1 / T2 / T3 / T4 |
+| --- | --- | --- |
+| Resonance / 무기 | 18, 168, 318, 468, 618, **768**, 92141–92143 | 단일 공격 완료 후 생존 아군 최저 HP 비율 대상 최대 HP 15/18.7/22.5/26.2/30% 보호막 1턴 |
+| Vanguard / 장신구 | 1036, 1186, 1336, 1486, 1636, **1786**, 93201–93203, 93441–93443 | 반격 완료 시 착용자 공격력 50/65/70/85/100% 보호막 1턴, 소유자 턴당 1회 |
+| Wrath: Precision / 무기 | **788**, 92321–92323 | 광역 공격 완료 시 착용자의 유한 기간 강화 +1턴, 소유자 5/4/3/2/1턴당 1회 |
+
+Resonance는 `BID_ITEM_UO_WEAPON_15`의 `BT_SHIELD_BASED_TARGET/MY_TEAM_LOWEST_HP_RATE`를 기존 Rescue 대상 선택과 수신자 최대 HP 비례량으로 구현한다. Vanguard는 `BID_ITEM_UO_ACC_21`의 `BT_SHIELD_BASED_CASTER/ST_ATK`, `OWNER_RUN_COUNTER`, 1턴 및 cool 1에 대응한다. Wrath: Precision은 `BID_IRREGULAR_UO_WEAPON_8`의 `BT_EXTEND_BUFF`, `SKILL_FINISH/CASTER_SKILL_RANGE_ALL`을 기존 `ExtendBuffs`와 `PerTurns(OwnerTurns,...)`으로 연결한다.
+
+같은 계열 보호막 재적용은 기존 Replace, 다른 계열은 독립 상태이며 기존 공통 강화 차단과 실드 정산을 사용한다. 공격 완료 경계는 스킬 분류 및 실제 피해 정책의 단일/광역 범위를 사용하며 피해 성공 여부와 별도이다. 동률은 기존 선택 규칙, 자기 턴 부여 시 지속시간은 기존 SkipHolderGrantTurn을 따른다. 선택/자동 스킬, 다단 및 실제 동률 순서, 보호막 중첩 우선순위, 원본 cooldown의 소유자 턴 기준 및 실제 부여/만료 순서는 개발 가정이다. 기존 유한 강화 연장 연산은 영구 상태나 약화를 연장하지 않으며 제거된 상태를 재부여하지 않는다.
+
+합성 검증은 `NormalEquipmentStatusTests` 및 `web/scripts/verify-normal-equipment-shields.mjs`를 사용한다. 공통 장비 검증에서 Native·WASM·HTTP Native 입력과 결과를 대조하도록 연결했다. 실제 게임 관측은 아직 없다.
