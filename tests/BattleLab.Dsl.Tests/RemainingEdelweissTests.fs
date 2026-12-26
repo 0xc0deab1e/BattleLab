@@ -10,6 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private files =
     [ "units/edelweiss.battle"
+      "statuses/fatal-stealth.battle"
       "statuses/edelweiss-ninja-afterimage.battle"
       "statuses/edelweiss-single-pierce-3.battle"
       "statuses/edelweiss-single-pierce-5.battle"

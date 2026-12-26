@@ -591,6 +591,17 @@ module Scenario =
                 EffectEvaluator.matchesInput state action test
                 |> Result.bind (fun passes -> resolvePolicy state action (if passes then yes else no))
             | policy -> Ok policy
+        let directCandidates (state: BattleState) actor classification ids =
+            let hidden (unit: BattleUnit) =
+                unit.Statuses |> StatusInstance.all |> Seq.exists _.Definition.Stealthed
+            let eligible id =
+                let unit = state.Units[id]
+                unit.Team = state.Units[actor].Team || unit.IsDead || not (hidden unit)
+                || not (state.Order |> List.exists (fun key ->
+                    let ally = state.Units[key]
+                    ally.Team = unit.Team && not ally.IsDead && not (hidden ally)))
+            if classification = Some AttackSkill then List.filter eligible ids else ids
+
         let inputTargets (state: BattleState) actor choice =
             let action = selectionAction actor choice
             match Map.tryFind (actor, choice.SkillId) openers with
@@ -603,11 +614,14 @@ module Scenario =
                         && (not enabled.Definition.RequiresAction || Battle.canAct unit)
                         && (Map.tryFind id enabled.Members |> Option.exists (fun skillId -> (intrinsicSkill id skillId).IsSome)))
                 Ok(Some enabled.Definition.MemberCount, eligible)
-            | None -> resolvePolicy state action (variant actor choice).InputTargets |> Result.bind (function
+            | None ->
+              let skill = variant actor choice
+              let direct = directCandidates state actor skill.Classification
+              resolvePolicy state action skill.InputTargets |> Result.bind (function
                 | NoInput -> Ok(Some 0, [])
-                | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead))
+                | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead) |> direct)
                 | SelectTargets(selector, count) ->
-                    EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
+                    EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, (if count = 1 then direct ids else ids))
                 | IfTargets _ -> invalidOp "Target policy should be resolved")
         let canAffordChain (state: BattleState) actor cost =
             let team = state.Units[actor].Team

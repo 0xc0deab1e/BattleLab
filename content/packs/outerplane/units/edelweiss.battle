@@ -35,6 +35,8 @@
    (level 5 (effect heal-block (each enemies (attempt outerplane-heal-block 100% normal check (apply_for outerplane-heal-block 3))))))
  (passive (trigger afterimage entered_battle owner 1 (targets self (apply edelweiss-ninja-afterimage))))
  (passive (trigger ninja-swift debuff_applied any (per_action 1) (target ally) (kind swift_response) (use_skill elven-kuji-in effect)))
+ (unlock (equipment edelweiss-ee (enhancement 10)) ninja-waterspout (effect veil (targets self (apply fatal-stealth))))
+ (unlock (equipment edelweiss-ee-plus10) ninja-waterspout (effect veil (targets self (apply fatal-stealth))))
  (skill ninja-waterspout (slot 3)
    (display_name "인법 용오름의 술")
    (input_targets none)
