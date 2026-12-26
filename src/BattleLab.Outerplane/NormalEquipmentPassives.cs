@@ -35,7 +35,10 @@ public enum NormalEquipmentEffect
     SwordDance,
     Revenge,
     Organization,
-    Maturation
+    Maturation,
+    CalmMind,
+    Scorn,
+    ArchmonidesExpansion
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -107,8 +110,18 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([1491, 1792]),
             Array.AsReadOnly<int>([150, 187, 225, 262, 300])),
         new(NormalEquipmentEffect.VanityDetermination, "accessory",
-            Array.AsReadOnly<int>([1652, 1799, 93311, 93312, 93313]),
+            Array.AsReadOnly<int>([1799, 93311, 93312, 93313]),
             Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        // GV802 raw effect keys distinguish the 1652 effectiveness buff from 1799 defense.
+        new(NormalEquipmentEffect.ArchmonidesExpansion, "accessory",
+            Array.AsReadOnly<int>([1652]),
+            Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        new(NormalEquipmentEffect.CalmMind, "accessory",
+            Array.AsReadOnly<int>([1017, 1167, 1317, 1467, 1617, 1655, 1767, 93071, 93072, 93073]),
+            Array.AsReadOnly<int>([375, 468, 562, 656, 750])),
+        new(NormalEquipmentEffect.Scorn, "accessory",
+            Array.AsReadOnly<int>([1033, 1183, 1333, 1483, 1633, 1783, 93191, 93192, 93193]),
+            Array.AsReadOnly<int>([375, 468, 562, 656, 750])),
         new(NormalEquipmentEffect.Protection, "accessory",
             Array.AsReadOnly<int>([1034, 1184, 1334, 1484, 1634, 1663, 1784, 93181, 93182, 93183, 93531, 93532, 93533]),
             Array.AsReadOnly<int>([400, 500, 600, 700, 800])),

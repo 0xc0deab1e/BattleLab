@@ -179,6 +179,45 @@ export async function verifyNormalEquipment(native, peers = []) {
         ]);
         assert.equal(candidate.deferred.santa.includes('equipment-passive/207'), accessory !== null);
     }
+    // The new entry effect must be available after real Import and gear
+    // reconfiguration, not only when manually written in the scenario.
+    const entryInventory = structuredClone(inventory);
+    update(entryInventory, 'equipment.json', data => { data[1783] = { ...data[207] }; });
+    update(entryInventory, 'equipment-passives.json', data => { data[1783] = { ...data[207] }; });
+    update(entryInventory, 'user_item.json', ({ ItemList }) => {
+        ItemList.find(item => item.ItemUID === 308).ItemID = 1783;
+    });
+    const entryAccount = await run({ ...entryInventory, op: 'import_outerplane', includeInventory: true });
+    const entryRow = entryAccount.characters[0];
+    assert(entryRow.equipment.includes(gearId(1783, 'accessory')));
+    assert(!entryRow.unsupported.includes('equipment-passive/1783'));
+    const entryStatus = 'outerplane-critical-damage-down';
+    let witness;
+    for (let seed = 0; seed < 24 && witness === undefined; seed++) {
+        const input = battleRequest(generated('a', entryRow.stats, entryRow.equipmentRanks));
+        input.documents[0].source = input.documents[0].source.replace('(seed 7)', `(seed ${seed})`);
+        const result = await run(input);
+        if (result.state.units.find(unit => unit.id === 'foe').statuses.some(status => status.id === entryStatus))
+            witness = seed;
+    }
+    assert.notEqual(witness, undefined, 'equipped Import Scorn witness');
+    const entryCandidates = await run({ ...fixture, inventory: entryInventory, seeds: [String(witness)],
+        goals: [{ name: 'Scorn enemy weakening', condition: { kind: 'compare',
+            metric: { kind: 'state', actorId: 'foe', field: 'status_count', statusId: entryStatus },
+            operator: 'eq', value: 1 } }],
+        documents: [{ file: 'entry-gear.battle', source: referenceSkills + `
+            (scenario (seed ${witness}) (max_turns 1) (fighter santa santa-sweetheart-luna blue (gauge 100))
+                (fighter foe target red))` }],
+        actors: [fixture.actors[0]], slots: [{ actorId: 'santa', slot: 'accessory', candidates: ['308', null] }],
+        policy: { kind: 'priorities', actors: [{ actorId: 'santa', choices: [attack('santa-cannon')] }] }
+    });
+    const on = entryCandidates.candidates.find(item => item.assignment.some(x => x.itemId === '308'));
+    const off = entryCandidates.candidates.find(item => item.assignment.some(x => x.itemId === null));
+    assert(on && off);
+    assert.deepEqual(on.goalObservations[0].observed, ['Yes']);
+    assert.deepEqual(off.goalObservations[0].observed, ['No']);
+    assert(!on.deferred.santa.includes('equipment-passive/1783'));
+
     const opponent = await opponentSpecExample();
     loadout(opponent.teamSpec.inventory, 755, 2);
     opponent.documents = [{ file: 'opponent.battle', source: referenceSkills + `
