@@ -193,8 +193,8 @@ let ``modifier priority precedes transfer and shields and invincibility prevents
     eq ("d",30) (child.Context.TargetId,child.HpLost)
 
 [<Test>]
-let ``immortality cannot heal zero and expires before the owner's periodic damage`` () =
-    let timed = { immortal with Policy = { immortal.Policy with Duration = OwnerTurnStart 1 } }
+let ``immortality cannot heal zero and protects through the owner's periodic damage`` () =
+    let timed = { immortal with Policy = { immortal.Policy with Duration = OwnerTurnEnd 1; DurationTick = SkipHolderGrantTurn; StackPolicy = RefreshDuration } }
     let triggers = TriggerEvaluator.compileWithStatuses [ timed ] []
     let setup, events =
         turn "e" "hit"
@@ -203,10 +203,11 @@ let ``immortality cannot heal zero and expires before the owner's periodic damag
     eq 1 setup.Units["d"].Hp
     eq [ 99,51; 0,5 ] (results events |> List.map (fun x -> x.HpLost,x.Limited))
     let ended, events = turn "d" "unused" [] triggers setup
-    eq true ended.Units["d"].IsDead
+    eq (1,false) (ended.Units["d"].Hp,ended.Units["d"].IsDead)
     let dot = (results events).Head
+    eq (1,0,5) (dot.HpFloor,dot.HpLost,dot.Limited)
     eq ("e", None) (dot.Context.SourceId, dot.Context.Origin)
-    eq [ "expired"; "dot"; "death" ] (events |> List.choose (function
+    eq [ "dot"; "expired" ] (events |> List.choose (function
         | StatusRemoved("d","immortal",_,Expired) -> Some "expired"
         | DamageResolved value when value.Context.Profile.Kind = PeriodicDamage -> Some "dot"
         | Died "d" -> Some "death"
