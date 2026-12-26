@@ -226,7 +226,9 @@ let private runStatusDemo () =
     let immortal: EffectAst.StatusDefinition =
         { Policy =
             { StatusPolicy.create "immortal" with
-                Duration = OwnerTurnStart 1
+                Duration = OwnerTurnEnd 1
+                DurationTick = SkipHolderGrantTurn
+                StackPolicy = RefreshDuration
                 Interceptors = [ DamageInterceptor.incoming (RetainHp 1) ] }
           Triggers = []; DamageRateModifiers = [] }
 
@@ -285,7 +287,7 @@ let private runStatusDemo () =
                     | StatusRemoved(_, id, _, Expired) -> printfn "  Expired %s" id
                     | _ -> ()
                 let holder = next.Units["samjang"]
-                printfn "  end mandala=%b speed=%s gauge=%s own-turns=%d" (has "mandala" next)
+                printfn "  end mandala=%b immortal=%b speed=%s gauge=%s own-turns=%d" (has "mandala" next) (has "immortal" next)
                     (formatFixed 2 (EffectiveStats.value next holder SpeedStat)) (formatFixed 2 holder.Gauge) holder.TurnsConsumed
                 TurnCompleted(next, events, outcome)
             | other -> other)
@@ -309,7 +311,8 @@ let private runStatusDemo () =
         let refreshed = turn "Branch: refresh with S2" "samjang" skill2 shared
         match selected, refreshed with
         | Ok(TurnCompleted(ended, _, _)), Ok(TurnCompleted(renewed, _, _))
-            when not (has "mandala" ended) && has "mandala" renewed -> 0
+            when not (has "mandala" ended) && not (has "immortal" ended)
+                 && has "mandala" renewed && has "immortal" renewed -> 0
         | unexpected ->
             eprintfn "Unexpected status demo result: %A" unexpected
             1

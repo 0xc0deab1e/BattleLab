@@ -108,7 +108,9 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
     let immortal =
         { Policy =
             { StatusPolicy.create "immortal" with
-                Duration = OwnerTurnStart 1
+                Duration = OwnerTurnEnd 1
+                DurationTick = SkipHolderGrantTurn
+                StackPolicy = RefreshDuration
                 Interceptors = [ DamageInterceptor.incoming (RetainHp 1) ] }
           Triggers = []; DamageRateModifiers = [] }
     let skillWatcher =
@@ -143,14 +145,16 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
         | EffectActivated trace -> Some trace.Action.Choice.SkillId
         | _ -> None))
     let decision = start "m" rules triggers invoked
-    eq (true,false) (has "mandala" decision.State,has "immortal" decision.State)
+    eq (true,true) (has "mandala" decision.State,has "immortal" decision.State)
     let expired, events = resume skill1 decision
+    eq false (has "immortal" expired)
     eq ([ "s1" ], r 17, 90, false)
         (skills events |> List.map (fun action -> action.Choice.SkillId), expired.Units["m"].Gauge, expired.Units["low"].Hp, has "mandala" expired)
     let _, laterEvents = cast "ally" pass expired
     eq [ "pass" ] (skills laterEvents |> List.map (fun action -> action.Choice.SkillId))
     let renewed, renewedEvents = resume skill2 decision
     eq (true,true) (has "mandala" renewed,has "immortal" renewed)
+    eq (Some 1) renewed.Units["m"].Statuses["immortal"].Head.RemainingTurns
     eq (Some 1) renewed.Units["m"].Statuses["mandala"].Head.RemainingTurns
     eq true (renewedEvents |> List.exists (function StatusRefreshed("m","mandala",before,after) -> before.InstanceId = after.InstanceId | _ -> false))
 

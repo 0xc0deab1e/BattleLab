@@ -276,7 +276,7 @@ let ``stacking is capped and independent instances and holders retain their own 
 [<Test>]
 let ``start and end durations tick at their own boundary even on a blocked extra turn`` () =
     let timed id duration = definition id (fun p -> { p with Duration = duration; Dispellable = false })
-    let startStatus = timed "Immortality" (OwnerTurnStart 1)
+    let startStatus = timed "boundary-marker" (OwnerTurnStart 1)
     let endStatus = timed "end" (OwnerTurnEnd 1)
     let late = timed "late" (OwnerTurnEnd 1)
     let burn = timed "burn" (OwnerTurnStart 1)
@@ -287,11 +287,11 @@ let ``start and end durations tick at their own boundary even on a blocked extra
     let triggers = TriggerEvaluator.compileWithStatuses [ startStatus; endStatus; late; burn ] [ "a", addLate ]
     let armed, first =
         turn "b" "grant"
-            [ grant "a" "Immortality" "b" 0; grant "a" "end" "b" 0; grant "a" "burn" "b" 0
-              RemoveStatus("a", "Immortality")
+            [ grant "a" "boundary-marker" "b" 0; grant "a" "end" "b" 0; grant "a" "burn" "b" 0
+              RemoveStatus("a", "boundary-marker")
               ApplyStatus("a", "stun", { RemainingTurns = 1; BlocksAction = true; TurnStartDamage = 0 })
               GrantExtraTurn "a" ] triggers (fresh ())
-    eq true (Map.containsKey "Immortality" armed.Units["a"].Statuses)
+    eq true (Map.containsKey "boundary-marker" armed.Units["a"].Statuses)
     eq [] (first |> List.choose (function StatusRemoved _ -> Some () | _ -> None))
     let ended, events = armed |> step (script "unused" []) triggers |> complete
     let label = events |> List.choose (function
@@ -301,7 +301,7 @@ let ``start and end durations tick at their own boundary even on a blocked extra
         | TurnConsumed _ -> Some "consumed"
         | TurnEnded _ -> Some "ended"
         | _ -> None)
-    eq [ "Immortality"; "burn"; "start"; "blocked"; "end"; "stun"; "consumed"; "ended" ] label
+    eq [ "boundary-marker"; "burn"; "start"; "blocked"; "end"; "stun"; "consumed"; "ended" ] label
     eq 100 ended.Units["a"].Hp
     eq (Some 1) (instance "a" "late" ended).RemainingTurns
     eq 1L ended.Units["a"].TurnsConsumed
