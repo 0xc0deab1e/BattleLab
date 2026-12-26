@@ -66,6 +66,64 @@ let private runCoefficient scenario =
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
     BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
+// #679 synthetic controls. Freeze blocks selection, not the start-of-turn bleed.
+[<TestCase(10, true)>]
+[<TestCase(200, true)>]
+[<TestCase(10, false)>]
+let frozenEntryBleed (attack:int) protectedEntry =
+    let strip = if protectedEntry then "" else "(remove outerplane-immortality)"
+    let result = runCoefficient $"""
+      (unit foe (stats (speed 200) (attack {attack}) (max_hp 1000))
+        (skill afflict (effect hit (each chosen {strip} (apply outerplane-bleed) (apply outerplane-freeze)))))
+      (scenario (seed 1) (max_turns 2)
+        (fighter e foe red (gauge 100))
+        (fighter a mystic-sage-ame blue (max_hp 100) (hp 1) (gauge 99))
+        (act e afflict a))"""
+    let timeline = result.Events |> List.choose (function
+        | DamageResolved d when d.Context.TargetId = "a" ->
+            eq PeriodicDamage d.Context.Profile.Kind
+            eq 1 d.HpBefore
+            eq true (d.HpAttempted > 0)
+            eq (attack = 10) (d.HpAttempted < 100)
+            eq (if protectedEntry then 1 else 0) d.HpFloor
+            eq (if protectedEntry then 1 else 0) d.HpAfter
+            Some "bleed"
+        | ActionSkipped(t,ActionBlocked) when t.ActorId = "a" -> Some "blocked"
+        | TurnEnding t when t.ActorId = "a" -> Some "ending"
+        | StatusRemoved("a",id,_,Expired) when id = immortality -> Some "expired"
+        | TurnConsumed t when t.ActorId = "a" -> Some "consumed"
+        | Died "a" -> Some "dead"
+        | _ -> None)
+    eq (not protectedEntry) result.State.Units["a"].IsDead
+    if protectedEntry then
+        eq ["bleed";"blocked";"ending";"expired";"consumed"] timeline
+        eq 1L result.State.Units["a"].TurnsConsumed
+    else eq ["bleed";"dead";"ending";"consumed"] timeline
+
+[<Test>]
+let s2ProtectsThroughBleedAndRetaliationThenExpires () =
+    let result = runCoefficient """
+      (unit foe (stats (speed 99) (attack 10) (max_hp 10000))
+        (skill bleed (effect hit (targets chosen (apply outerplane-bleed))))
+        (skill strike (effect hit (targets chosen (damage 10000))))
+        (passive (trigger retaliation attack_contact enemy (per_action 1) (target owner)
+          (targets enemies (damage 10000)))))
+      (scenario (seed 1) (max_turns 4)
+        (fighter a mystic-sage-ame blue (attack 10) (speed 100) (max_hp 100) (hp 1) (gauge 100))
+        (fighter e foe red (gauge 99))
+        (act a time-of-enlightenment)
+        (act e bleed a)
+        (act a repent e)
+        (act e strike a))"""
+    eq ["protected";"repent";"protected";"expired";"lethal";"dead"]
+        (result.Events |> List.choose (function
+            | DamageResolved d when d.Context.TargetId = "a" && d.HpAttempted > 0 ->
+                Some (if d.HpAfter = 1 && d.HpFloor = 1 then "protected" else "lethal")
+            | SkillUsed t when t.Action.Choice.SkillId = "repent" -> Some "repent"
+            | StatusRemoved("a",id,_,Expired) when id = immortality -> Some "expired"
+            | Died "a" -> Some "dead"
+            | _ -> None))
+
 [<TestCase("mystic-sage-ame", "time-of-enlightenment", 80, 120, 160)>]
 [<TestCase("demiurge-luna", "heavens-fall", 100, 150, 200)>]
 [<TestCase("demiurge-delta", "code-purifier", 60, 90, 120)>]
@@ -282,14 +340,15 @@ let directRepentUsesMandalaAndExpiresWithoutAutoGauge gear expectedGauge =
     let first,_ = sim |> cast "a" "time-of-enlightenment" []
     let next = decision first
     eq true (has next.Action.State "a" mandala)
-    eq false (has next.Action.State "a" immortality)
+    eq true (has next.Action.State "a" immortality)
     let result,_ = submit "a" "repent" ["e"] next
     eq false (has result.State "a" mandala)
+    eq false (has result.State "a" immortality)
     eq true (has result.State "e" "mystic-sage-ame-defense-stacks")
     eq (Rational.ofInt expectedGauge) result.State.Units["a"].Gauge
 
 [<Test>]
-let immortalityAndMandalaHaveIndependentBoundaries () =
+let immortalityAndMandalaSurviveUntilSelection () =
     let sim = loadAme 3 """
         (fighter a mystic-sage-ame blue (max_hp 100) (speed 100) (gauge 100))
         (fighter b lab blue) (fighter e lab red (gauge 100))"""
@@ -299,7 +358,7 @@ let immortalityAndMandalaHaveIndependentBoundaries () =
     let next = decision second
     eq "a" next.Action.Turn.ActorId
     eq true (has next.Action.State "a" mandala)
-    eq false (has next.Action.State "a" immortality)
+    eq true (has next.Action.State "a" immortality)
 
 [<Test>]
 let capturedSlowSurvivesDeathAndRevivalUntilReapplication () =
@@ -327,6 +386,7 @@ let mandalaRefreshWhileAloneDropsSlowAndSkipsGrantTurn () =
     let killed,_ = first |> cast "e" "strike" ["b"]
     let reset,_ = killed |> cast "f" "reset" ["a"]
     let result,_ = reset |> cast "a" "time-of-enlightenment" []
+    eq (Some 1) result.State.Units["a"].Statuses[immortality].Head.RemainingTurns
     eq (Set.empty<int>) result.State.Units["a"].Statuses[mandala].Head.ActiveApplicationModifiers
     eq (Rational.ofInt 100) (stat result.State "a" SpeedStat)
 
