@@ -1493,6 +1493,7 @@ module Dsl =
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
               AdvantageAttackStartAp = advantageAp
+              TeamReceivedHealing = []
               AdvantageAttackStartCp = advantageCp
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
@@ -1638,7 +1639,7 @@ module Dsl =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
                         let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"
-                                           "armor_entry_ap";"armor_entry_immunity";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
+                                           "armor_entry_ap";"armor_entry_immunity";"lifesteal";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1732,6 +1733,7 @@ module Dsl =
                               AugmentationDamageBonusPermille = stat "augmentation_damage_bonus" natural 0
                               ArmorEntryAp = stat "armor_entry_ap" (integer 0 25) 0
                               ArmorEntryImmunity = stat "armor_entry_immunity" (integer 0 1) 0 = 1
+                              LifestealPermille = stat "lifesteal" (integer 0 1000) 0
                               ArmorDamageReductionPermille = stat "armor_damage_reduction" (fun value ->
                                   let points = integer 0 300 value
                                   if points <> 0 && points <> 300 then fail value "Expected 0 or 300 permille of armor set reduction"

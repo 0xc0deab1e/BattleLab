@@ -64,6 +64,7 @@ module internal GearProtocol =
                 BreakDamageBonusPermille = stats.BreakDamageBonusPermille
                 ArmorEntryAp = stats.ArmorEntryAp
                 ArmorEntryImmunity = stats.ArmorEntryImmunity
+                LifestealPermille = stats.LifestealPermille
                 ArmorDamageReductionPermille = stats.ArmorDamageReductionPermille
                 TeamStatOptions = stats.TeamTalismanOptions |> Seq.choose (fun option ->
                     TeamTalisman.statEffect option.Stat |> Option.map (fun effect ->
