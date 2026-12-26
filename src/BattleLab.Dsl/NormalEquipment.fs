@@ -104,6 +104,7 @@ module internal NormalEquipment =
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
+            | NormalEquipmentEffect.Devotion -> [], []
             | NormalEquipmentEffect.Reliability ->
                 let basic = And(ActionIsBasicSkill, Not(Or(ActionKindIs Assist, ActionKindIs ChainMember)))
                 [], damage basic
@@ -247,6 +248,10 @@ module internal NormalEquipment =
                         | None -> invalidOp $"Unhandled normal equipment effect {effect}")
                 passives, []
         { Passives = passives; DamageRateModifiers = damageRates
+          TeamReceivedHealing =
+            if definition.Effect = NormalEquipmentEffect.Devotion then
+                tiers |> List.choose (fun (gate, amount) -> gate |> Option.map (fun unlock -> unlock, amount))
+            else []
           AdvantageAttackStartAp = []; AdvantageAttackStartCp = []; WeaknessBonuses = []
           WeaknessModifiers = []; DamagePolicyRules = [] }
 

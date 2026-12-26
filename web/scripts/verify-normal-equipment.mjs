@@ -1,3 +1,4 @@
+import { verifyReceivedHealing } from './verify-received-healing.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -101,12 +102,80 @@ const unwrap = response => {
     return response.data;
 };
 
-export async function verifyNormalEquipment(native, peers = []) {
+async function verifyHealingLoadout(run) {
+    function equip(inventory, tiers) {
+        loadout(inventory, 776, 4);
+        update(inventory, 'equipment.json', data => {
+            data[776] = { ...data[772] };
+            ['helmet', 'gloves', 'armor', 'shoes'].forEach((slot, i) => {
+                data[501+i] = { ...data[202], slot, armorSetId: '10' };
+            });
+        });
+        update(inventory, 'enhance.json', data => { data.expCurves['shoes|test|5'] = [0,100,200]; });
+        update(inventory, 'equipment-passives.json', data => { data[776] = { textByTier: ['opaque'] }; });
+        update(inventory, 'sets.json', data => {
+            const option = v => ({ st:'ST_VAMPIRIC', ap:'OAT_ADD', v });
+            data[10] = { levels:[
+                { level:1, breakLimitCounts:[0,1,2,3], p2:option(100), p4:option(50) },
+                { level:2, breakLimitCounts:[4], p2:option(120), p4:option(70) }
+            ] };
+        });
+        update(inventory, 'user_item.json', data => {
+            const base = data.ItemList.find(x => x.ItemUID === 301);
+            data.ItemList = [base, ...Array.from(tiers, (tier, i) => ({
+                ...base, ItemUID:303+i, ItemID:501+i, BreakLimitLevel:Number(tier), SubOptionList:[], SmeltingCount:0
+            }))];
+        });
+        return inventory;
+    }
+    for (const [tiers, rate] of [['4',0],['00',100],['44',120],['0000',150],['4400',170],['4444',190]]) {
+        const inventory = equip(structuredClone(fixture.inventory), tiers);
+        const row = (await run({...inventory, op:'import_outerplane'})).characters[0];
+        assert(row.complete, JSON.stringify(row.diagnostics));
+        assert.equal(Number(row.stats.lifesteal ?? 0), rate);
+        assert.equal(row.equipmentRanks[gearId(776)].breakthrough, 4);
+        assert(!row.unsupported.includes('equipment-passive/776'));
+    }
+
+    const gear = await run({...fixture, inventory:equip(structuredClone(fixture.inventory), '00'),
+        actors:[fixture.actors[0]], slots:[
+            {actorId:'santa',slot:'weapon',candidates:['301',null]},
+            {actorId:'santa',slot:'helmet',candidates:['303',null]}
+        ], goals:[goal('santa','hp','eq',121),goal('santa','hp','eq',101),goal('santa','hp','eq',1)],
+        documents:[{file:'gear.battle',source:referenceSkills+`
+            (scenario (seed 7) (max_turns 1) (fighter santa santa-sweetheart-luna blue (hp 1) (gauge 100))
+                (fighter foe target red))` }],
+        policy:{kind:'priorities',actors:[{actorId:'santa',choices:[attack('santa-cannon')]}]}
+    });
+    assert.equal(gear.candidates.length,4);
+    for (const candidate of gear.candidates) {
+        const has = item => candidate.assignment.some(x => x.itemId === item);
+        const index = !has('303') ? 2 : has('301') ? 0 : 1;
+        assert.deepEqual(candidate.goalObservations.map(x=>x.observed[0]), [0,1,2].map(i=>i===index?'Yes':'No'));
+    }
+
+    const opponent = await opponentSpecExample();
+    equip(opponent.teamSpec.inventory, '00');
+    opponent.documents = [{file:'opponent.battle',source:referenceSkills+`
+        (scenario (seed 7) (max_turns 1) (fighter a target blue)
+          ${opponent.teamSpec.actors.map(({actorId},i) =>
+            `(fighter ${actorId} santa-sweetheart-luna red (hp 1) (gauge ${i===0?100:0}))`).join(' ')})` }];
+    opponent.teamSpec.actors = opponent.teamSpec.actors.map(({actorId}) =>
+        ({actorId,choices:[attack('santa-cannon',['a'])]}));
+    opponent.goals = [goal('r1','hp','eq',121)];
+    const policies = (await run(opponent)).evaluation.policies;
+    assert(policies[0].results.length && policies[0].results.every(x=>x.goalObservations[0].observed[0]==='Yes'));
+}
+
+export async function verifyNormalEquipment(native, peers = [], healingOnly = false) {
     const run = async request => {
         const expected = unwrap(await native(request));
         for (const peer of peers) assert.deepEqual(comparable(unwrap(await peer(request))), comparable(expected));
         return expected;
     };
+    await verifyHealingLoadout(run);
+    await verifyReceivedHealing(run);
+    if (healingOnly) return {};
     const execute = (gear, act, hp, extra) => run(battleRequest(fighter(gear, hp), act, extra));
     assert.deepEqual(damage(await execute('')), [1000]);
     assert.deepEqual(damage(await execute(gearId(772))), [1000]);
@@ -227,7 +296,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     let http, vite, browser;
     try {
         if (process.argv.includes('--native-only')) {
-            await verifyNormalEquipment(native.request);
+            await verifyNormalEquipment(native.request, [], process.argv.includes('--healing-only'));
             console.log('Native normal equipment checks passed');
         } else {
             http = await startServer();
@@ -244,9 +313,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             unwrap(initialized.response);
             const wasm = request => page.evaluate(async input =>
                 (await normalEquipmentClient.request(input)).response, request);
-            const { account } = await verifyNormalEquipment(native.request, [http.request, wasm]);
-            await verifyNormalEquipmentPersistence(page, account, wasm);
-            console.log('Native, HTTP Native and Chromium WASM normal equipment checks and browser persistence passed');
+            const { account } = await verifyNormalEquipment(native.request, [http.request, wasm], process.argv.includes('--healing-only'));
+            if (account) await verifyNormalEquipmentPersistence(page, account, wasm);
+            console.log('Native, HTTP Native and Chromium WASM normal equipment checks passed');
         }
     } finally {
         native.close();

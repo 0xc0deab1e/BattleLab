@@ -250,6 +250,7 @@ module Battle =
                           Statuses = Map.empty
                           DeathCount = 0L
                           BaseMaxHp = p.MaxHp
+                          TeamReceivedHealing = 0
                           TeamStatOptions = []
                           TurnsConsumed = 0L })
 
@@ -1299,7 +1300,14 @@ module Battle =
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp
                              && not (unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksHealing)) ->
-                let hp = unit.Hp + min amount (unit.MaxHp - unit.Hp)
+                let bonus =
+                    execution.State.Units
+                    |> Map.fold (fun total _ source ->
+                        if source.Team = unit.Team && alive source && source.Hp > 0 then
+                            total + int64 source.TeamReceivedHealing
+                        else total) 0L
+                let received = int64 amount * (1000L + bonus) / 1000L
+                let hp = unit.Hp + int (min received (int64 (unit.MaxHp - unit.Hp)))
                 let change = { TargetId = id; Before = unit.Hp; After = hp; MaxHp = unit.MaxHp }
                 execution
                 |> updateUnit id (fun target -> { target with Hp = hp })

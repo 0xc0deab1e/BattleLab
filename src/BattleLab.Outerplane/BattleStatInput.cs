@@ -15,6 +15,7 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     public int AugmentationDamageBonusPermille { get; init; }
     public int ArmorEntryAp { get; init; }
     public bool ArmorEntryImmunity { get; init; }
+    public int LifestealPermille { get; init; }
     public int ArmorDamageReductionPermille { get; init; }
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; init; } = [];
 
@@ -40,6 +41,7 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             AugmentationDamageBonusPermille = result.AugmentationDamageBonusPermille,
             BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions,
             ArmorEntryAp = result.ArmorEntryAp, ArmorEntryImmunity = result.ArmorEntryImmunity,
+            LifestealPermille = result.LifestealPermille,
             ArmorDamageReductionPermille = result.ArmorDamageReductionPermille
         };
     }
@@ -71,6 +73,8 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             result.Add("armor_entry_ap", ArmorEntryAp.ToString(CultureInfo.InvariantCulture));
         if (ArmorEntryImmunity)
             result.Add("armor_entry_immunity", "1");
+        if (LifestealPermille != 0)
+            result.Add("lifesteal", LifestealPermille.ToString(CultureInfo.InvariantCulture));
         if (ArmorDamageReductionPermille != 0)
             result.Add("armor_damage_reduction", ArmorDamageReductionPermille.ToString(CultureInfo.InvariantCulture));
         if (TeamTalismanOptions.Count != 0)
