@@ -506,6 +506,16 @@ export async function verifySpecialInvestmentUi(browser, url, native, location =
         await button('가져오기 닫기').click();
         await page.locator('.participant-order button').filter({has:page.locator('[title="santa"]')}).click();
 
+        await button('분석').click();
+        await button('목표 분석',page.getByRole('navigation',{name:'분석 도구'})).click();
+        const goal = page.getByRole('region',{name:'편성 목표 분석'});
+        await field('분석 목표',goal).selectOption('count');
+        await field('목표 참가자',goal).selectOption('santa');
+        await field('목표 스킬',goal).selectOption('santas-spree');
+        await field('비교 조건',goal).selectOption('gte');
+        await field('기준값',goal).fill('1');
+        await button('현재 양식을 목표로 추가',goal).click();
+        await button('시나리오 빌더').click();
         const initial = await page.getByTestId('generated-dsl').textContent();
         const comparison = name('성장 전투 비교'), spec = name('유효 스펙 비교');
         await comparison.getByText('성장·장비의 전투 결과 비교',{exact:true}).click();
@@ -521,46 +531,82 @@ export async function verifySpecialInvestmentUi(browser, url, native, location =
             await comparison.getByRole('button',{name:/^Lv.*대안에 담기/}).click();
             await field(label+' 성장 목표 강화',spec).fill('');
         }
-        // A valid projected battle candidate with two simultaneous growth edits
-        // must remain available as an experiment, but never get either price.
-        await field('탈리스만 성장 목표 강화',spec).fill('10');
-        await field('스펙 비교 가상 S2 강화',spec).selectOption('3');
-        await button('계정과 가상 스펙 비교',spec).click();
-        const combined = spec.getByRole('region',{name:'유효 스펙 비교 결과'}).locator('li')
-            .filter({has:page.getByText(/^가상 캐릭터 성장 ·/)}).first();
-        await combined.getByText(/공격력 \d+ → \d+/).waitFor();
-        await button('전투 비교로 보내기',combined).click();
-        await comparison.getByRole('button',{name:/^Lv.*대안에 담기/}).click();
-        await button('같은 조건으로 전투 비교',comparison).click();
-        const results = comparison.getByRole('region',{name:'성장 전투 비교 결과'});
-        const [base, ee, talisman, mixed] = [0,1,2,3].map(i=>results.locator('tbody tr').nth(i));
-        await ee.getByText(/전용장비 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
-        await talisman.getByText(/탈리스만 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
-        await mixed.getByText(/별도 성장 실험 · 특수장비 비용 미산정/).waitFor();
-        await mixed.getByText('비용 비교 대상 아님',{exact:true}).waitFor();
-        await ee.getByText('전체 비용 미확인',{exact:true}).waitFor();
-
+        // All four pure combinations must run one real reassembled candidate.
+        for (const [skill, exclusive, talisman] of [[true,true,false], [true,false,true], [false,true,true], [true,true,true]]) {
+            await field('스펙 비교 가상 S2 강화',spec).selectOption(skill ? '3' : '');
+            await field('전용장비 성장 목표 강화',spec).fill(exclusive ? '10' : '');
+            await field('탈리스만 성장 목표 강화',spec).fill(talisman ? '10' : '');
+            await button('계정과 가상 스펙 비교',spec).click();
+            const combined = spec.getByRole('region',{name:'유효 스펙 비교 결과'}).locator('li')
+                .filter({has:page.getByText(/^가상 캐릭터 성장 ·/)}).first();
+            if (skill) await combined.getByText(/S2 Lv.1 → 3/).waitFor();
+            await button('전투 비교로 보내기',combined).click();
+            await comparison.getByRole('button',{name:/^Lv.*대안에 담기/}).click();
+        }
         const material = (id,name,count) => ({item:{id,name:{kr:name}},count});
-        const table = {xpCurve:[], affinityCurve:[], limitBreak:{1:[],2:[],3:[]},skillUpgrade:{1:[],2:[],3:[]},
+        const table = {xpCurve:[], affinityCurve:[], limitBreak:{1:[],2:[],3:[]},
+            skillUpgrade:{1:[],2:[],3:[{level:2,gold:100,manuals:[material('501','합성 강화석',2)]},
+                {level:3,gold:200,manuals:[material('501','합성 강화석',4)]}]},
             specialEquip:{ee:Array.from({length:10},(_,i)=>({level:i+1,gold:100,materials:[material('501','합성 강화석',2)]})),
                 talisman:Array.from({length:10},(_,i)=>({level:i+1,gold:50,materials:[material('502','합성 탈리스만 원석',3)]})).filter(x=>x.level!==2)},
             fusion:[]};
         await field('성장 비용 표 JSON',comparison).setInputFiles({name:'special-costs.json',mimeType:'application/json',
             buffer:Buffer.from(JSON.stringify(table))});
-        await field('확인한 성장 표 버전',comparison).fill('합성 자료');
+        await field('확인한 성장 표 버전',comparison).fill('합성 비용표 privacy marker');
+        await field('스킬 비용 표 등급',comparison).selectOption('3');
+        const sent = [];
+        page.on('request', request => {
+            if (request.method() === 'POST' && request.postData()) sent.push(request.postData());
+        });
+        await field('저장된 분석 목표도 정확 평가',comparison).check();
+        await button('같은 조건으로 전투 비교',comparison).click();
+        const results = comparison.getByRole('region',{name:'성장 전투 비교 결과'});
+        const [base, ee, talisman, skillEe, skillTal, eeTal, triple] = Array.from({length:7},(_,i)=>results.locator('tbody tr').nth(i));
+        await ee.getByText(/전용장비 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
+        await talisman.getByText(/탈리스만 강화 \+0 → \+10 · 동일 장착품 재조립/).waitFor();
+        await skillEe.getByText(/스킬 강화 \+ 전용장비 강화/).waitFor();
+        await skillTal.getByText(/스킬 강화 \+ 탈리스만 강화/).waitFor();
+        await eeTal.getByText(/전용장비 강화 .*탈리스만 강화/).waitFor();
+        await triple.getByText(/스킬 강화 .*전용장비 강화 .*탈리스만 강화/).waitFor();
         await ee.getByText(/골드 1,000 필요 · 부족량 미확인/).waitFor();
-        await field('합성 강화석 보유량',comparison).fill('3');
-        await ee.getByText(/합성 강화석 20 필요 · 부족량 17/).waitFor();
+        const requestCountBeforeHoldings = sent.length;
+        await field('골드 보유량',comparison).fill('1250');
+        await ee.getByText(/골드 1,000 필요 · 부족량 0/).waitFor();
+        await skillEe.getByText(/골드 1,300 필요 · 부족량 50/).waitFor();
+        await skillTal.getByText(/골드 750 확인된 소계 · 부족량 최소 0/).waitFor();
+        await eeTal.getByText(/골드 1,450 확인된 소계 · 부족량 최소 200/).waitFor();
+        await triple.getByText(/골드 1,750 확인된 소계 · 부족량 최소 500/).waitFor();
+        await field('합성 강화석 보유량',comparison).fill('25');
+        await ee.getByText(/합성 강화석 20 필요 · 부족량 0/).waitFor();
+        await skillEe.getByText(/합성 강화석 26 필요 · 부족량 1/).waitFor();
         await field('합성 탈리스만 원석 보유량',comparison).fill('2');
         await talisman.getByText(/합성 탈리스만 원석 27 확인된 소계 · 부족량 최소 25/).waitFor();
-        await talisman.getByText('전체 비용 미확인',{exact:true}).waitFor();
+        await triple.getByText(/합성 강화석 26 확인된 소계 · 부족량 최소 1/).waitFor();
+        await triple.getByText('전체 비용 미확인',{exact:true}).waitFor();
+        assert.equal(sent.length, requestCountBeforeHoldings, 'holding edits must not submit host requests');
+        await results.getByRole('columnheader',{name:'목표 성공 확률 범위'}).waitFor();
+        if (location === 'server') {
+            const goalRequests = sent.map(body=>JSON.parse(body)).filter(body=>body.op==='analyze_conditions');
+            assert.equal(goalRequests.length,7);
+            for (const request of goalRequests) {
+                assert.deepEqual(request.goals,goalRequests[0].goals);
+                assert.deepEqual(request.constraints,goalRequests[0].constraints);
+                assert.deepEqual(request.horizon,goalRequests[0].horizon);
+            }
+            assert(goalRequests.every(request=>request.documents.some(doc=>doc.source.includes('(seed 77)'))));
+        }
+        assert(sent.every(body => !body.includes('privacy marker') && !body.includes('합성 강화석') && !body.includes('합성 탈리스만 원석')));
         const hp = async row => Number((await row.locator('td').nth(1).innerText()).split(' (기준 대비')[0].replaceAll(',',''));
         const ap = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
         assert(await hp(ee) > await hp(base));
         assert.equal(await ap(talisman)-await ap(base),9);
+        assert(await hp(skillEe) > await hp(ee));
+        assert.equal(await ap(eeTal)-await ap(ee),9);
+        assert.equal(await hp(eeTal),await hp(ee));
+        assert.equal(await hp(triple),await hp(skillEe));
         assert.equal(await page.getByTestId('generated-dsl').textContent(), initial);
         console.log('Special equipment investment', JSON.stringify({location, eeDamage:[await hp(base),await hp(ee)],
-            talismanAp:[await ap(base),await ap(talisman)], excludedMixed:true, originalUnchanged:true}));
+            talismanAp:[await ap(base),await ap(talisman)], combinedDamage:await hp(triple), combinedAp:await ap(triple), originalUnchanged:true}));
     } finally {await page.close();}
 }
 

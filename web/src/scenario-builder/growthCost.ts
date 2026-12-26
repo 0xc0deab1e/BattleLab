@@ -99,44 +99,73 @@ export const skillInvestmentCost = (table: GrowthTable | undefined, tier: SkillC
 export const specialInvestmentCost = (table: GrowthTable | undefined, investment: SpecialInvestment) =>
     investmentCost(table, '', investment.kind, [{ ...investment, id: specialInvestmentLabel[investment.kind] }]);
 
+/** One investment consumes one shared pool, regardless of growth kind. */
+export function combinedInvestmentCost(table: GrowthTable | undefined, tier: SkillCostTier | '',
+    skills: readonly SkillInvestment[], specials: readonly SpecialInvestment[]) {
+    const sums = new Map<string, Cost>();
+    const missing: string[] = [];
+    for (const result of [skillInvestmentCost(table, tier, skills), ...specials.map(item => specialInvestmentCost(table, item))]) {
+        for (const cost of result.known)
+            sums.set(cost.id, { ...cost, count: (sums.get(cost.id)?.count ?? 0) + cost.count });
+        missing.push(...result.missing);
+    }
+    return { known: [...sums.values()], missing };
+}
+
 type GrowthGear = {
     readonly slot: string | null; readonly definitionId: number; readonly enhancement: number | null;
     readonly breakthrough: number | null; readonly singularity?: number | null;
 };
-type GrowthRanks = Readonly<Record<string, { readonly stars?: number; readonly enhancement?: number }>>;
+type GrowthRanks = Readonly<Record<string, { readonly stars?: number; readonly enhancement?: number; readonly breakthrough?: number }>>;
 
-// A cost-bearing special enhancement requires a unique, verified equipped item
-// and a preview that changes only its documented enhancement.
-export function confirmedSpecialInvestment(kind: SpecialInvestment['kind'], target: number,
+// Jointly verify the entire projected gear/rank/effect set, including unchanged
+// items. A valid EE +10 alias is an effect reference, not another item.
+export function confirmedSpecialInvestments(targets: readonly { kind: SpecialInvestment['kind']; target: number }[],
     equipped: readonly (GrowthGear & { readonly stars: number | null })[],
     baseline: readonly GrowthGear[], projected: readonly GrowthGear[],
     baseRanks: GrowthRanks, projectedRanks: GrowthRanks, shared: readonly string[],
-    baseEffects: readonly string[], projectedEffects: readonly string[]): SpecialInvestment | undefined {
-    const atSlot = ({ slot }: GrowthGear) => kind === 'ee' ? slot === 'exclusive' : slot === 'talisman' || slot === 'ooparts';
-    const items = equipped.filter(atSlot), before = baseline.filter(atSlot), after = projected.filter(atSlot);
-    if (items.length !== 1 || before.length !== 1 || after.length !== 1) return;
-    const [item] = items, [base] = before, [next] = after;
-    const from = item.enhancement;
-    if (from === null || !Number.isInteger(from) || from < 0 || !Number.isInteger(target) || target <= from || target > 10 ||
-        item.stars === null || item.definitionId !== base.definitionId || item.definitionId !== next.definitionId ||
-        base.enhancement !== from || next.enhancement !== target) return;
+    baseEffects: readonly string[], projectedEffects: readonly string[]): SpecialInvestment[] | undefined {
+    if (new Set(targets.map(x => x.kind)).size !== targets.length) return;
+    const changes = new Map<GrowthGear, number>();
+    const changedIds = [...new Set([...Object.keys(baseRanks), ...Object.keys(projectedRanks)])]
+        .filter(id => baseRanks[id]?.stars !== projectedRanks[id]?.stars || baseRanks[id]?.enhancement !== projectedRanks[id]?.enhancement ||
+            baseRanks[id]?.breakthrough !== projectedRanks[id]?.breakthrough);
+    if (changedIds.length !== targets.length) return;
+    const used = new Set<string>();
+    const expectedEffects = [...baseEffects];
+    const investments: SpecialInvestment[] = [];
+    for (const { kind, target } of targets) {
+        const atSlot = ({ slot }: GrowthGear) => kind === 'ee' ? slot === 'exclusive' : slot === 'talisman' || slot === 'ooparts';
+        const items = equipped.filter(atSlot), before = baseline.filter(atSlot), after = projected.filter(atSlot);
+        if (items.length !== 1 || before.length !== 1 || after.length !== 1) return;
+        const [item] = items, [base] = before, [next] = after;
+        const from = item.enhancement;
+        if (from === null || !Number.isInteger(from) || from < 0 || !Number.isInteger(target) || target <= from || target > 10 ||
+            item.stars === null || item.definitionId !== base.definitionId || item.definitionId !== next.definitionId ||
+            base.enhancement !== from || next.enhancement !== target || item.slot !== base.slot || item.slot !== next.slot ||
+            item.breakthrough !== base.breakthrough || (item.singularity ?? null) !== (base.singularity ?? null)) return;
+        const matching = changedIds.filter(id => shared.includes(id) === (kind === 'talisman') &&
+            baseRanks[id]?.stars === item.stars && projectedRanks[id]?.stars === item.stars &&
+            baseRanks[id]?.enhancement === from && projectedRanks[id]?.enhancement === target &&
+            baseRanks[id]?.breakthrough === projectedRanks[id]?.breakthrough);
+        if (matching.length !== 1 || used.has(matching[0]) || !expectedEffects.includes(matching[0])) return;
+        used.add(matching[0]);
+        if (kind === 'ee' && target === 10) expectedEffects.push(matching[0] + '-plus10');
+        changes.set(base, target);
+        investments.push({ kind, from, to: target });
+    }
     const rowKey = (gear: GrowthGear, rank = gear.enhancement) =>
         JSON.stringify([gear.slot, gear.definitionId, rank, gear.breakthrough, gear.singularity ?? null]);
-    const beforeKeys = baseline.map(gear => rowKey(gear, gear === base ? target : gear.enhancement)).sort();
-    const afterKeys = projected.map(gear => rowKey(gear)).sort();
-    if (JSON.stringify(beforeKeys) !== JSON.stringify(afterKeys)) return;
-    const changed = [...new Set([...Object.keys(baseRanks), ...Object.keys(projectedRanks)])]
-        .filter(id => baseRanks[id]?.stars !== projectedRanks[id]?.stars || baseRanks[id]?.enhancement !== projectedRanks[id]?.enhancement);
-    if (changed.length !== 1) return;
-    const [changedId] = changed;
-    const beforeRank = baseRanks[changedId], afterRank = projectedRanks[changedId];
-    if (shared.includes(changedId) !== (kind === 'talisman') || beforeRank?.stars !== item.stars ||
-        afterRank?.stars !== item.stars || beforeRank.enhancement !== from || afterRank.enhancement !== target) return;
-    // Runtime emits the same EE's +10 alias as a second effect reference,
-    // not a new item. Other effect-list changes are not pure enhancement.
-    const expectedEffects = [...baseEffects];
-    if (!expectedEffects.includes(changedId)) return;
-    if (kind === 'ee' && target === 10) expectedEffects.push(changedId + '-plus10');
+    if (JSON.stringify(baseline.map(gear => rowKey(gear, changes.get(gear) ?? gear.enhancement)).sort()) !==
+        JSON.stringify(projected.map(gear => rowKey(gear)).sort())) return;
     if (JSON.stringify(expectedEffects.sort()) !== JSON.stringify([...projectedEffects].sort())) return;
-    return { kind, from, to: target };
+    return investments;
+}
+
+export function confirmedSpecialInvestment(kind: SpecialInvestment['kind'], target: number,
+    equipped: Parameters<typeof confirmedSpecialInvestments>[1], baseline: readonly GrowthGear[], projected: readonly GrowthGear[],
+    baseRanks: GrowthRanks, projectedRanks: GrowthRanks, shared: readonly string[],
+    baseEffects: readonly string[], projectedEffects: readonly string[]): SpecialInvestment | undefined {
+    return confirmedSpecialInvestments([{ kind, target }], equipped, baseline, projected, baseRanks,
+        projectedRanks, shared, baseEffects, projectedEffects)?.[0];
 }

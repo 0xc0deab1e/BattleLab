@@ -6,12 +6,12 @@ import { summarizeContributions } from '../simulator/contributions';
 import type { Comparison } from '../workspace/model';
 import { generateScenario, type Draft, type Participant } from './draft';
 import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
-import { remainingCost, skillInvestmentCost, specialInvestmentCost, specialInvestmentLabel, type SkillCostTier, type SkillInvestment, type SpecialInvestment } from './growthCost';
+import { remainingCost, combinedInvestmentCost, specialInvestmentLabel, type SkillCostTier, type SkillInvestment, type SpecialInvestment } from './growthCost';
 import { growthTableSource, useGrowthTable } from './useGrowthTable';
 import { originalSkillLevels, patchSkillLevels } from './training';
 
 export type BattleCandidate = { name: string; actor: Participant;
-    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; projectionBase?: Participant; specialInvestment?: SpecialInvestment; unpricedSpecial?: boolean };
+    evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; projectionBase?: Participant; specialInvestments?: SpecialInvestment[]; unpricedSpecial?: boolean };
 type Anchor = { lineup: Draft; content: Document[]; actor: BattleCandidate };
 export type ComparisonBattle = { run?: Run; error?: string };
 type Result = ComparisonBattle & { candidate: BattleCandidate; goal?: GoalResult };
@@ -81,9 +81,9 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
     });
     const projectionMismatch = (candidate: BattleCandidate) =>
         !!candidate.projectionBase && candidate.projectionBase !== baseActor;
-    const investmentBasis = (candidate: BattleCandidate) => candidate.specialInvestment
-        ? specialInvestmentLabel[candidate.specialInvestment.kind] + ' 강화 +' + candidate.specialInvestment.from +
-            ' → +' + candidate.specialInvestment.to + ' · 동일 장착품 재조립'
+    const investmentBasis = (candidate: BattleCandidate) => candidate.specialInvestments
+        ? [candidate.skillInvestment && '스킬 강화', ...candidate.specialInvestments.map(item =>
+            specialInvestmentLabel[item.kind] + ' 강화 +' + item.from + ' → +' + item.to)].filter(Boolean).join(' + ') + ' · 동일 장착품 재조립'
         : candidate.unpricedSpecial ? '별도 성장 실험 · 특수장비 비용 미산정'
         : !candidate.skillInvestment ? undefined
         : candidate.projectionBase ? '스킬 성장 재조립 · 정적 스탯 포함'
@@ -103,7 +103,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             let actions: Draft['actions'] | undefined;
             if (next.actor.definition !== anchor.actor.actor.definition) {
                 actions = replacementPlan(anchor.lineup.actions, draft.actions, actor.id);
-            } else if (!next.skillInvestment && !next.specialInvestment && useEditedPlan && !sameActions(anchor.lineup.actions, draft.actions)) {
+            } else if (!next.skillInvestment && !next.specialInvestments && useEditedPlan && !sameActions(anchor.lineup.actions, draft.actions)) {
                 if (!draft.actions.length) throw new Error('대안의 일괄 실행용 행동 계획을 작성하세요.');
                 actions = draft.actions;
             }
@@ -157,11 +157,11 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
     }
     const first = results?.[0];
     const hasSkillCandidates = candidates.some(row => row.skillInvestment);
-    const hasSpecialCandidates = candidates.some(row => row.specialInvestment);
+    const hasSpecialCandidates = candidates.some(row => row.specialInvestments);
     const tableForCosts = tableVersion.trim() ? table : undefined;
-    const costRows = results?.map(({candidate}) => candidate.specialInvestment
-        ? specialInvestmentCost(tableForCosts, candidate.specialInvestment)
-        : candidate.skillInvestment && skillInvestmentCost(tableForCosts, skillTier, candidate.skillInvestment));
+    const costRows = results?.map(({candidate}) => (candidate.skillInvestment || candidate.specialInvestments)
+        ? combinedInvestmentCost(tableForCosts, skillTier, candidate.skillInvestment ?? [], candidate.specialInvestments ?? [])
+        : undefined);
     const hasCostRows = costRows?.some(Boolean);
     const costInputName = hasSpecialCandidates ? '성장 투자 비용 입력' : '스킬 투자 비용 입력';
     const costFileName = hasSpecialCandidates ? '성장 비용 표 JSON' : '스킬 성장 표 JSON';
@@ -285,7 +285,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             </details>}</td>
                         <td>{damage ? (damage.totals.dealt[candidate.actor.id] ?? 0).toLocaleString() : '—'}
                             {damage && (damage.unknown.dealt[candidate.actor.id] || damage.unmappedDamage) ? ' + 미확인' : ''}
-                            {(candidate.skillInvestment || candidate.specialInvestment) && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
+                            {(candidate.skillInvestment || candidate.specialInvestments) && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
                         <td>{final ? final.hp + '/' + final.maxHp + ' · ' + final.actionPoints + ' AP' : '—'} / {battle?.outcome?.kind === 'victory' ?
                             battle.outcome.team + ' 승리' : battle?.outcome?.kind === 'ongoing' ? '턴 한도' : battle ? '무승부' : '실행 실패'}</td>
                         {goalInput && <td>{stats && 'successLowerBound' in stats ?
