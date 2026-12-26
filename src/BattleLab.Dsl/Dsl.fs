@@ -280,6 +280,10 @@ module Dsl =
         | Atom _ -> Target.create (source n)
         | _ ->
             match parts n with
+            | "chosen_plus", [selector] ->
+                let extra = target statuses selector
+                if extra.RandomOrder then fail selector "chosen_plus requires deterministic selection"
+                Target.create (ChosenPlus extra)
             | "hits", [scope] -> Target.create (HitTargets(hitScope scope))
             | "contacts", [scope] -> Target.create (ContactTargets(hitScope scope))
             | "role", [who] -> Target.create (RoleTarget(readRole statuses false who))

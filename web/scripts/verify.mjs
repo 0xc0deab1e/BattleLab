@@ -83,6 +83,7 @@ try {
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
     const requestWasm = async request => (await wasm(request)).response;
+    for (const request of [native, requestWasm]) await (await import("./verify-stella.mjs")).verifyStella(request);
     const { account: normalEquipment } = await verifyNormalEquipment(native, [requestWasm]);
     const draftPage = await browser.newPage();
     try {
