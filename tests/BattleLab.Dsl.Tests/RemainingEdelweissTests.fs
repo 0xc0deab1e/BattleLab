@@ -10,6 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private files =
     [ "units/edelweiss.battle"
+      "statuses/fatal-stealth.battle"
       "statuses/edelweiss-ninja-afterimage.battle"
       "statuses/edelweiss-single-pierce-3.battle"
       "statuses/edelweiss-single-pierce-5.battle"
@@ -85,3 +86,30 @@ let waterspoutStealsOnlyWhenItStartedAgainstOneEnemy level multiple killOther =
             | DamageResolved row when row.Context.SourceId = "a" -> true
             | _ -> false)
         eq true (moved |> List.forall (fun (i, _) -> hit < i))
+
+[<TestCase("", 1000, 0)>]
+[<TestCase("(equipment edelweiss-ee)", 1350, 0)>]
+[<TestCase("(equipment (edelweiss-ee (enhancement 0)))", 1350, 0)>]
+[<TestCase("(equipment (edelweiss-ee (enhancement 9)))", 1350, 0)>]
+[<TestCase("(equipment (edelweiss-ee (enhancement 10)))", 1350, 1)>]
+[<TestCase("(equipment edelweiss-ee-plus10)", 1350, 1)>]
+[<TestCase("(equipment edelweiss-ee edelweiss-ee-plus10)", 1350, 1)>]
+[<TestCase("(equipment (edelweiss-ee (enhancement 10)) edelweiss-ee-plus10)", 1350, 1)>]
+let waterspoutEquipmentAppliesHpAndStealthOnce (gear: string) (expectedHp: int) (grants: int) =
+    for source, hp in ["manual", 1000; "assembled", expectedHp] do
+        let result = run $"""
+(unit foe (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter a edelweiss blue (gauge 100) (stat_source {source}) (max_hp {hp}) (hp {hp})
+  (speed 100) (attack 100) (defense 100) (effectiveness 100) (resilience 100)
+  (critical_rate 0%%) (critical_damage 150%%) (penetration 0%%) (damage_increase 0%%)
+  (damage_reduction 0%%) (critical_damage_reduction 0%%) {gear})
+ (fighter e foe red)
+ (act a ninja-waterspout))
+"""
+        let actor = result.State.Units["a"]
+        eq (expectedHp, expectedHp) (actor.MaxHp, actor.Hp)
+        let durations = result.Events |> List.choose (function
+            | StatusApplied("a", "fatal-stealth", status) -> Some status.RemainingTurns
+            | _ -> None)
+        eq (List.replicate grants (Some 1)) durations
