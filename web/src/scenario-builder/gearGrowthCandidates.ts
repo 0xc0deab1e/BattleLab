@@ -12,6 +12,8 @@ export const growthAxes = [
     ['speed', '속도'], ['attack', '공격력'], ['max_hp', '최대 HP'], ['defense', '방어력']
 ] as const;
 
+type GrowthTarget = { axis: typeof growthAxes[number][0]; min: number; max: number };
+
 function reforgeSpace(rows: Reforge, remaining: number) {
     const max = Math.min(remaining, rows.reduce((sum, row) => sum + row.increments, 0));
     // ways[i][sum] counts allocations of exactly sum increments to rows i and later.
@@ -79,7 +81,7 @@ function itemSpace(item: GrowthItem, switches: Switches) {
     return { total, preferred, unresolved, at };
 }
 
-export function boundedGrowthCandidates(items: GrowthItem[], switches: Switches, budget: number) {
+export function boundedGrowthCandidates(items: GrowthItem[], switches: Switches, budget: number, target?: GrowthTarget) {
     if (!Number.isInteger(budget) || budget < 1 || budget > 32) throw new Error('평가 수는 1~32개여야 합니다.');
     const spaces = items.map(item => itemSpace(item, switches));
     const strides: bigint[] = [];
@@ -96,6 +98,17 @@ export function boundedGrowthCandidates(items: GrowthItem[], switches: Switches,
     if (total <= BigInt(budget)) {
         for (let i = 1n; i <= total; i++) add(i);
     } else {
+        // Within the one-tick block each eligible row has exactly one allocation,
+        // in captured order. Probe it alone to avoid unrelated changes to the delta.
+        if (switches.reforge && target && target.max > 0) {
+            for (const [i, item] of items.entries()) {
+                const limits = item.growthLimits;
+                if (!limits?.remainingReforges) continue;
+                limits.reforgeRows.forEach((row, offset) => {
+                    if (row.increasingAxis === target.axis) add(strides[i] * BigInt(offset + 1));
+                });
+            }
+        }
         add(spaces.reduce((index, space, i) => index + strides[i] * BigInt(space.preferred), 0n));
         for (const [i, space] of spaces.entries()) {
             if (indices.size >= Math.max(1, Math.floor(budget / 2))) break;
