@@ -40,7 +40,7 @@ module internal NormalEquipment =
     // The status amount is constant for a family/stage and the existing engine
     // scales its modifier by the AddStacks count. Equivalent equipment IDs all
     // refer to the same family/stage status, not equipment-specific duplicates.
-    let private stackSpec effect tier permille =
+    let private statusSpec effect tier permille =
         let stack slug maximum stat amount event source target condition probability =
             let statusId = stackPrefix + slug + "-" + string amount
             let modifierAmount = if stat = AttackStat then Rate(fraction amount) else Flat(fraction amount)
@@ -61,7 +61,22 @@ module internal NormalEquipment =
                     Condition = Some condition; Probability = probability |> Option.map (fraction >> Number)
                     Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } }
             Some(definition, trigger)
+        let lostHp slug stat basis =
+            let statusId = stackPrefix + "lost-hp-" + slug + "-" + string permille
+            let modifier = LostHpRate(fraction permille, Rational.ofInt 1, basis)
+            let definition =
+                { Policy =
+                    { StatusPolicy.create statusId with
+                        Category = Unique; Duration = Permanent; Dispellable = false
+                        EndsOnHolderDeath = false
+                        Modifiers = [{ Stat = stat; Amount = modifier; Condition = ModifierCondition.Always }] }
+                  Triggers = []; DamageRateModifiers = [] }
+            let payload = ForTargets(Target.create Self, ApplyDefined(statusId, number 0))
+            Some(definition, { Trigger.create "passive" OnEnteredBattle payload with Source = Owner })
         match effect with
+        | NormalEquipmentEffect.Caution -> lostHp "critical-damage" CriticalDamageStat PercentagePointBasis
+        | NormalEquipmentEffect.LostHpSpeed -> lostHp "speed" SpeedStat BaseStat
+        | NormalEquipmentEffect.LostHpEffectiveness -> lostHp "effectiveness" EffectivenessStat BaseStat
         | NormalEquipmentEffect.MindsEye ->
             stack "minds-eye" 5 CriticalRateStat permille OnSkillUsed Owner AnySubject None None
         | NormalEquipmentEffect.SwordDance ->
@@ -81,7 +96,7 @@ module internal NormalEquipment =
     let stackStatuses =
         NormalEquipmentPassives.Definitions
         |> Seq.collect (fun definition ->
-            definition.TierPermille |> Seq.mapi (stackSpec definition.Effect) |> Seq.choose (Option.map fst))
+            definition.TierPermille |> Seq.mapi (statusSpec definition.Effect) |> Seq.choose (Option.map fst))
         |> Seq.distinctBy (fun definition -> definition.Policy.Id)
         |> Seq.toList
 
@@ -242,7 +257,7 @@ module internal NormalEquipment =
             | effect ->
                 let passives =
                     tiers |> List.mapi (fun tier (gate, permille) ->
-                        match stackSpec effect tier permille with
+                        match statusSpec effect tier permille with
                         | Some(_, trigger) -> gate, trigger
                         | None -> invalidOp $"Unhandled normal equipment effect {effect}")
                 passives, []
