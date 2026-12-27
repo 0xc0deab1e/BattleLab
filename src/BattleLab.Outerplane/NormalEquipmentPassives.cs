@@ -36,6 +36,7 @@ public enum NormalEquipmentEffect
     Revenge,
     Organization,
     Maturation,
+    Devotion,
     CalmMind,
     Scorn,
     ArchmonidesExpansion
@@ -49,6 +50,9 @@ public static class NormalEquipmentPassives
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Devotion, "weapon",
+            Array.AsReadOnly<int>([26, 176, 326, 476, 626, 776, 92241, 92242, 92243]),
+            Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
         new(NormalEquipmentEffect.Reliability, "weapon",
             Array.AsReadOnly<int>([22, 172, 322, 472, 622, 772, 92181, 92182, 92183, 93481, 93482, 93483]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
