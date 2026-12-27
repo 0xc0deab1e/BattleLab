@@ -90,6 +90,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | Engine 기능 | 범위와 DSL 표기 |
 | --- | --- |
 | 상태 수명·차감 | 지원. `(duration permanent)`, `(duration until holder_died)`, `source_died`, `holder_revived`, `(duration_tick skip_holder_grant_turn)` 또는 `tick_on_boundary`. |
+| 은신 | `(stealthed true)` 상태의 생존 적에게 비은신 생존 아군이 있으면 attack 단일 입력과 자유 입력의 직접 후보에서 제외한다. 전체 공격 및 비공격은 유지한다. 자동 추가 대상, 고정 후 재선택, 명시적 복수 입력에 새 제한을 두지 않는다. 도발과 충돌하면 기존 후보 불일치 오류를 유지한다(실게임 미관측). |
 | 상태 정책 | 지원. `(blocks_action true)`, `(turn_start_damage 8)`, `(element fire)`, `(immunity debuff STATUS gauge_reduction cooldown_increase buff_dispel)`. |
 | 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`, 수신 피해의 [턴 공유 예산](#수신-피해의-턴-공유-예산). 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
 | 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`, `(scaled_damage FACTOR OUTCOME OPTIONS...)`. |
