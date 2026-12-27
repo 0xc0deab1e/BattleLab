@@ -10,6 +10,7 @@ import { activeAssembledOverrides, hasAssembledSkillOverrides } from './training
 import { assignedInventory, type GearCandidate } from './gearApply';
 import { specStatuses } from './SpecEvidence';
 import type { GearGoal } from './GoalAnalysis';
+import { gearOptionLabel, readGearOptionStats } from './gearOptionLabels';
 
 export type GearSession = { input: ImportRequest; result: OuterplaneImport };
 type Item = NonNullable<OuterplaneImport['inventory']>['items'][number];
@@ -65,13 +66,8 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
     const [applied, setApplied] = useState<{ before: Draft; after: Draft }>();
     const [exportRaw, setExportRaw] = useState(false);
     const inventory = session?.result.inventory;
-    const optionStats = useMemo(() => {
-        try {
-            const file = session?.input.files.find(row => row.file === 'options.json');
-            return file ? JSON.parse(file.source) as Record<string, {st?: string}> : {};
-        } catch { return {}; }
-    }, [session]);
-    const optionLabel = (id: number) => typeof optionStats?.[id]?.st === 'string' ? optionStats[id].st + ' (#' + id + ')' : String(id);
+    const optionStats = useMemo(() => readGearOptionStats(session?.input), [session]);
+    const optionLabel = (id: number) => gearOptionLabel(optionStats, id);
     const items = inventory?.items ?? [];
     const characters = inventory?.characters ?? [];
     const byId = (id: string) => session?.result.characters.find(row => row.position === characters.find(row => row.characterId === id)?.position);
@@ -211,7 +207,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                 const afterMax = Number(assembled.stats.max_hp);
                 const hp = actor.stats.hp && Number(actor.stats.hp) !== beforeMax ? String(Math.min(Number(actor.stats.hp), afterMax)) : undefined;
                 return { ...actor, assembledBaseline: undefined, equipmentBaseline: undefined, stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined,
+                    armor_entry_immunity: undefined, lifesteal: undefined, armor_damage_reduction: undefined,
                     revenge_set_tier: undefined, patience_set_tier: undefined, swiftness_set_tier: undefined, fortification_charges: undefined, weakness_damage_bonus: undefined, augmentation_damage_bonus: undefined, ...assembled.stats, hp }, equipment: assembled.equipment,
                     equipmentRanks: assembled.equipmentRanks, sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             });

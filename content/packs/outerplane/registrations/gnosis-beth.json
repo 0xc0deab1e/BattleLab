@@ -12,7 +12,8 @@
         "outerplane/gnosis-beth-everlasting-bleed",
         "outerplane/gnosis-beth-punishment",
         "outerplane/gnosis-beth-team-damage",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/fatal-stealth"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -24,7 +25,8 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
       "scope": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
@@ -44,10 +46,15 @@
         {
           "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S2 종료 자신 제외 아군 은신 Lv1~4 1턴, Lv5 2턴.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "실전 전투가 아닌 합성 재현."
+        "실전 전투가 아닌 합성 재현.",
+        "은신 직접 선택 제외와 전원 은신 예외를 적용한다. 자동 추가 대상·복수 선택·도발 충돌·고정 후 변경은 실게임 미확인."
       ],
       "omissions": [
         {
@@ -56,14 +63,6 @@
           "missing": "별도 전투 백업 계약은 미검증. 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
           "required": "D1/D5/D6 및 전투 백업 경계 검증; 등록된 D1/D5/D6 실행 범위 참조",
           "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
-          "observation": "observations/gnosis-beth.md"
-        },
-        {
-          "subject": "stealth-target-priority",
-          "specification": "S2 아군 은신은 선택/자동 공격/전체 공격에서의 대상 자격, 받는 피해 및 경계 규칙이 없어 대체하지 않았다.",
-          "missing": "S2 아군 은신은 선택/자동 공격/전체 공격에서의 대상 자격, 받는 피해 및 경계 규칙이 없어 대체하지 않았다.",
-          "required": "stealth-target-priority",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
           "observation": "observations/gnosis-beth.md"
         },
         {

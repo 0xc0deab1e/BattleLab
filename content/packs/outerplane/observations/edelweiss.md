@@ -27,8 +27,9 @@
 
 ## 미지원 / 자료 제한
 
-- **전용장비 +10 은신** (stealth-targeting): 은신의 대상 지정과 피해 판정을 구현할 수 없습니다.
 - **전용장비 화속 상대 적중**: 공격 대상의 속성과 장비 강화 단계에 따른 대상별 보정은 보류했습니다.
 - **WG/체인** (chain-wg-cp): 약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.
 
 - 전용장비 조립 경계: 장비 최대 HP +35%는 수동 스탯에 한 번만 적용하고 조립 최대 HP는 그대로 사용합니다. 이 기본 키는 보정을 받는 강화 단계 1 이상을 나타냅니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).
+
+[공개 설명](https://kr.outerpedia.com/characters/edelweiss) 및 [GV903 BT_STEALTHED](https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json) 기준 BID_CEQUIP_2000072_ADD · 장비 +10 S3 자신 1턴. 공격 후 해제 가능한 공통 강화 `fatal-stealth`를 부여한다. 보유자 턴 종료 만료, 부여한 자기 턴 제외. 직접 공격 선택만 제한하며 자동 추가 대상·도발 충돌·고정 후 변경은 실게임 미관측이다.

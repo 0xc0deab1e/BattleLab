@@ -10,6 +10,8 @@
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-debuff-immunity.battle" LogicalName="BattleLab.NormalEquipment.outerplane-debuff-immunity.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-effect-resistance.battle" LogicalName="BattleLab.NormalEquipment.outerplane-effect-resistance.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-critical-damage-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-critical-damage-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-critical-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-critical-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-critical-damage-down.battle" LogicalName="BattleLab.NormalEquipment.outerplane-critical-damage-down.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-effectiveness-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-effectiveness-up.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-penetration-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-penetration-up.battle" />
     <Compile Include="Syntax.fs" />

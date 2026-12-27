@@ -46,6 +46,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(raise_all_cooldowns configured TURNS)`는 쿨타임이 양수로 정의된 선택 가능 스킬을 늘린다. `active`는 그중 현재 쿨타임이 진행 중인 스킬에 한정한다. 기본기와 비선택 스킬은 제외한다. 예약은 기존 실행 시점 자격 검사를 따른다. `(each chosen (attempt cooldown_increase ...))` 안에서 사용하면 기존 활성화·저항·면역 정책을 대상당 한 번 적용한다.
 
+- 효과 선택자 `(chosen_plus (highest enemies speed))`는 지정 목록을 앞에 두고 결정론적 내부 후보에서 지정 ID를 제외한 뒤 내부 개수 제한을 적용한다. 동률은 후보 순서이며 바깥 생존 필터를 다시 적용한다. 입력 정책에서는 사용할 수 없다.
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.
 - `(sequence EFFECT ...)`, `(when CONDITION EFFECT)`, `(chance RATE THEN ELSE)`를 전체와 단일 대상 범위에서 각각 사용할 수 있다. `each` 안의 새 `targets`나 `each`는 의미 오류다. `(attempt STATUS RATE normal|ignore check|ignore EFFECT)`는 단일 대상에만 사용한다. 기본 발동률을 이미 검사했다면 `RATE`에 `skip`을 쓴다.
 - 연산은 `damage`, `scaled_damage FACTOR OUTCOME`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
@@ -90,6 +91,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | Engine 기능 | 범위와 DSL 표기 |
 | --- | --- |
 | 상태 수명·차감 | 지원. `(duration permanent)`, `(duration until holder_died)`, `source_died`, `holder_revived`, `(duration_tick skip_holder_grant_turn)` 또는 `tick_on_boundary`. |
+| 은신 | `(stealthed true)` 상태의 생존 적에게 비은신 생존 아군이 있으면 attack 단일 입력과 자유 입력의 직접 후보에서 제외한다. 전체 공격 및 비공격은 유지한다. 자동 추가 대상, 고정 후 재선택, 명시적 복수 입력에 새 제한을 두지 않는다. 도발과 충돌하면 기존 후보 불일치 오류를 유지한다(실게임 미관측). |
 | 상태 정책 | 지원. `(blocks_action true)`, `(turn_start_damage 8)`, `(element fire)`, `(immunity debuff STATUS gauge_reduction cooldown_increase buff_dispel)`. |
 | 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`, 수신 피해의 [턴 공유 예산](#수신-피해의-턴-공유-예산). 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
 | 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`, `(scaled_damage FACTOR OUTCOME OPTIONS...)`. |
