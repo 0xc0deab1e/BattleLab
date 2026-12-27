@@ -137,6 +137,12 @@ module EffectEvaluator =
             | OtherAllies -> Ok(state.Order |> List.filter (fun id -> id <> owner.Id && state.Units[id].Team = owner.Team))
             | Enemies -> Ok(state.Order |> List.filter (fun id -> state.Units[id].Team <> owner.Team))
             | Chosen -> Ok context.Action.Choice.Targets
+            | ChosenPlus extra ->
+                let chosen = context.Action.Choice.Targets
+                selectCandidates context extra
+                |> Result.map (fun ranked ->
+                    let others = ranked |> List.map _.Id |> List.filter (fun id -> not (List.contains id chosen))
+                    chosen @ (match extra.Limit with Some n -> List.truncate n others | None -> others))
             | PreviousTargets -> Ok context.PreviousTargets
             | PreviousChainMember -> Ok(context.Roles.Chain |> Option.bind _.PreviousActorId |> Option.toList)
             | NextChainMember -> Ok(context.Roles.Chain |> Option.bind _.NextActorId |> Option.toList)
