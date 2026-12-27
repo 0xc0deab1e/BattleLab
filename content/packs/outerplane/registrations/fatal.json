@@ -25,7 +25,8 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
       "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
@@ -45,20 +46,17 @@
         {
           "rule": "D1/D5/D6의 등록 WG/체인 스킬과 현행 단위 정의 대조(원본 모드/자동 행동 미확인 유지)",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S2 종료 은신 1턴, B2~3 2턴.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "인게임 검증은 수행하지 않았습니다."
+        "인게임 검증은 수행하지 않았습니다.",
+        "은신 직접 선택 제외와 전원 은신 예외를 적용한다. 자동 추가 대상·복수 선택·도발 충돌·고정 후 변경은 실게임 미확인."
       ],
       "omissions": [
-        {
-          "subject": "은신 자체의 타겟팅/피격 규칙",
-          "specification": "은신 자체의 타겟팅/피격 규칙",
-          "missing": "은신 상태를 S1 피해 조건의 표지로만 사용합니다.",
-          "required": "stealth-targeting",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/fatal.md"
-        },
         {
           "subject": "화속 상대 장비 주옵션",
           "specification": "화속 상대 장비 주옵션",

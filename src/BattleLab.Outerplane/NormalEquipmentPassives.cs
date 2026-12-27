@@ -35,7 +35,11 @@ public enum NormalEquipmentEffect
     SwordDance,
     Revenge,
     Organization,
-    Maturation
+    Maturation,
+    Devotion,
+    CalmMind,
+    Scorn,
+    ArchmonidesExpansion
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -46,6 +50,9 @@ public static class NormalEquipmentPassives
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Devotion, "weapon",
+            Array.AsReadOnly<int>([26, 176, 326, 476, 626, 776, 92241, 92242, 92243]),
+            Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
         new(NormalEquipmentEffect.Reliability, "weapon",
             Array.AsReadOnly<int>([22, 172, 322, 472, 622, 772, 92181, 92182, 92183, 93481, 93482, 93483]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
@@ -107,8 +114,18 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([1491, 1792]),
             Array.AsReadOnly<int>([150, 187, 225, 262, 300])),
         new(NormalEquipmentEffect.VanityDetermination, "accessory",
-            Array.AsReadOnly<int>([1652, 1799, 93311, 93312, 93313]),
+            Array.AsReadOnly<int>([1799, 93311, 93312, 93313]),
             Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        // GV802 raw effect keys distinguish the 1652 effectiveness buff from 1799 defense.
+        new(NormalEquipmentEffect.ArchmonidesExpansion, "accessory",
+            Array.AsReadOnly<int>([1652]),
+            Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        new(NormalEquipmentEffect.CalmMind, "accessory",
+            Array.AsReadOnly<int>([1017, 1167, 1317, 1467, 1617, 1655, 1767, 93071, 93072, 93073]),
+            Array.AsReadOnly<int>([375, 468, 562, 656, 750])),
+        new(NormalEquipmentEffect.Scorn, "accessory",
+            Array.AsReadOnly<int>([1033, 1183, 1333, 1483, 1633, 1783, 93191, 93192, 93193]),
+            Array.AsReadOnly<int>([375, 468, 562, 656, 750])),
         new(NormalEquipmentEffect.Protection, "accessory",
             Array.AsReadOnly<int>([1034, 1184, 1334, 1484, 1634, 1663, 1784, 93181, 93182, 93183, 93531, 93532, 93533]),
             Array.AsReadOnly<int>([400, 500, 600, 700, 800])),

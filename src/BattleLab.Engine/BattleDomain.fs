@@ -206,6 +206,7 @@ type StatusPolicy =
       Category: StatusCategory
       BlocksAction: bool
       BlocksReactionSkills: bool
+      Stealthed: bool
       SelectBasicSkillOnly: bool
       ProvokeToSource: bool
       BlocksHealing: bool
@@ -236,6 +237,7 @@ module StatusPolicy =
           Category = Unique
           BlocksAction = false
           BlocksReactionSkills = false
+          Stealthed = false
           SelectBasicSkillOnly = false
           ProvokeToSource = false
           BlocksHealing = false
@@ -340,6 +342,7 @@ type BattleUnit =
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
       BaseMaxHp: int
+      TeamReceivedHealing: int
       TeamStatOptions: TeamStatOption list
       TurnsConsumed: int64 }
     member unit.EffectiveElement =

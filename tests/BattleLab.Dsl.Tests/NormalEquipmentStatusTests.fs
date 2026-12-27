@@ -181,7 +181,8 @@ let ordinaryGearAreaDefenseRespondsOnlyToEnemyAreaHit action expected =
 let ordinaryGearStatusRegistrationMatchesAllEquivalentIdsAndWrongSlots () =
     let rows = NormalEquipmentPassives.Definitions |> Seq.filter (fun r ->
         r.Effect = NormalEquipmentEffect.Scorching || r.Effect = NormalEquipmentEffect.Hunt
-        || r.Effect = NormalEquipmentEffect.Incision || r.Effect = NormalEquipmentEffect.VanityDetermination)
+        || r.Effect = NormalEquipmentEffect.Incision || r.Effect = NormalEquipmentEffect.VanityDetermination
+        || r.Effect = NormalEquipmentEffect.ArchmonidesExpansion)
     eq 36 (rows |> Seq.sumBy (fun row -> row.DefinitionIds.Count))
     for row in rows do
         for id in row.DefinitionIds do
@@ -249,3 +250,131 @@ let ordinaryGearDefenseIntervalUsesOwnerConsumedTurns tier expected =
         | EffectActivated t when t.TriggerId = Some "equipment/outerplane-accessory-1799/passive" -> true
         | _ -> false)
     eq expected activated.Length
+
+let private entrySource seed equipment turns actions targetFields =
+    fixture + $"""
+      (scenario (seed {seed}) (max_turns {turns})
+       (fighter a gear-owner blue (gauge 99) (effectiveness 10000) (critical_rate 0.1) {equipment})
+       (fighter h gear-owner blue (gauge 100))
+       (fighter b dummy red (critical_damage 1.5) {targetFields})
+       (fighter d dummy red (critical_damage 1.5))
+       (fighter c dummy red (immunity debuff))
+       {actions})"""
+let private entryScenario seed equipment turns actions fields =
+    entrySource seed equipment turns actions fields |> Dsl.load "entry-gear.battle" |> ok
+let private stat id key (result: ScenarioResult) =
+    EffectiveStats.value result.State result.State.Units[id] key
+
+[<TestCase(0,375)>]
+[<TestCase(1,468)>]
+[<TestCase(2,562)>]
+[<TestCase(3,656)>]
+[<TestCase(4,750)>]
+let entryCalmMindHasIndependentExactTierChances tier permille =
+    let scenario = entryScenario 7 ( rank "accessory" 1655 tier) 1 "(act h support)" ""
+    let r = Scenario.run scenario |> ok
+    for statusId in ["outerplane-critical-up"; "outerplane-effectiveness-up"] do
+        let attempt = application statusId r.Events |> List.exactlyOne
+        eq "a" attempt.TargetId
+        eq (Some(Rational.ofDecimal(decimal permille / 1000m))) attempt.ActivationRate
+        eq false attempt.ChecksResistance
+    let policies = [{ Scope=PolicyScope.Actor "h"; Policy=ActionPolicy.Fixed { SkillId="support"; BurstLevel=0; Targets=[] }}]
+    let count (view: EvaluationContext) = ["outerplane-critical-up";"outerplane-effectiveness-up"] |> List.filter (fun id -> has "a" id view.State) |> List.length
+    let p = decimal permille / 1000m
+    let exact =
+        { Settings={SearchSettings.Default with Policies=policies}
+          Mode=ExactMode.Single(fun context -> Seq.tryHead context.Choices)
+          Limits={MaxDepth=1;MaxNodes=None}; Budget={MaxAttempts=None;MaxSplits=None}
+          Goal={ Scope=EvaluationScope.Final; InWindow=(fun _ -> true); Predicate=(fun v -> count v = 2) }
+          Constraints=[]; Metric=(fun v -> decimal (count v)); RetainLeaves=false }
+    eq [(0m,Rational.ofDecimal ((1m-p)*(1m-p))); (1m,Rational.ofDecimal (2m*p*(1m-p))); (2m,Rational.ofDecimal (p*p))]
+        (ExactAnalysis.run exact scenario |> ok).Summary.Value.Distribution
+
+[<Test>]
+let scornUsesTargetSpecificActivationAndResistance () =
+    let states = [0..39] |> List.map (fun seed ->
+        entryScenario seed (rank "accessory" 1783 4) 1 "(act h support)" "(resilience 20000)"
+        |> Scenario.run |> ok)
+    for r in states do
+        let attempts = application "outerplane-critical-damage-down" r.Events
+        eq 3 attempts.Length
+        let b = attempts |> List.find (fun a -> a.TargetId = "b")
+        let d = attempts |> List.find (fun a -> a.TargetId = "d")
+        let c = attempts |> List.find (fun a -> a.TargetId = "c")
+        eq ImmuneApplication c.Result
+        eq (Some(Rational.ofDecimal 0.75m)) b.ActivationRate
+        eq (Some(Rational.ofDecimal 0.75m)) d.ActivationRate
+        if b.Result <> ActivationFailed then eq (Some(Rational.tryCreate 1I 101I |> Option.get)) b.ResistancePassRate
+        eq (if d.Result = PassedApplication then Rational.ofInt 1 else Rational.ofDecimal 1.5m) (stat "d" CriticalDamageStat r)
+        if d.Result = PassedApplication then eq [Some 1] (durations "d" "outerplane-critical-damage-down" r.State)
+        eq false (has "h" "outerplane-critical-damage-down" r.State)
+    eq true (states |> List.exists(fun r -> has "d" "outerplane-critical-damage-down" r.State))
+    eq true (states |> List.exists(fun r -> not(has "d" "outerplane-critical-damage-down" r.State)))
+    eq true (states |> List.exists(fun r -> application "outerplane-critical-damage-down" r.Events |> List.exists(fun a -> a.Result = ResistedApplication)))
+
+[<Test>]
+let calmMindAliasesApplyBeforeOwnerFirstActionAndExpire () =
+    let trySeed id seed =
+        entryScenario seed (rank "accessory" id 4) 1 "(act h support)" "" |> Scenario.run |> ok
+    let seed = [0..20] |> List.find(fun seed -> let r = trySeed 1767 seed in has "a" "outerplane-critical-up" r.State && has "a" "outerplane-effectiveness-up" r.State)
+    for id in [1017;1167;1317;1467;1617;1655;1767;93071;93072;93073] do
+        let r = trySeed id seed
+        // Same source mechanics; exact random stream is independent of item ID.
+        eq (Rational.ofDecimal 0.6m) (stat "a" CriticalRateStat r)
+        eq (Rational.ofInt 10100) (stat "a" EffectivenessStat r)
+        eq [Some 1] (durations "a" "outerplane-critical-up" r.State)
+        eq [Some 1] (durations "a" "outerplane-effectiveness-up" r.State)
+    let after = entryScenario seed (rank "accessory" 1767 4) 2 "(act h support) (act a support)" "" |> Scenario.run |> ok
+    eq false (has "a" "outerplane-critical-up" after.State)
+    eq false (has "a" "outerplane-effectiveness-up" after.State)
+    let plain = entryScenario seed "" 1 "(act h support)" "" |> Scenario.run |> ok
+    eq (Rational.ofDecimal 0.1m) (stat "a" CriticalRateStat plain)
+    eq (Rational.ofInt 10000) (stat "a" EffectivenessStat plain)
+
+[<TestCase(1652, "outerplane-effectiveness-up", "outerplane-defense-up")>]
+[<TestCase(1799, "outerplane-defense-up", "outerplane-effectiveness-up")>]
+let rawAreaHitBuffsUseDifferentStats id expected forbidden =
+    let equipment = rank "accessory" id 4
+    let source = fixture + $"""
+     (scenario (seed 7) (max_turns 1)
+      (fighter a dummy blue {equipment})
+      (fighter x gear-owner red (gauge 100))
+      (act x area-hit a))"""
+    let result = Dsl.load "raw-gear-stat.battle" source |> ok |> Scenario.run |> ok
+    eq [Some 1] (durations "a" expected result.State)
+    eq false (has "a" forbidden result.State)
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let scornExpiresOrCanBeDispelled dispel =
+    let effect = if dispel then "(effect clear (targets self (clear_debuffs 1)))" else ""
+    let results = [0..20] |> List.map(fun seed ->
+        let source = fixture + $"""
+         (unit cleanser (stats (speed 100) (max_hp 20000) (critical_damage 1.5))
+          (skill clean (input_targets none) {effect}))
+         (scenario (seed {seed}) (max_turns 1)
+          (fighter a gear-owner blue (equipment (outerplane-accessory-1783 (breakthrough 4))) (effectiveness 10000))
+          (fighter b cleanser red (gauge 100))
+          (act b clean))"""
+        Dsl.load "gear-dispel-expiry.battle" source |> ok |> Scenario.run |> ok)
+    let r = results |> List.find(fun r -> application "outerplane-critical-damage-down" r.Events
+                                          |> List.exists(fun a -> a.Result = PassedApplication))
+    let removals = r.Events |> List.choose(function
+        | StatusRemoved("b", "outerplane-critical-damage-down", _, reason) -> Some reason
+        | _ -> None)
+    eq [if dispel then Dispelled else Expired] removals
+    eq (Rational.ofDecimal 1.5m) (stat "b" CriticalDamageStat r)
+
+[<Test>]
+let scornExactTargetsHaveIndependentProbabilityMass () =
+    let scenario = entryScenario 7 (rank "accessory" 1783 4) 1 "(act h support)" ""
+    let count (view: EvaluationContext) = ["b";"d"] |> List.filter(fun id -> has id "outerplane-critical-damage-down" view.State) |> List.length
+    let policies = [{ Scope=PolicyScope.Actor "h"; Policy=ActionPolicy.Fixed { SkillId="support"; BurstLevel=0; Targets=[] }}]
+    let exact =
+        { Settings={SearchSettings.Default with Policies=policies}
+          Mode=ExactMode.Single(fun context -> Seq.tryHead context.Choices)
+          Limits={MaxDepth=1;MaxNodes=None}; Budget={MaxAttempts=None;MaxSplits=None}
+          Goal={Scope=EvaluationScope.Final; InWindow=(fun _ -> true); Predicate=(fun v -> count v = 2)}
+          Constraints=[]; Metric=(fun v -> decimal(count v)); RetainLeaves=false }
+    eq [(0m,Rational.ofDecimal 0.0625m);(1m,Rational.ofDecimal 0.375m);(2m,Rational.ofDecimal 0.5625m)]
+        (ExactAnalysis.run exact scenario |> ok).Summary.Value.Distribution

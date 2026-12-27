@@ -280,6 +280,10 @@ module Dsl =
         | Atom _ -> Target.create (source n)
         | _ ->
             match parts n with
+            | "chosen_plus", [selector] ->
+                let extra = target statuses selector
+                if extra.RandomOrder then fail selector "chosen_plus requires deterministic selection"
+                Target.create (ChosenPlus extra)
             | "hits", [scope] -> Target.create (HitTargets(hitScope scope))
             | "contacts", [scope] -> Target.create (ContactTargets(hitScope scope))
             | "role", [who] -> Target.create (RoleTarget(readRole statuses false who))
@@ -936,7 +940,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"stealthed";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -1089,6 +1093,7 @@ module Dsl =
                         fraction)
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
+                Stealthed = arg n "stealthed" opts |> Option.map boolean |> Option.defaultValue false
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
                 ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
@@ -1493,6 +1498,7 @@ module Dsl =
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
               AdvantageAttackStartAp = advantageAp
+              TeamReceivedHealing = []
               AdvantageAttackStartCp = advantageCp
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
@@ -1638,7 +1644,7 @@ module Dsl =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
                         let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"
-                                           "armor_entry_ap";"armor_entry_immunity";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
+                                           "armor_entry_ap";"armor_entry_immunity";"lifesteal";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1732,6 +1738,7 @@ module Dsl =
                               AugmentationDamageBonusPermille = stat "augmentation_damage_bonus" natural 0
                               ArmorEntryAp = stat "armor_entry_ap" (integer 0 25) 0
                               ArmorEntryImmunity = stat "armor_entry_immunity" (integer 0 1) 0 = 1
+                              LifestealPermille = stat "lifesteal" (integer 0 1000) 0
                               ArmorDamageReductionPermille = stat "armor_damage_reduction" (fun value ->
                                   let points = integer 0 300 value
                                   if points <> 0 && points <> 300 then fail value "Expected 0 or 300 permille of armor set reduction"
