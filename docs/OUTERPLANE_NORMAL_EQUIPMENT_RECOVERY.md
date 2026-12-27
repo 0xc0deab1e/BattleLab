@@ -23,3 +23,18 @@
 - Blessing은 착용자의 `turn_started`에서 처리한다. 약화가 없거나 모두 해제 불가이면 공통 해제기가 상태를 제거하지 않는다. 확률 판정 단위, 실드가 전부 흡수한 접촉, 사망한 시전자, 순서 및 복수 장비 동시 발동의 실게임 의미는 추가 관측이 필요하다.
 
 검증: `web/scripts/verify-normal-equipment-recovery.mjs`의 합성 수동 DSL, GV802 실제 ID 기반 합성 Import 및 장착 해제, Seed/Exact 대표 대조. Native와 동일 입력의 WASM/HTTP Native 대조에 연결 가능하다. 실제 플레이어의 장비나 전투 결과를 보장하지 않는다.
+
+## Immortal Pride · Devotion과 세트 흡혈 (#681, #640)
+
+[공개 장비 설명](https://outerpedia.com/equipment/immortal-pride)은 아군의 받는 회복량 증가를 명시한다. [GV802 장비](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json)의 무기 26, 176, 326, 476, 626, **776**, 92241–92243은 고유 옵션 1023을 공유한다. [BID_ITEM_UO_WEAPON_23](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)은 BT_INCREASE_RECEIVE_HEAL, MY_TEAM, PASSIVE, 무기한이며 T0–T4는 100/125/150/175/200‰다. 아레나 맹세와 스테로페는 적용하지 않는다.
+
+[세트 10 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)은 ST_VAMPIRIC의 가산값을 지정한다. [2025-12-02 공식 패치](https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/)는 적에게 입힌 피해 비례 회복의 상한을 최대 HP 20%에서 25%로 변경했다. 상한 초기화 단위와 보정 순서는 명시하지 않았다.
+
+다음은 실게임 관측 전 개발 가정이다.
+
+- 장비는 적 대상 `attack_hit` 사건마다 실드·방어 처리 후 실제 HP 감소만 사용한다. 과잉 피해, 완전 흡수, 비정량 접촉, DoT와 추가 고정 피해는 제외한다. 같은 행동의 다른 대상과 다음 타격은 따로 계산한다. 한 사건에 합산된 클립을 다시 나누지 않는다.
+- 사건별 `floor(min(HP 감소 × 흡혈률, 착용자 최대 HP × 0.25))`을 Heal에 요청한다. 장비는 해제되지 않는다. [메로](../content/packs/outerplane/statuses/mero-vampiric.battle)의 해제 가능한 공격 스킬 피해 사건별 20%와 [펜리르](../content/packs/outerplane/units/fenrir.battle)의 이전 효과 HP 감소 합계 10%는 별도 요청이다. 상한을 공유하거나 다른 회복에 확대하지 않는다.
+- 공통 Heal은 수신자와 같은 팀에서 HP가 남은 생존 착용자(자신 포함)의 보정을 합산하고 `floor(요청량 × (1000 + 합산‰) / 1000)`을 결손 HP까지 채운다. 출처 사망 시 중단하고 부활하면 재개한다. 치료자와 무관하게 직접·지속 회복과 각 흡혈 요청에 적용한다. 사망·회복 차단·최대 HP 도달 시 회복 사건이 없다. 부활 HP, 직접 HP 변경, 보호막은 Heal을 거치지 않는다.
+- 최대 HP 10,000과 충분한 결손에서 장비 요청 전 2,300/3,000은 미장착 2,300/2,500, Devotion T4 2,760/3,000이다. 일반 Heal 3,000은 T4에서 3,600이다. 보정 후 상한이나 흡혈 보정 제외 여부는 추가 관측이 필요하다.
+
+빌드와 웹 스테이징 후 `node web/scripts/verify-normal-equipment.mjs --healing-only`로 합성 Import·장비 후보·상대 가설과 [정산 사례](../web/scripts/verify-received-healing.mjs)를 Native, HTTP Native, Chromium WASM에서 대조한다.

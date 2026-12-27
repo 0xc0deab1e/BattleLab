@@ -117,7 +117,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 sharedEquipment: equipment.sharedEquipment
             } : {}),
             stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined,
+                    armor_entry_immunity: undefined, lifesteal: undefined, armor_damage_reduction: undefined,
                     revenge_set_tier: undefined, patience_set_tier: undefined, swiftness_set_tier: undefined, fortification_charges: undefined, weakness_damage_bonus: undefined, augmentation_damage_bonus: undefined, ...row.stats, hp,
             growth: isGrowth ? String(progress.displayStars) : actor.stats.growth },
             imported: { ...imported, progress, gear: row.gear.map(g => ({ ...g, singularity: g.singularity ?? null })), complete: false } };
@@ -170,7 +170,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             const hp = actor.stats.hp && actor.stats.hp !== actor.stats.max_hp
                 ? String(Math.min(Number(actor.stats.hp), Number(assembled.stats.max_hp))) : undefined;
             const after = { ...actor, stats: { ...actor.stats, break_damage_bonus: undefined, team_talisman: undefined, armor_entry_ap: undefined,
-                    armor_entry_immunity: undefined, armor_damage_reduction: undefined,
+                    armor_entry_immunity: undefined, lifesteal: undefined, armor_damage_reduction: undefined,
                     revenge_set_tier: undefined, patience_set_tier: undefined, swiftness_set_tier: undefined, fortification_charges: undefined, weakness_damage_bonus: undefined, augmentation_damage_bonus: undefined, ...assembled.stats, hp },
                 equipment: assembled.equipment, equipmentRanks: assembled.equipmentRanks,
                 sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };

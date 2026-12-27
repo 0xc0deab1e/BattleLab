@@ -60,6 +60,7 @@ type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equi
 type EffectContribution =
     { Passives: (Unlock option * Trigger) list
       AdvantageAttackStartAp: (Unlock * int) list
+      TeamReceivedHealing: (Unlock * int) list
       AdvantageAttackStartCp: (Unlock * int) list
       WeaknessBonuses: (Unlock option * string * Value) list
       WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
@@ -135,6 +136,7 @@ type UnitConfig =
       AugmentationDamageBonusPermille: int
       ArmorEntryAp: int
       ArmorEntryImmunity: bool
+      LifestealPermille: int
       ArmorDamageReductionPermille: int
       TeamStatOptions: TeamStatOption list
       Equipment: Set<string>
@@ -153,6 +155,7 @@ type ConfiguredUnit =
       DamagePolicyRules: DamagePolicyRule list
       DamageRateModifiers: (DamageRateScope * DamageRateModifier) list
       AdvantageAttackStartAp: int option
+      TeamReceivedHealing: int
       AdvantageAttackStartCp: int option
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
@@ -296,7 +299,20 @@ module Content =
                 let equipmentTriggers =
                     equipped |> List.collect (fun gear ->
                         scopedPassives "equipment" gear.Id enabled gear.Contribution.Passives)
-                let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers
+                // Keep the set independent of dispellable buffs. Cap each enemy HP loss
+                // before it enters the common receiver-side Heal settlement.
+                let lifesteal =
+                    if input.LifestealPermille = 0 then []
+                    else
+                        let ratio value = Number(Rational.ofDecimal value)
+                        let raw = Multiply(EventHpLost, ratio (decimal input.LifestealPermille / 1000m))
+                        let cap = Multiply(StatOf(EffectOwner, MaxHp), ratio 0.25m)
+                        let heal = RestoreHp(IfValue(Compare(raw, Greater, cap), cap, raw))
+                        [ { Trigger.create "armor-set-lifesteal" OnAttackHit (ForTargets(Target.create Self, heal)) with
+                                Source = Owner; Target = Enemy
+                                Condition = Some(Compare(EventHpLost, Greater, ratio 0m))
+                                Limit = Unlimited } ]
+                let triggers = lifesteal @ passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
@@ -320,6 +336,7 @@ module Content =
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
                          AdvantageAttackStartAp = advantageReward _.AdvantageAttackStartAp
+                         TeamReceivedHealing = advantageReward _.TeamReceivedHealing |> Option.defaultValue 0
                          AdvantageAttackStartCp = advantageReward _.AdvantageAttackStartCp
                          WeaknessBonuses = innateBonuses @ equipmentBonuses
                          WeaknessModifiers =
@@ -738,6 +755,7 @@ module Scenario =
                                     WeaknessGauge = units[id].Input.InitialWeaknessGauge
                                     UltimateSkill = units[id].UltimateSkill
                                     CombatTags = units[id].Definition.CombatTags
+                                    TeamReceivedHealing = units[id].TeamReceivedHealing
                                     TeamStatOptions = units[id].Input.TeamStatOptions })
                         let pools = scenario.ChainPointPools |> Map.filter (fun _ pool -> pool.Initial > 0) |> Map.map (fun _ pool -> pool.Initial)
                         let limits = scenario.ChainPointPools |> Map.toSeq |> Seq.choose (fun (team, pool) ->

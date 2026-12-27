@@ -340,6 +340,7 @@ type BattleUnit =
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
       BaseMaxHp: int
+      TeamReceivedHealing: int
       TeamStatOptions: TeamStatOption list
       TurnsConsumed: int64 }
     member unit.EffectiveElement =
