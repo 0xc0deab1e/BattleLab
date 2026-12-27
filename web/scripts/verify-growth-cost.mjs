@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { growthTable, projectGrowth, remainingCost, skillInvestmentCost, specialInvestmentCost, confirmedSpecialInvestment } from '../src/scenario-builder/growthCost.ts';
+import { growthTable, projectGrowth, remainingCost, skillInvestmentCost, specialInvestmentCost, confirmedSpecialInvestment, confirmedSpecialInvestments, combinedInvestmentCost } from '../src/scenario-builder/growthCost.ts';
 
 const manual = count => ({ item:{ id:'101', name:{ kr:'합성 교본' } }, count });
 const skill = [{ level:2, gold:100, manuals:[manual(2)] }, { level:3, gold:200, manuals:[manual(4)] }];
@@ -48,6 +48,38 @@ assert.equal(check([ee], {...up,definitionId:18}), undefined);
 assert.equal(check([ee], up, {test:{stars:5,enhancement:10}}), undefined);
 assert.equal(check([ee], {...up,breakthrough:1}), undefined);
 assert.equal(check([ee], up, ranked, ['test','test-plus10','other']), undefined);
+
+const talisman = { definitionId:18, slot:'talisman', stars:6, enhancement:0, breakthrough:0 };
+const both = (after = [up, {...talisman, enhancement:1}], afterRanks = {...ranked, tal:{stars:6,enhancement:1}},
+    effects = ['test','test-plus10','tal']) => confirmedSpecialInvestments([{kind:'ee',target:10},{kind:'talisman',target:1}],
+        [ee,talisman], [ee,talisman], after, {...ranks,tal:{stars:6,enhancement:0}}, afterRanks,
+        ['tal'], ['test','tal'], effects);
+assert.deepEqual(both(), [{kind:'ee',from:0,to:10},{kind:'talisman',from:0,to:1}]);
+assert.equal(both([up,{...talisman,definitionId:19,enhancement:1}]), undefined);
+assert.equal(both(undefined, {...ranked,tal:{stars:5,enhancement:1}}), undefined);
+assert.equal(both(undefined, {...ranked,tal:{stars:6,enhancement:1,breakthrough:1}}), undefined);
+assert.equal(both(undefined, undefined, ['test','test-plus10','tal','other']), undefined);
+const skillStep = [{id:'s1',from:1,to:2}];
+const eeStep = {kind:'ee',from:0,to:1}, talStep = {kind:'talisman',from:0,to:1};
+const sharedTable = growthTable.parse({...raw, specialEquip:{
+    ee:[{level:1,gold:200,materials:[manual(4)]}],
+    talisman:[{level:1,gold:75,materials:[manual(3)]}]
+}});
+for (const [skills,specials,gold,material] of [
+    [skillStep,[eeStep],300,6], [skillStep,[talStep],175,5],
+    [[],[eeStep,talStep],275,7], [skillStep,[eeStep,talStep],375,9]
+]) {
+    const combined = combinedInvestmentCost(sharedTable,'3',skills,specials);
+    assert.deepEqual(combined.known.map(({id,count}) => [id,count]), [['gold',gold],['101',material]]);
+    assert.deepEqual(combined.missing,[]);
+}
+const shared = combinedInvestmentCost(sharedTable,'3',skillStep,[eeStep]);
+assert.equal(remainingCost(shared.known[0].count,'250'),50);
+assert.equal(remainingCost(shared.known[1].count,'5'),1);
+assert.equal(remainingCost(shared.known[0].count,''),undefined);
+const partial = combinedInvestmentCost(equipment,'3',skillStep,[{...eeStep,to:3},talStep]);
+assert.deepEqual(partial.known.map(({id,count})=>[id,count]),[['gold',375],['101',8]]);
+assert.deepEqual(partial.missing,['전용장비 +2 비용 미확인']);
 
 if (process.argv.includes('--browser')) {
     const server = await createServer({ publicDir:process.env.BATTLELAB_WEB_PUBLIC, server:{host:'127.0.0.1',port:0,hmr:false,watch:null} });

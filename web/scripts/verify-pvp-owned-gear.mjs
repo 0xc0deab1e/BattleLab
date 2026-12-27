@@ -16,8 +16,8 @@ export async function verifyPvpOwnedGear(browser,url,native,loc){
     const account=structuredClone(fixture);
     const itemFile=account.files.find(f=>f.file==='user_item.json');
     const data=JSON.parse(itemFile.source), weapon=data.ItemList.find(row=>row.ItemUID===301);
-    const fast={...weapon,CharUID:0,ItemUID:307,ItemID:772};
-    const weak={...fast,ItemUID:308,ItemID:990001,OptionList:[16]};
+    const fast={...weapon,CharUID:0,ItemUID:308,ItemID:772};
+    const weak={...fast,ItemUID:307,ItemID:990001,OptionList:[16]};
     const rejected={...fast,ItemUID:309,ItemID:990002};
     const untested={...fast,ItemUID:310};
     function editTable(name,fn){const file=account.files.find(row=>row.file===name),rows=JSON.parse(file.source);fn(rows);file.source=JSON.stringify(rows);}
@@ -30,13 +30,13 @@ export async function verifyPvpOwnedGear(browser,url,native,loc){
     editTable('characters.json',rows=>{rows['2000125'].cls='CCT_ATTACKER';});
     data.ItemList=data.ItemList.filter(row=>row.ItemUID!==306); // omit shared talisman from probe
     weapon.SubOptionList=[{OptionID:12,Level:0,BaseLevel:0}];
-    data.ItemList.push(fast,weak,rejected,untested);
+    data.ItemList.push(weak,fast,rejected,untested);
     itemFile.source=JSON.stringify(data);
     const run=async input=>{const r=await native(input);assert(r.ok,JSON.stringify(r.error));return r.data;};
     const input={op:'import_outerplane',...account,includeInventory:true};
     const imported=await run(input), base=imported.characters[0];
     const preview=async id=>(await run({...input,includeInventory:false,specPreview:{position:base.position,swapItemId:String(id)}})).specPreview.rows.find(row=>row.kind==='reassignment');
-    const fastPreview=await preview(307),weakPreview=await preview(308);
+    const fastPreview=await preview(fast.ItemUID),weakPreview=await preview(weak.ItemUID);
     assert.equal(fastPreview.status,'SnapshotInventory');
     assert.equal(weakPreview.status,'SnapshotInventory');
     assert.equal((await preview(309)).status,'RejectedByCheckedRules');
@@ -109,15 +109,48 @@ export async function verifyPvpOwnedGear(browser,url,native,loc){
         await gear.locator('summary').click();
         await f('실제 장비 교체 슬롯',gear).selectOption('weapon');
         await gear.getByText(/미장착 일반 장비 4개/).waitFor();
-        await b('표시 후보 모두 선택',gear).click();
-        await f('실제 장비 후보 한도',gear).fill('3');
-        await b('실제 보유 장비 동일 Seed 비교 실행',gear).click();
         const results=gear.getByRole('region',{name:'실제 보유 장비 비교 결과'});
-        await results.getByText(/미평가 1개 \(후보 한도\)/).waitFor();
         const trial=(n)=>results.getByRole('region',{name:new RegExp('장비 '+n+' · weapon · 정의 ')});
         const baseline=results.getByRole('region',{name:'기준 장비',exact:true});
+        const indexOf=item=>imported.inventory.items.findIndex(row=>row.itemId===String(item.ItemUID))+1;
+        const goodName='장비 '+indexOf(fast)+' · weapon · 정의 '+fast.ItemID;
+        const badName='장비 '+indexOf(weak)+' · weapon · 정의 '+weak.ItemID;
+        assert(indexOf(weak)<indexOf(fast),'weak gear must be listed first in inventory');
+        const goodCheck=gear.getByRole('checkbox',{name:new RegExp('^'+goodName+' ·')});
+        const badCheck=gear.getByRole('checkbox',{name:new RegExp('^'+badName+' ·')});
+        const previewOrder=gear.getByRole('region',{name:'실제 장비 평가 순서 미리보기'});
+        await goodCheck.check();await badCheck.check();
+        await f('실제 장비 후보 한도',gear).fill('1');
+        await f('실제 장비 목표 속도',gear).fill(String(Number(fastPreview.stats.speed)+1));
+        const ordered=previewOrder.getByRole('listitem');
+        assert.match(await ordered.nth(0).innerText(),new RegExp(goodName+'.*평가 예정'));
+        assert.match(await ordered.nth(1).innerText(),new RegExp(badName+'.*한도 밖 미평가'));
+        await gear.getByText(/정의 990001 .*주옵션 .*부옵션 /).waitFor();
+        await b('실제 보유 장비 동일 Seed 비교 실행',gear).click();
         await baseline.getByText(/승리 0 · 패배 4/).waitFor();
-        const good=trial(6),bad=trial(7),invalid=trial(8);
+        await trial(indexOf(fast)).getByText(/승리 4 · 패배 0.*패→승 4/).waitFor();
+        await trial(indexOf(fast)).getByText(/목표 미달/).waitFor();
+        await results.getByRole('list',{name:'한도 밖 미평가 장비'}).getByText(new RegExp(badName)).waitFor();
+        assert.equal(await trial(indexOf(weak)).count(),0);
+        // Explicitly move the weak item up; the same limit must now evaluate it.
+        await previewOrder.getByRole('button',{name:new RegExp('^'+badName+'.*순서 앞당기기$')}).click();
+        assert.match(await ordered.nth(0).innerText(),new RegExp(badName+'.*평가 예정'));
+        assert.match(await ordered.nth(1).innerText(),new RegExp(goodName+'.*한도 밖 미평가'));
+        await b('실제 보유 장비 동일 Seed 비교 실행',gear).click();
+        await baseline.getByText(/승리 0 · 패배 4/).waitFor();
+        await trial(indexOf(weak)).getByText(/승리 0 · 패배 4.*패→승 0/).waitFor();
+        await results.getByRole('list',{name:'한도 밖 미평가 장비'}).getByText(new RegExp(goodName)).waitFor();
+        assert.equal(await trial(indexOf(fast)).count(),0);
+        // Bulk selection adds others but does not reset an existing priority.
+        await b('선택 해제',gear).click();await goodCheck.check();
+        await b('표시 후보 모두 선택',gear).click();
+        assert.match(await ordered.nth(0).innerText(),new RegExp(goodName+'.*평가 예정'));
+        await f('실제 장비 후보 한도',gear).fill('3');
+        await f('실제 장비 목표 속도',gear).fill(String(fastPreview.stats.speed));
+        await b('실제 보유 장비 동일 Seed 비교 실행',gear).click();
+        await results.getByText(/미평가 1개 \(후보 한도\)/).waitFor();
+        await baseline.getByText(/승리 0 · 패배 4/).waitFor();
+        const good=trial(indexOf(fast)),bad=trial(indexOf(weak)),invalid=trial(indexOf(rejected));
         await good.getByText(/승리 4 · 패배 0.*패→승 4/).waitFor();
         await bad.getByText(/승리 0 · 패배 4.*패→승 0/).waitFor();
         await bad.getByText(/모델 미지원 효과 · 아군 1자리/).waitFor();
@@ -177,7 +210,7 @@ export async function verifyPvpOwnedGear(browser,url,native,loc){
         await b('선택 해제',gear).click();await b('실제 보유 장비 동일 Seed 비교 실행',gear).click();
         await results.getByRole('region',{name:'기준 장비',exact:true}).getByText(/승리 0 · 패배 4/).waitFor();
         assert.equal(await results.getByRole('button',{name:'이 실제 장비 편성 적용'}).count(),0);
-        console.log('PvP owned gear',loc,'same speed',fastPreview.stats.speed,'atk',fastPreview.stats.attack,weakPreview.stats.attack,'same Seeds, unsupported and class rejection, baseline, candidate cutoff and apply/undo');
+        console.log('PvP owned gear',loc,'same speed',fastPreview.stats.speed,'atk',fastPreview.stats.attack,weakPreview.stats.attack,'same Seeds, click/reorder budget 1 contrast, unsupported and class rejection, baseline, candidate cutoff and apply/undo');
     }catch(e){console.log('PvP owned gear failure',await panel.innerText().catch(()=>''));throw e;}
     finally{await page.close();}
 }

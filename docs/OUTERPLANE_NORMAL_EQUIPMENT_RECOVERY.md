@@ -23,3 +23,34 @@
 - Blessing은 착용자의 `turn_started`에서 처리한다. 약화가 없거나 모두 해제 불가이면 공통 해제기가 상태를 제거하지 않는다. 확률 판정 단위, 실드가 전부 흡수한 접촉, 사망한 시전자, 순서 및 복수 장비 동시 발동의 실게임 의미는 추가 관측이 필요하다.
 
 검증: `web/scripts/verify-normal-equipment-recovery.mjs`의 합성 수동 DSL, GV802 실제 ID 기반 합성 Import 및 장착 해제, Seed/Exact 대표 대조. Native와 동일 입력의 WASM/HTTP Native 대조에 연결 가능하다. 실제 플레이어의 장비나 전투 결과를 보장하지 않는다.
+
+## Immortal Pride · Devotion과 세트 흡혈 (#681, #640)
+
+[공개 장비 설명](https://outerpedia.com/equipment/immortal-pride)은 아군의 받는 회복량 증가를 명시한다. [GV802 장비](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json)의 무기 26, 176, 326, 476, 626, **776**, 92241–92243은 고유 옵션 1023을 공유한다. [BID_ITEM_UO_WEAPON_23](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)은 BT_INCREASE_RECEIVE_HEAL, MY_TEAM, PASSIVE, 무기한이며 T0–T4는 100/125/150/175/200‰다. 아레나 맹세와 스테로페는 적용하지 않는다.
+
+[세트 10 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json)은 ST_VAMPIRIC의 가산값을 지정한다. [2025-12-02 공식 패치](https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/)는 적에게 입힌 피해 비례 회복의 상한을 최대 HP 20%에서 25%로 변경했다. 상한 초기화 단위와 보정 순서는 명시하지 않았다.
+
+다음은 실게임 관측 전 개발 가정이다.
+
+- 장비는 적 대상 `attack_hit` 사건마다 실드·방어 처리 후 실제 HP 감소만 사용한다. 과잉 피해, 완전 흡수, 비정량 접촉, DoT와 추가 고정 피해는 제외한다. 같은 행동의 다른 대상과 다음 타격은 따로 계산한다. 한 사건에 합산된 클립을 다시 나누지 않는다.
+- 사건별 `floor(min(HP 감소 × 흡혈률, 착용자 최대 HP × 0.25))`을 Heal에 요청한다. 장비는 해제되지 않는다. [메로](../content/packs/outerplane/statuses/mero-vampiric.battle)의 해제 가능한 공격 스킬 피해 사건별 20%와 [펜리르](../content/packs/outerplane/units/fenrir.battle)의 이전 효과 HP 감소 합계 10%는 별도 요청이다. 상한을 공유하거나 다른 회복에 확대하지 않는다.
+- 공통 Heal은 수신자와 같은 팀에서 HP가 남은 생존 착용자(자신 포함)의 보정을 합산하고 `floor(요청량 × (1000 + 합산‰) / 1000)`을 결손 HP까지 채운다. 출처 사망 시 중단하고 부활하면 재개한다. 치료자와 무관하게 직접·지속 회복과 각 흡혈 요청에 적용한다. 사망·회복 차단·최대 HP 도달 시 회복 사건이 없다. 부활 HP, 직접 HP 변경, 보호막은 Heal을 거치지 않는다.
+- 최대 HP 10,000과 충분한 결손에서 장비 요청 전 2,300/3,000은 미장착 2,300/2,500, Devotion T4 2,760/3,000이다. 일반 Heal 3,000은 T4에서 3,600이다. 보정 후 상한이나 흡혈 보정 제외 여부는 추가 관측이 필요하다.
+
+빌드와 웹 스테이징 후 `node web/scripts/verify-normal-equipment.mjs --healing-only`로 합성 Import·장비 후보·상대 가설과 [정산 사례](../web/scripts/verify-received-healing.mjs)를 Native, HTTP Native, Chromium WASM에서 대조한다.
+
+## #672 최저 HP 아군 보호막·반격 보호막·강화 기간
+
+GV802 [장비 고유옵션 연결](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) 및 [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)의 효과 계열·대상·단계가 동일한 25개 ID를 추가한다.
+
+| 효과 / 슬롯 | 정의 ID | T0 / T1 / T2 / T3 / T4 |
+| --- | --- | --- |
+| Resonance / 무기 | 18, 168, 318, 468, 618, **768**, 92141–92143 | 단일 공격 완료 후 생존 아군 최저 HP 비율 대상 최대 HP 15/18.7/22.5/26.2/30% 보호막 1턴 |
+| Vanguard / 장신구 | 1036, 1186, 1336, 1486, 1636, **1786**, 93201–93203, 93441–93443 | 반격 완료 시 착용자 공격력 50/65/70/85/100% 보호막 1턴, 소유자 턴당 1회 |
+| Wrath: Precision / 무기 | **788**, 92321–92323 | 광역 공격 완료 시 착용자의 유한 기간 강화 +1턴, 소유자 5/4/3/2/1턴당 1회 |
+
+Resonance는 `BID_ITEM_UO_WEAPON_15`의 `BT_SHIELD_BASED_TARGET/MY_TEAM_LOWEST_HP_RATE`를 기존 Rescue 대상 선택과 수신자 최대 HP 비례량으로 구현한다. Vanguard는 `BID_ITEM_UO_ACC_21`의 `BT_SHIELD_BASED_CASTER/ST_ATK`, `OWNER_RUN_COUNTER`, 1턴 및 cool 1에 대응한다. Wrath: Precision은 `BID_IRREGULAR_UO_WEAPON_8`의 `BT_EXTEND_BUFF`, `SKILL_FINISH/CASTER_SKILL_RANGE_ALL`을 기존 `ExtendBuffs`와 `PerTurns(OwnerTurns,...)`으로 연결한다.
+
+같은 계열 보호막 재적용은 기존 Replace, 다른 계열은 독립 상태이며 기존 공통 강화 차단과 실드 정산을 사용한다. 공격 완료 경계는 스킬 분류 및 실제 피해 정책의 단일/광역 범위를 사용하며 피해 성공 여부와 별도이다. 동률은 기존 선택 규칙, 자기 턴 부여 시 지속시간은 기존 SkipHolderGrantTurn을 따른다. 선택/자동 스킬, 다단 및 실제 동률 순서, 보호막 중첩 우선순위, 원본 cooldown의 소유자 턴 기준 및 실제 부여/만료 순서는 개발 가정이다. 기존 유한 강화 연장 연산은 영구 상태나 약화를 연장하지 않으며 제거된 상태를 재부여하지 않는다.
+
+합성 검증은 `NormalEquipmentStatusTests` 및 `web/scripts/verify-normal-equipment-shields.mjs`를 사용한다. 공통 장비 검증에서 Native·WASM·HTTP Native 입력과 결과를 대조하도록 연결했다. 실제 게임 관측은 아직 없다.

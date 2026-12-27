@@ -83,6 +83,7 @@ try {
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
     const requestWasm = async request => (await wasm(request)).response;
+    for (const request of [native, requestWasm]) await (await import("./verify-stella.mjs")).verifyStella(request);
     const { account: normalEquipment } = await verifyNormalEquipment(native, [requestWasm]);
     const draftPage = await browser.newPage();
     try {
@@ -636,6 +637,7 @@ try {
     assert.deepEqual(dotScope.events.filter(event => event.kind === 'damage_resolved')
         .map(({ data }) => [data.context.actorId, data.context.dotFamily, data.hpLost]),
     [['c', 'fire', 15], ['a', 'fire', 10], ['c', 'fire', 15], ['c', 'poison', 7]]);
+    for (const request of [native, requestWasm]) await (await import("./verify-stealth.mjs")).verifyStealth(request);
     await (await import('./verify-buff-transfer.mjs')).verifyBuffTransfer(native,
         async request => (await wasm(request)).response);
     const copiedBuffBattle = await bothData({ op: 'batch', documents: [{ file: 'copied-buff.battle', source: `

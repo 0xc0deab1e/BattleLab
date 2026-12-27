@@ -119,6 +119,7 @@ module internal NormalEquipment =
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
+            | NormalEquipmentEffect.Devotion -> [], []
             | NormalEquipmentEffect.Reliability ->
                 let basic = And(ActionIsBasicSkill, Not(Or(ActionKindIs Assist, ActionKindIs ChainMember)))
                 [], damage basic
@@ -212,12 +213,35 @@ module internal NormalEquipment =
                 tiers |> List.map (fun (gate, amount) ->
                     gate, buffProc OnAttackHit Enemy Owner (Some landed) (PerAction 1) amount
                         (apply Self "outerplane-penetration-up" 1)), []
-            | NormalEquipmentEffect.VanityDetermination ->
-                // This family's registered tier numbers are turn intervals, not per mille chances.
+            | NormalEquipmentEffect.VanityDetermination
+            | NormalEquipmentEffect.ArchmonidesExpansion ->
+                // These families share a trigger boundary, not a status. GV802 raw
+                // keys for 1652 and 1799 specify effectiveness and defense respectively.
+                let status =
+                    if definition.Effect = NormalEquipmentEffect.ArchmonidesExpansion then "outerplane-effectiveness-up"
+                    else "outerplane-defense-up"
                 tiers |> List.map (fun (gate, interval) ->
-                    gate, { Trigger.create "passive" OnAttackHit (apply Self "outerplane-defense-up" 1) with
+                    gate, { Trigger.create "passive" OnAttackHit (apply Self status 1) with
                                 Source = Enemy; Target = Owner; Condition = Some(And(landed, EventWasArea))
                                 Limit = Activation.perTurns interval 1 }), []
+            | NormalEquipmentEffect.CalmMind
+            | NormalEquipmentEffect.Scorn ->
+                // One battle-entry trigger, but one application attempt per effect
+                // and recipient. Only the enemy weakening checks resistance.
+                let attempt target status resist amount =
+                    let policy =
+                        { ApplicationPolicy.create (StatusEffect status) with
+                            Activation = Some(chance amount)
+                            ResistanceBonus = if resist then Some(number 0) else None }
+                    ForEachTarget(Target.create target,
+                        Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number 1))))
+                recoveryPassive (fun amount ->
+                    let effects =
+                        if definition.Effect = NormalEquipmentEffect.CalmMind then
+                            Sequence [attempt Self "outerplane-critical-up" false amount
+                                      attempt Self "outerplane-effectiveness-up" false amount]
+                        else attempt Enemies "outerplane-critical-damage-down" true amount
+                    { Trigger.create "passive" OnEnteredBattle effects with Source = Owner; Limit = PerBattle 1 })
             | NormalEquipmentEffect.Protection ->
                 recoveryPassive (fun amount ->
                     let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-protection", scaledStat Actor Attack amount))
@@ -254,6 +278,25 @@ module internal NormalEquipment =
                 recoveryPassive (fun amount ->
                     let cleanse = ForTargets(self, ClearDebuffs(Some 1))
                     { Trigger.create "passive" OnTurnStarted cleanse with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerTurns(OwnerTurns, 1, 1) })
+            | NormalEquipmentEffect.Resonance ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(lowestHpAlly, ApplyDefined("outerplane-normal-gear-resonance", scaledStat CurrentTarget MaxHp amount))
+                    { Trigger.create "passive" OnActionFinished barrier with
+                        Source = Owner
+                        Condition = Some(And(EventHasSingleTarget, EventSkillClassifiedAs AttackSkill))
+                        Limit = PerAction 1 })
+            | NormalEquipmentEffect.Vanguard ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-vanguard", scaledStat Actor Attack amount))
+                    { Trigger.create "passive" OnCounterSkillFinished barrier with Source = Owner; Limit = Activation.perTurns 1 1 })
+            | NormalEquipmentEffect.WrathPrecision ->
+                // Tier entries are owner-turn intervals, not per mille.
+                recoveryPassive (fun interval ->
+                    let extend = ForTargets(self, ExtendBuffs(number 1))
+                    { Trigger.create "passive" OnActionFinished extend with
+                        Source = Owner
+                        Condition = Some(And(EventWasArea, EventSkillClassifiedAs AttackSkill))
+                        Limit = Activation.perTurns interval 1 })
             | effect ->
                 let passives =
                     tiers |> List.mapi (fun tier (gate, permille) ->
@@ -262,6 +305,10 @@ module internal NormalEquipment =
                         | None -> invalidOp $"Unhandled normal equipment effect {effect}")
                 passives, []
         { Passives = passives; DamageRateModifiers = damageRates
+          TeamReceivedHealing =
+            if definition.Effect = NormalEquipmentEffect.Devotion then
+                tiers |> List.choose (fun (gate, amount) -> gate |> Option.map (fun unlock -> unlock, amount))
+            else []
           AdvantageAttackStartAp = []; AdvantageAttackStartCp = []; WeaknessBonuses = []
           WeaknessModifiers = []; DamagePolicyRules = [] }
 
@@ -275,7 +322,9 @@ module internal NormalEquipment =
                             Interceptors = [{ DamageInterceptor.incoming AbsorbWithStatusValue with Priority = 10 }] }
               Triggers = []; DamageRateModifiers = [] }
         [ barrier "outerplane-normal-gear-protection" 1
-          barrier "outerplane-normal-gear-solidity" 2 ]
+          barrier "outerplane-normal-gear-solidity" 2
+          barrier "outerplane-normal-gear-resonance" 1
+          barrier "outerplane-normal-gear-vanguard" 1 ]
 
     let definitions =
         NormalEquipmentPassives.Definitions |> Seq.collect (fun definition ->
@@ -299,7 +348,8 @@ module internal NormalEquipment =
     let canonicalStatusDocuments =
         ["outerplane-burn"; "outerplane-chain-marked"; "outerplane-bleed"; "outerplane-defense-up"
          "outerplane-speed-up"; "outerplane-attack-up"; "outerplane-debuff-immunity"; "outerplane-effect-resistance"
-         "outerplane-critical-damage-up"; "outerplane-effectiveness-up"; "outerplane-penetration-up"]
+         "outerplane-critical-damage-up"; "outerplane-critical-up"; "outerplane-critical-damage-down"
+         "outerplane-effectiveness-up"; "outerplane-penetration-up"]
         |> List.map (fun id ->
             let resource = $"BattleLab.NormalEquipment.{id}.battle"
             use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)

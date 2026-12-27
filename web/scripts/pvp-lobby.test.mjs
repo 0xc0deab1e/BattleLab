@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lobbyFixture } from './pvp-lobby-fixture.mjs';
+import { planOwnedGearCandidates, moveOwnedGearCandidate } from '../src/scenario-builder/ownedGearSelection.ts';
+import { gearOptionDetails, readGearOptionStats } from '../src/scenario-builder/gearOptionLabels.ts';
 import { lobbyImport, lobbyStaticTables, parsePvpLobby } from '../src/scenario-builder/pvpLobby.ts';
 
 test('three team order, synthetic identities, explicit assumptions and no account data',()=>{
@@ -125,4 +127,23 @@ test('model omissions are candidate-specific, not threshold failures or explicit
     assert.equal(modelCoverageSummary(undefined,rows).allyUnknown,undefined);
     const missing=captureAllyCoverage([{imported:{unsupported:['items/123456789012345'],diagnostics:[],complete:true}}]);
     assert.deepEqual(missing[0].unsupported,[]);assert.equal(missing[0].metadataIncomplete,true);
+});
+
+
+test('owned gear budget follows selection and explicit reorder rather than inventory order',()=>{
+    const weak={itemId:'1'},strong={itemId:'2'},hidden={itemId:'3'};
+    assert.deepEqual(planOwnedGearCandidates([weak,strong],['2','1','3','2'],1),
+        {selected:[strong,weak],candidates:[strong],untested:[weak]});
+    const reordered=moveOwnedGearCandidate(['2','1'],'1',-1);
+    assert.deepEqual(planOwnedGearCandidates([weak,strong,hidden],reordered,1),
+        {selected:[weak,strong],candidates:[weak],untested:[strong]});
+    assert.deepEqual(moveOwnedGearCandidate(reordered,'1',-1),reordered);
+    assert.deepEqual(planOwnedGearCandidates([weak,strong],[],1),{selected:[],candidates:[],untested:[]});
+});
+
+test('owned gear options preserve source IDs and unknown versus empty values',()=>{
+    const stats=readGearOptionStats({files:[{file:'options.json',source:'{"16":{"st":"ST_ATK"}}'}]});
+    assert.match(gearOptionDetails(stats,{stars:6,set:'spd',mainOptions:[16],subOptions:[{id:12,level:2,baseLevel:1}]}),
+        /6성 · 주옵션 ST_ATK \(#16\) · 부옵션 12 단계 2 \(기본 1\)/);
+    assert.match(gearOptionDetails(stats,{stars:null,set:null,mainOptions:[],subOptions:null}),/주옵션 없음 · 부옵션 미확인/);
 });

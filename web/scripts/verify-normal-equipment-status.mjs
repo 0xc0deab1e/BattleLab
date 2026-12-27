@@ -59,6 +59,36 @@ export async function verifyNormalEquipmentStatusEffects(native, peers = []) {
     const kill = await run(request(equipped(786, 4), 'single-hit b', '', '(hp 1)'));
     assert.equal(stateStatus(kill, 'a', 'outerplane-attack-up')?.remainingTurns, 1);
     assert.equal(stateStatus(kill, 'a', 'outerplane-debuff-immunity')?.remainingTurns, 1);
+    // Equipment entry attempts, with owner not yet taking a turn.
+    const entry = (id, tier, seed) => ({ op: 'batch', documents: [{
+        file: 'entry-status.battle', source: units + `
+        (scenario (seed ${seed}) (max_turns 1)
+         (fighter a gear-owner blue (gauge 99) (effectiveness 10000) ${equipped(id,tier,'accessory')})
+         (fighter h gear-owner blue (gauge 100))
+         (fighter b dummy red)
+         (fighter c dummy red (immunity debuff))
+         (act h support))`
+    }] });
+    let pair;
+    for (let seed = 0; seed <= 20 && !pair; seed++) {
+        const result = await run(entry(1767,4,seed));
+        if (stateStatus(result,'a','outerplane-critical-up') && stateStatus(result,'a','outerplane-effectiveness-up')) {
+            pair = result;
+            const alias = await run(entry(1655,4,seed));
+            assert.equal(stateStatus(alias,'a','outerplane-critical-up')?.remainingTurns,1);
+            assert.equal(stateStatus(alias,'a','outerplane-effectiveness-up')?.remainingTurns,1);
+        }
+    }
+    assert(pair,'Calm Mind dual proc witness');
+    assert.equal(stateStatus(pair,'a','outerplane-critical-up')?.remainingTurns,1);
+    let scorn;
+    for (let seed = 0; seed <= 20 && !scorn; seed++) {
+        const result = await run(entry(1783,4,seed));
+        assert.equal(stateStatus(result,'c','outerplane-critical-damage-down'),undefined);
+        if (stateStatus(result,'b','outerplane-critical-damage-down')) scorn = result;
+    }
+    assert(scorn,'Scorn target proc witness');
+    assert.equal(stateStatus(scorn,'b','outerplane-critical-damage-down')?.remainingTurns,1);
     for (const [id, skill, statusId, expected] of [
         [756, 'single-hit b', 'outerplane-burn', { numerator: '1', denominator: '2' }],
         [655, 'area-hit b', 'outerplane-bleed', { numerator: '7', denominator: '20' }]
