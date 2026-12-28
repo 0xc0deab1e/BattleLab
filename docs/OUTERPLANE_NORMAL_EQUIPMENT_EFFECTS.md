@@ -141,6 +141,10 @@ GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원�
 
 개발 가정으로 전투 입장 시 해제 불가 영구 Unique 상태 하나를 부여하고 사망 후에도 유지한다. HP 0에서 최대치가 적용되며 회복 시 현재 손실률로 다시 읽는다. 기존 손실 HP 세트와 같은 최종 가산 층에서 손실률 × 단계 최대치에 치피는 1, 속도와 효과 적중은 일반 상태 보정 전 기준 스탯을 곱한다. 넬라의 캐릭터 원속도 기준은 유지한다. 이미 정산한 피해와 누적 게이지는 보존하고 이후 타격과 다음 행동 계산에 반영한다. 이 수명, 정산 순서와 반올림 경계는 실게임에서 검증되지 않았다.
 
+## Blitz 무기 (#721)
+
+GV802 무기 12개 ID를 지원한다. 돌파 0~4의 계수는 50/62/75/87/100‰다. 계산 및 정산은 [피해 공식](game/DAMAGE_FORMULA.md#blitz의-대상-공격력-피해율)을 따른다. [원본 장비 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)
+
 ## 공격 시작·완료 무기 (#671, #674)
 
 [공격 시작·완료 무기](OUTERPLANE_NORMAL_EQUIPMENT_STATUS_EFFECTS.md#공격-시작완료-무기-671-674)의 Derision, Recklessness Aggression·Precision, Irritation Inducer, Shock에 대해 GV 1.11.802의 무기 35개 ID를 기존 장비 등록표에 추가했다.

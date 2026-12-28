@@ -2,7 +2,8 @@ namespace BattleLab.Outerplane;
 
 public enum NormalEquipmentEffect
 {
-    Reliability,
+    Blitz = 67,
+    Reliability = 0,
     Assurance,
     Momentum,
     Recuperation,
@@ -84,6 +85,9 @@ public static class NormalEquipmentPassives
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Blitz, "weapon",
+            Array.AsReadOnly<int>([17, 167, 317, 467, 617, 767, 92131, 92132, 92133, 93471, 93472, 93473]),
+            Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
         new(NormalEquipmentEffect.Derision, "weapon",
             Array.AsReadOnly<int>([20, 170, 320, 470, 620, 770, 92161, 92162, 92163]), SkillStartTiers),
         new(NormalEquipmentEffect.RecklessnessAggression, "weapon",

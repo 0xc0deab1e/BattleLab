@@ -135,6 +135,7 @@
   <Compile Include="RemainingKuroTests.fs" />
   <Compile Include="RemainingPoolsideTricksterReginaTests.fs" />
   <Compile Include="RemainingKitsuneOfEternityTamamoTests.fs" />
+  <Compile Include="BlitzTests.fs" />
   <Compile Include="NormalEquipmentStatusTests.fs" />
   <Compile Include="NormalEquipmentSurvivalTests.fs" />
   <Compile Include="NormalEquipmentDurationStealthTests.fs" />
