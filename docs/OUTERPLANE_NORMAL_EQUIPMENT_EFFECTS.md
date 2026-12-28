@@ -58,6 +58,20 @@
 
 [삼중 호스트 검증](../web/scripts/verify-normal-equipment.mjs)은 합성 소스와 GV802 장비 ID로 장착/제거, Seed/Exact, Import, 장비 후보 및 상대 가설을 대조한다.
 
+## 동적 일반 피해율 (#697)
+
+[GV802 원본 장비](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) · [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json) · [단계 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json) 및 [#697 완료 조건](https://github.com/0xc0deab1e/BattleLab/issues/697)을 기준으로 세 계열의 25개 동등 ID를 추가했다. [등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)와 같은 슬롯의 돌파 0~4에 적용된다.
+
+| 효과 | 원본 ID | 단계별 일반 피해율 증가량 |
+| --- | --- | --- |
+| Powerful Strength (무기) | 14, 164, 314, 464, 614, 764, 92101, 92102, 92103, 93371, 93372, 93373 | 300/375/450/525/600‰ × 현재 손실 HP 비율 |
+| Vanity: Precision (장신구) | 1800, 93321, 93322, 93323 | 100/125/150/175/200‰ × 현재 일반 강화 수 |
+| Militarism (무기) | 25, 175, 325, 475, 625, 775, 92211, 92212, 92213 | 타 아군 피해율에 공급자 현재 방어 × 25/31/37/43/50 ÷ 1000‰ |
+
+Powerful Strength와 Vanity: Precision은 자신의 적 대상 공격, Militarism은 같은 팀의 살아 있는 장착자 이외 아군의 적 대상 공격에 적용된다. 기존 일반 피해율 선언의 값 표현식에서 현재 HP·강화·유효 방어를 읽으므로 회복·강화 해제·방어 보정·공급자 사망은 이후 피해 요청에 반영된다. 개별 타격을 생성한 공통 피해 요청의 내부 순서는 바꾸지 않는다. 현재 일반 강화는 Buff 범주의 상태 인스턴스 수(Unique, Debuff 제외)로 잠정 정의한다. Militarism은 원본 계수를 사용하여 공급자별 per-mille 값을 정수 절삭 후 일반 피해율에 합산한다(공개 문구의 방어 400/320/270/230/200당 1%와 중간 단계의 근사 관계). 이 절삭, 복수 공급자 중첩, Buff 인스턴스/스택 경계 및 실게임 정산 시점은 미관측 개발 가정이다.
+
+대표 T4 기준 피해 1000은 손실 HP 50%에서 1300, 일반 강화 2개에서 1400, 타 아군 공급자의 방어 1000에서 1050이다. 고정 피해·DoT는 그대로 유지하고 일반·최종 감소는 종전의 계층을 사용한다. [실행 회귀](../web/scripts/verify-normal-gear-dynamic-damage.mjs)는 동등 ID 및 단계, 동일 행동 내 상태 변화, 공급자 생명·다중 공급, 일반/치명/고정/DoT, Seed/Exact, 장착/제거, Import, 보유 장비 재배정과 상대 팀 가설을 공통 호스트 경로에서 대조한다.
+
 ## #652 지원 범위
 
 GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원본 ID를 등록했다. 대표 6성 ID는 굵게 표시했다. 나머지 ID는 같은 장비의 성급·획득 변형이며, 설명의 발동 조건과 다섯 단계 수치가 모두 일치한다. [GV802 장비 정의](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json) · [GV802 패시브](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)
