@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../shared/ui';
 import { outcomes } from '../scenario-builder/pvpRecord';
 import { seedLabels } from '../scenario-builder/pvpSamples';
-import { readReview, type ArchiveReview, type ReviewStatus } from './pvpArchiveReview';
+import { readReview, type ArchiveReview, type ReviewStatus } from './pvpArchiveReviewModel';
 import type { WorkspaceRepository, WorkspaceRow } from './repository';
 
 const statusLabels:Record<ReviewStatus,string>={

@@ -108,7 +108,7 @@ export async function verifyPvpArchiveReview(browser,url,place='local'){
         // Test classification independently from rendering using the production archive decoder.
         const core=await page.evaluate(async values=>{
             const {safePayload}=await import('/src/workspace/model.ts');
-            const {reviewEntry,summarizeReview}=await import('/src/workspace/pvpArchiveReview.ts');
+            const {reviewEntry,summarizeReview}=await import('/src/workspace/pvpArchiveReviewModel.ts');
             const rows=[];
             for(const {archive} of values) rows.push(await reviewEntry({...archive,payload:safePayload(archive.payload)}));
             return summarizeReview(rows,[],[],values.length);
