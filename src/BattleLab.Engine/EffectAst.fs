@@ -347,6 +347,7 @@ module EffectAst =
         | IndependentEffect of Effect
         | ReferencedSkill of skillId: string * CooldownPolicy
         | BasicCounter
+        | ArmorCounter
 
     type Trigger =
         { Id: string
@@ -389,6 +390,7 @@ module EffectAst =
         let create id event effect = define id event (IndependentEffect effect)
         let useSkill id event skillId cooldown = define id event (ReferencedSkill(skillId, cooldown))
         let basicCounter id event = define id event BasicCounter
+        let armorCounter id = define id OnAttackContact ArmorCounter
 
     type StatusDefinition =
         { Policy: StatusPolicy

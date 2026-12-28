@@ -605,6 +605,8 @@ module Battle =
                         | Some consume ->
                             match triggerChance plan signal action roles current with
                             | Error error -> { current with Failure = Some(EffectFailed(action, error)) }
+                            // The armor set rolls once for the originating action even on failure.
+                            | Ok(false, rolled) when plan.IsArmorCounter -> consume rolled
                             | Ok(false, rolled) -> rolled
                             | Ok(true, rolled) ->
                                 let reserved = consume rolled
@@ -1928,6 +1930,15 @@ module Battle =
                             prepared, updated))
         | _ -> Ok(None, execution)
 
+    let private isArmorCounter (reaction: PendingReaction) =
+        reaction.Trigger |> Option.exists (fun (plan, _) -> plan.IsArmorCounter)
+
+    let private competesWithArmorCounter (counter: PendingReaction) (armor: PendingReaction) =
+        counter.Action.Kind = Counter && not (isArmorCounter counter)
+        && counter.Action.ActorId = armor.Action.ActorId
+        && (counter.ParentAction |> Option.exists (fun origin ->
+            armor.ParentAction |> Option.exists (fun source -> source.Id = origin.Id)))
+
     let private nextReaction execution =
         let speed (pending: PendingReaction) =
             Map.tryFind pending.Action.ActorId execution.State.Units
@@ -1941,7 +1952,9 @@ module Battle =
             let ready =
                 candidate.Trigger
                 |> Option.forall (fun (plan, _) -> plan.Boundary = AfterAction || execution.IsSettled)
-            if not ready then selected
+            let waitsForCounter =
+                isArmorCounter candidate && List.exists (fun other -> competesWithArmorCounter other candidate) execution.Reactions
+            if not ready || waitsForCounter then selected
             else
                 match selected with
                 | Some(_, current) when Rational.compare (speed current) (speed candidate) > 0 -> selected
@@ -2036,6 +2049,11 @@ module Battle =
                     | None, Some(index, pending) ->
                         let ready = { settled with Reactions = List.removeAt index settled.Reactions }
                         match execute ready pending None with
+                        | Ok(next, true) when pending.Action.Kind = Counter && not (isArmorCounter pending) ->
+                            let reactions =
+                                next.Reactions |> List.filter (fun candidate ->
+                                    not (isArmorCounter candidate && competesWithArmorCounter pending candidate))
+                            run [] [] { next with Reactions = reactions }
                         | Ok(next, _) -> run [] [] next
                         | Error error -> Error error
                     | None, None when settled.IsSettled && not settled.PendingBreaks.IsEmpty ->

@@ -883,6 +883,7 @@ type internal TriggerPlan =
       Action: PendingAction
       Limit: ActivationLimit
       UsesBasicCounter: bool
+      IsArmorCounter: bool
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool

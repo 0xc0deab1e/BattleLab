@@ -67,8 +67,8 @@ module TriggerEvaluator =
             match trigger.Payload with
             | IndependentEffect effect -> trigger.Id, ExecuteEffect, Some(fun action -> EffectEvaluator.steps action effect)
             | ReferencedSkill(skillId, cooldown) -> skillId, UseSkill cooldown, None
-            | BasicCounter -> trigger.Id, UseSkill KeepCooldown, None
-        let usesBasic = match trigger.Payload with BasicCounter -> true | _ -> false
+            | BasicCounter | ArmorCounter -> trigger.Id, UseSkill KeepCooldown, None
+        let usesBasic = match trigger.Payload with BasicCounter | ArmorCounter -> true | _ -> false
         let action =
             { PendingAction.create owner (if usesBasic then Counter else trigger.Kind) { SkillId = id; BurstLevel = 0; Targets = [] } payload with
                 Eligibility = trigger.Eligibility }
@@ -80,6 +80,7 @@ module TriggerEvaluator =
           Action = action
           Limit = trigger.Limit
           UsesBasicCounter = usesBasic
+          IsArmorCounter = (match trigger.Payload with ArmorCounter -> true | _ -> false)
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus

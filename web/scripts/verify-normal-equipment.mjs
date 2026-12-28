@@ -8,6 +8,7 @@ import { startServer } from './http-runtime.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { opponentSpecExample } from './verify-opponent-specs.mjs';
 import { verifyNormalEquipmentActions } from './verify-normal-equipment-actions.mjs';
+import { verifyCounterArmor } from './verify-counter-armor.mjs';
 import { verifyNormalEquipmentRecovery } from './verify-normal-equipment-recovery.mjs';
 import { verifyNormalEquipmentStatusEffects } from './verify-normal-equipment-status.mjs';
 import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
@@ -461,6 +462,7 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     const without = await run(opponent);
     assert(without.evaluation.policies[0].results.every(item => item.goalObservations[0].observed[0] === 'No'));
     await verifyNormalEquipmentActions(native, peers);
+    await verifyCounterArmor(native, peers);
     await verifyConditionalGearDamage(native, peers);
     await verifyNormalEquipmentRecovery(native, peers);
     await verifyNormalEquipmentStatusEffects(native, peers);
