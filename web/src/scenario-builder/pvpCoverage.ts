@@ -18,15 +18,20 @@ function clean(values:string[]|undefined){
     const valid=[...new Set((values??[]).filter(value=>publicCode.safeParse(value).success))];
     return {values:valid.slice(0,256),missing:!values||valid.length!==new Set(values).size||valid.length>256};
 }
-export function captureAllyCoverage(allies:readonly Participant[]):AllyCoverage|undefined{
+export function captureAllyCoverage(allies:readonly Participant[],mode?:'pvp'):AllyCoverage|undefined{
     if(!allies.length||allies.length>4)return undefined;
     return allies.map((ally,index)=>{
         const position=index+1;
         if(!ally.imported)return {position,source:'manual'};
         const unsupported=clean(ally.imported.unsupported),diagnostics=clean(ally.imported.diagnostics);
+        // GV802/GV903 client-derived reference excludes these effects in PvP.
+        // Preserve raw import and previously archived rows; only filter fresh PvP coverage.
+        const noAffinity=mode==='pvp'&&['1.11.802','1.11.903'].includes(ally.imported.version?.resource);
+        const applicable=unsupported.values.filter(key=>!noAffinity||
+            (key!=='trust-combat-effects'&&key!=='daily-gift-activation-unverified'));
         // A model may be partial despite no listed unsupported effect (e.g.
         // unknown growth / skill inputs). A deferred key isn't a guessed effect.
-        return {position,source:'imported',unsupported:unsupported.values,diagnostics:diagnostics.values,
+        return {position,source:'imported',unsupported:applicable,diagnostics:diagnostics.values,
             incomplete:!ally.imported.complete||!!ally.missingImportedSkillSlots?.length,
             metadataIncomplete:unsupported.missing||diagnostics.missing};
     });

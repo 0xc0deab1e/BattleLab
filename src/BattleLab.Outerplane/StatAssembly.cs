@@ -18,6 +18,7 @@ public static class StatAssembly
         var deferred = new List<DeferredEffect>();
         var assumptions = new List<string>();
         ArchiveBonus? archiveBonus = null;
+        AffinityCombatEvidence? affinity = null;
         if (!account.Characters.TryGetValue(characterId, out var character))
         {
             Issue("missing-character-instance", path);
@@ -101,8 +102,15 @@ public static class StatAssembly
             Issue("geas-levels-unverified", path);
             assumptions.Add("geas: omitted because gift input is unavailable");
         }
-        if (character.TrustExperience is > 0 || character.TrustResetLevel is > 0)
-            deferred.Add(new(path, "trust-combat-effects"));
+        affinity = AffinityRules.Resolve(tables, definition, character);
+        if (affinity is not null)
+        {
+            assumptions.Add(affinity.Description);
+            if (affinity.RequiresCombatImplementation)
+                deferred.Add(new(path, "trust-combat-effects"));
+            if (affinity.DailyGiftInfusionPermille is not null)
+                deferred.Add(new(path, "daily-gift-activation-unverified"));
+        }
 
         var gear = new GearAssembly(tables, diagnostics, deferred);
         gear.Read(character, equipped);
@@ -199,7 +207,8 @@ public static class StatAssembly
         AssemblyResult Result(Progress? resultProgress, StatSheet? stats, int definitionId) =>
             new(tables.Version, characterId, definitionId, resultProgress, stats, diagnostics.ToArray(), deferred.ToArray(), assumptions.ToArray())
             {
-                Archive = archiveBonus
+                Archive = archiveBonus,
+                Affinity = affinity
             };
     }
 }

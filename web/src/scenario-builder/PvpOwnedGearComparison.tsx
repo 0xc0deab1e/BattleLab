@@ -131,7 +131,7 @@ export function PvpOwnedGearComparison({context,actor,target,session,runs,accoun
                 {!!frozen.untested.length&&<ul aria-label="한도 밖 미평가 장비">{frozen.untested.map(name=><li key={name}>{name}</li>)}</ul>}
                 {frozen.trials.map((trial,index)=>{
                     const base=frozen.trials[0];
-                    const coverage=trial.actor?captureAllyCoverage(allies.map(a=>a.id===actor?trial.actor!:a)):undefined;
+                    const coverage=trial.actor?captureAllyCoverage(allies.map(a=>a.id===actor?trial.actor!:a),'pvp'):undefined;
                     return <section key={index} aria-label={trial.name}>
                         <h5>{trial.name} · {trial.changes}슬롯 교체</h5>
                         {trial.actor&&<>

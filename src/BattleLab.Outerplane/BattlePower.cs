@@ -36,7 +36,8 @@ public static class BattlePower
 
         var missing = new List<string>();
         if (!assembly.IsComplete) missing.Add("partial-stat-assembly");
-        if (character.TrustExperience is > 0 || character.TrustResetLevel is > 0)
+        if ((character.TrustExperience is > 0 || character.TrustResetLevel is > 0) &&
+            !AffinityRules.HasPinnedReference(tables.Version.Resource))
             missing.Add("affinity-display-layer-unverified");
         if (equipped.Any(item => tables.FindEquipment(item.DefinitionId) is null))
             missing.Add("unknown-equipped-slot");

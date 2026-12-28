@@ -76,6 +76,14 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; internal init; } = [];
     internal StatSheet? PersonalBattleStats { get; init; }
     public ArchiveBonus? Archive { get; internal init; }
+    public AffinityCombatEvidence? Affinity { get; internal init; }
+
+    // Mode-independent import keeps real PvE omissions. Filter only where
+    // the reference mode explicitly excludes Affinity / Gift Infusion.
+    public IEnumerable<DeferredEffect> DeferredEffectsFor(bool isPvp) =>
+        isPvp && AffinityRules.ExcludedInPvp(Version.Resource)
+            ? DeferredEffects.Where(effect => effect.Key is not ("trust-combat-effects" or "daily-gift-activation-unverified"))
+            : DeferredEffects;
     public BattlePowerEstimate? DisplayPower { get; internal init; }
     public string Evidence => "FormulaDerived";
     public bool IsComplete => Stats is not null && Diagnostics.All(x => x.Impact == Impact.Deferred);
