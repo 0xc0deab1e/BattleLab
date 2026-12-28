@@ -17,6 +17,9 @@ let private fixture = """
  (passive (trigger start entered_battle owner 1
   (each self (apply curse1) (apply curse2) (apply curse3) (apply eternal-curse) (apply boon))))
  (skill wait (input_targets none) (skill_class non_attack)))
+(unit mobile-afflicted (stats (speed 1) (max_hp 10000))
+ (passive (trigger start entered_battle owner 1 (each self (apply curse2) (apply curse3))))
+ (skill wait (input_targets none) (skill_class non_attack)))
 (unit dummy (stats (speed 1) (max_hp 10000))
  (skill wait (input_targets none) (skill_class non_attack)))
 (unit doomed (stats (speed 1) (max_hp 10000))
@@ -85,12 +88,26 @@ let courageUsesOwnerTurnRechargeNotEnemyTurnCount () =
 
 [<Test>]
 let courageDoesNotApplyOnOwnOrAllyTurnOrWithoutGear () =
+    let own = run 1 $"(fighter a mobile-afflicted blue (gauge 100) {courage 1788 4}) (fighter e dummy red)" "(act a wait)"
+    eq [] (reductions own.Events)
+    eq (Some(Some 2)) (duration "a" "curse3" own.State)
     let r = run 1 $"(fighter a afflicted blue {courage 1788 4}) (fighter h enemy blue (gauge 100)) (fighter e dummy red)" "(act h wait)"
     eq [] (reductions r.Events)
     let r = run 1 "(fighter a afflicted blue) (fighter e enemy red (gauge 100))" "(act e wait)"
     eq [] (reductions r.Events)
     let r = run 1 $"(fighter a dummy blue {courage 1788 4}) (fighter e enemy red (gauge 100))" "(act e wait)"
     eq [] (reductions r.Events)
+
+[<Test>]
+let courageFailedRollDoesNotConsumeOwnerTurnLimit () =
+    let fighters = $"(fighter a afflicted blue {courage 1788 0}) (fighter e enemy red (gauge 100))"
+    let firstFailedThenSucceeded =
+        [0..63]
+        |> List.exists(fun seed ->
+            let first = Scenario.run (load seed 1 fighters "(act e wait)") |> ok
+            let second = Scenario.run (load seed 2 fighters "(act e wait) (act e wait)") |> ok
+            has "a" "curse1" first.State && not (has "a" "curse1" second.State))
+    eq true firstFailedThenSucceeded
 
 [<TestCase(0,500)>]
 [<TestCase(1,625)>]
@@ -159,6 +176,20 @@ let blessingRestrictsDirectButNotAreaTargetingAndCanBeDispelled () =
     eq true (has "h" stealth r.State)
     let r = run 2 fighters (attack + " (act e clear-area)")
     eq false (has "h" stealth r.State)
+
+[<Test>]
+let blessingAllowsDirectTargetWhenEverySurvivingEnemyIsStealthed () =
+    let fighters = $"(fighter a burst-owner blue (gauge 100) (ap 100) (hp 500) {blessing 785 4}) (fighter e enemy red (gauge 99))"
+    let r = run 2 fighters "(act a single (burst 1) e) (act e hit a)"
+    eq ["a"] (grants r.Events)
+    eq 400 r.State.Units["a"].Hp
+    eq true (has "a" stealth r.State)
+
+[<Test>]
+let blessingRanksHpRatioNotRawHp () =
+    let fighters = $"(fighter a burst-owner blue (gauge 100) (ap 100) {blessing 785 4}) (fighter h dummy blue (hp 1000)) (fighter j dummy blue (max_hp 20000) (hp 1000)) (fighter e dummy red)"
+    let r = run 1 fighters "(act a single (burst 1) e)"
+    eq ["j"] (grants r.Events)
 
 [<Test>]
 let blessingExpiresAfterRecipientsOwnTurn () =

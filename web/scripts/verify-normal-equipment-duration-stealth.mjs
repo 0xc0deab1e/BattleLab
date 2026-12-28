@@ -85,6 +85,12 @@ export async function verifyNormalEquipmentDurationStealth(native,peers=[]){
         assert(!has(await batch(owner(id)+ally+foe+'(act a single e)'),'h',stealth));
     }
     assert(has(await batch(owner(785)+ally+foe+'(act a support (burst 1))'),'h',stealth));
+    for(const [burstLevel,expected] of [[1,'1'],[0,'0']]){
+        const blessingExact=await run({op:'analyze_conditions',mode:'exact',horizon:{maxDepth:1},
+            documents:documents(owner(785)+ally+foe+`(act a single ${burstLevel?'(burst 1) ':''}e)`),
+            goals:[goal('h',stealth,1)]});
+        assert.deepEqual(blessingExact.statistics.success,{numerator:expected,denominator:'1'},JSON.stringify(blessingExact).slice(0,8000));
+    }
     const example=JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json',import.meta.url),'utf8'));
     for(const [id,slot] of [[1788,'accessory'],[785,'weapon']]){
         const courage=slot==='accessory';
