@@ -39,6 +39,7 @@
 | [#665](https://github.com/0xc0deab1e/BattleLab/issues/665) | 회복·약화 해제 | #652 |
 | [#666](https://github.com/0xc0deab1e/BattleLab/issues/666) | 행동·피격·처치·턴 조건 강화 | #652 |
 | [#667](https://github.com/0xc0deab1e/BattleLab/issues/667) | 비공격·아군 광역 사용 AG | #652 |
+| [#694](https://github.com/0xc0deab1e/BattleLab/issues/694) · [#695](https://github.com/0xc0deab1e/BattleLab/issues/695) · [#696](https://github.com/0xc0deab1e/BattleLab/issues/696) | [Splendor·Reincarnation·Solidarity](OUTERPLANE_NORMAL_EQUIPMENT_RECOVERY.md#694696-장신구-개전-보호막부활피해-분담), 27개 동등 ID | 없음 |
 
 일반적인 효과는 기존 DSL로 먼저 구현하고, 실행 문맥이 실제로 부족할 때만 범용 계약을 별도 등록한다. 피해 분담, 부활, 피해 감소 무시, 손실 HP 복합 반격의 합성·선후관계는 그 원본과 기존 계약을 먼저 대조한다. #639 반격 세트가 일반 장비 반격 확률과 어떤 공통 경로를 구성하는지도 확인한다. 현재 분류 결과를 전체 구현 완료나 전체 후속 Issue 목록으로 해석하지 않는다.
 
@@ -57,6 +58,20 @@
 `battle_mode`는 [시나리오](DSL_GUIDE.md#전투-객체와-구성)에 명시한다. 자연 상성과 상태가 부여한 강제 상성은 기존 속성 계층에서 독립적으로 정산한다. 광역 여부는 해결된 공격 정책을 따르고 다단 공격은 엔진이 정한 각 타격의 판정에 해당 피해율을 사용한다. Glancing이 감산 피해를 내면 비치명으로 취급한다. 광역·다단·glancing의 실제 게임 정산은 미관측 개발 가정이다. 장비 보정은 기본 피해율에 합산하고 최종 피해 감소는 기존 순서로 적용한다. 고정 피해와 DoT에는 이 장비 보정이 적용되지 않는다.
 
 [삼중 호스트 검증](../web/scripts/verify-normal-equipment.mjs)은 합성 소스와 GV802 장비 ID로 장착/제거, Seed/Exact, Import, 장비 후보 및 상대 가설을 대조한다.
+
+## 동적 일반 피해율 (#697)
+
+[GV802 원본 장비](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) · [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json) · [단계 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json) 및 [#697 완료 조건](https://github.com/0xc0deab1e/BattleLab/issues/697)을 기준으로 세 계열의 25개 동등 ID를 추가했다. [등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)와 같은 슬롯의 돌파 0~4에 적용된다.
+
+| 효과 | 원본 ID | 단계별 일반 피해율 증가량 |
+| --- | --- | --- |
+| Powerful Strength (무기) | 14, 164, 314, 464, 614, 764, 92101, 92102, 92103, 93371, 93372, 93373 | 300/375/450/525/600‰ × 현재 손실 HP 비율 |
+| Vanity: Precision (장신구) | 1800, 93321, 93322, 93323 | 100/125/150/175/200‰ × 현재 일반 강화 수 |
+| Militarism (무기) | 25, 175, 325, 475, 625, 775, 92211, 92212, 92213 | 타 아군 피해율에 공급자 현재 방어 × 25/31/37/43/50 ÷ 1000‰ |
+
+Powerful Strength와 Vanity: Precision은 자신의 적 대상 공격, Militarism은 같은 팀의 살아 있는 장착자 이외 아군의 적 대상 공격에 적용된다. 기존 일반 피해율 선언의 값 표현식에서 현재 HP·강화·유효 방어를 읽으므로 회복·강화 해제·방어 보정·공급자 사망은 이후 피해 요청에 반영된다. 개별 타격을 생성한 공통 피해 요청의 내부 순서는 바꾸지 않는다. 현재 일반 강화는 Buff 범주의 상태 인스턴스 수(Unique, Debuff 제외)로 잠정 정의한다. Militarism은 원본 계수를 사용하여 공급자별 per-mille 값을 정수 절삭 후 일반 피해율에 합산한다(공개 문구의 방어 400/320/270/230/200당 1%와 중간 단계의 근사 관계). 이 절삭, 복수 공급자 중첩, Buff 인스턴스/스택 경계 및 실게임 정산 시점은 미관측 개발 가정이다.
+
+대표 T4 기준 피해 1000은 손실 HP 50%에서 1300, 일반 강화 2개에서 1400, 타 아군 공급자의 방어 1000에서 1050이다. 고정 피해·DoT는 그대로 유지하고 일반·최종 감소는 종전의 계층을 사용한다. [실행 회귀](../web/scripts/verify-normal-gear-dynamic-damage.mjs)는 동등 ID 및 단계, 동일 행동 내 상태 변화, 공급자 생명·다중 공급, 일반/치명/고정/DoT, Seed/Exact, 장착/제거, Import, 보유 장비 재배정과 상대 팀 가설을 공통 호스트 경로에서 대조한다.
 
 ## #652 지원 범위
 
@@ -125,3 +140,7 @@ GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원�
 1653은 equipment-passives.json의 치명 피해 설명과 구조화 효과가 충돌한다. 구조화 값을 채택했으며 실게임 동치는 미확인이다.
 
 개발 가정으로 전투 입장 시 해제 불가 영구 Unique 상태 하나를 부여하고 사망 후에도 유지한다. HP 0에서 최대치가 적용되며 회복 시 현재 손실률로 다시 읽는다. 기존 손실 HP 세트와 같은 최종 가산 층에서 손실률 × 단계 최대치에 치피는 1, 속도와 효과 적중은 일반 상태 보정 전 기준 스탯을 곱한다. 넬라의 캐릭터 원속도 기준은 유지한다. 이미 정산한 피해와 누적 게이지는 보존하고 이후 타격과 다음 행동 계산에 반영한다. 이 수명, 정산 순서와 반올림 경계는 실게임에서 검증되지 않았다.
+
+## 공격 시작·완료 무기 (#671, #674)
+
+[공격 시작·완료 무기](OUTERPLANE_NORMAL_EQUIPMENT_STATUS_EFFECTS.md#공격-시작완료-무기-671-674)의 Derision, Recklessness Aggression·Precision, Irritation Inducer, Shock에 대해 GV 1.11.802의 무기 35개 ID를 기존 장비 등록표에 추가했다.

@@ -14,6 +14,8 @@
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-critical-damage-down.battle" LogicalName="BattleLab.NormalEquipment.outerplane-critical-damage-down.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-effectiveness-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-effectiveness-up.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-penetration-up.battle" LogicalName="BattleLab.NormalEquipment.outerplane-penetration-up.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-taunt.battle" LogicalName="BattleLab.NormalEquipment.outerplane-taunt.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-stun.battle" LogicalName="BattleLab.NormalEquipment.outerplane-stun.battle" />
     <Compile Include="Syntax.fs" />
     <Compile Include="NormalEquipment.fs" />
     <Compile Include="Dsl.fs" />

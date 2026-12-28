@@ -55,7 +55,18 @@ public enum NormalEquipmentEffect
     WrathDetermination,
     Payoff,
     Daring,
-    Infraction
+    Infraction,
+    PowerfulStrength,
+    VanityPrecision,
+    Militarism,
+    Splendor,
+    Reincarnation,
+    Solidarity,
+    Derision,
+    RecklessnessAggression,
+    RecklessnessPrecision,
+    IrritationInducer,
+    Shock
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -65,9 +76,22 @@ public static class NormalEquipmentPassives
 {
     private static readonly IReadOnlyList<int> LostHpTiers = Array.AsReadOnly<int>([250, 312, 375, 437, 500]);
 
+    private static readonly IReadOnlyList<int> SkillStartTiers = Array.AsReadOnly<int>([500, 625, 750, 875, 1000]);
+    private static readonly IReadOnlyList<int> ControlTiers = Array.AsReadOnly<int>([150, 187, 225, 262, 300]);
+
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Derision, "weapon",
+            Array.AsReadOnly<int>([20, 170, 320, 470, 620, 770, 92161, 92162, 92163]), SkillStartTiers),
+        new(NormalEquipmentEffect.RecklessnessAggression, "weapon",
+            Array.AsReadOnly<int>([781, 92251, 92252, 92253]), SkillStartTiers),
+        new(NormalEquipmentEffect.RecklessnessPrecision, "weapon",
+            Array.AsReadOnly<int>([783, 92271, 92272, 92273]), SkillStartTiers),
+        new(NormalEquipmentEffect.IrritationInducer, "weapon",
+            Array.AsReadOnly<int>([644, 654, 782, 92261, 92262, 92263]), ControlTiers),
+        new(NormalEquipmentEffect.Shock, "weapon",
+            Array.AsReadOnly<int>([27, 177, 327, 477, 627, 777, 92231, 92232, 92233, 93491, 93492, 93493]), ControlTiers),
         new(NormalEquipmentEffect.Devotion, "weapon",
             Array.AsReadOnly<int>([26, 176, 326, 476, 626, 776, 92241, 92242, 92243]),
             Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
@@ -86,6 +110,15 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Infraction, "accessory",
             Array.AsReadOnly<int>([1031, 1181, 1331, 1481, 1631, 1781, 93151, 93152, 93153, 93431, 93432]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
+        new(NormalEquipmentEffect.PowerfulStrength, "weapon",
+            Array.AsReadOnly<int>([14, 164, 314, 464, 614, 764, 92101, 92102, 92103, 93371, 93372, 93373]),
+            Array.AsReadOnly<int>([300, 375, 450, 525, 600])),
+        new(NormalEquipmentEffect.VanityPrecision, "accessory",
+            Array.AsReadOnly<int>([1800, 93321, 93322, 93323]),
+            Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
+        new(NormalEquipmentEffect.Militarism, "weapon",
+            Array.AsReadOnly<int>([25, 175, 325, 475, 625, 775, 92211, 92212, 92213]),
+            Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
         new(NormalEquipmentEffect.Reliability, "weapon",
             Array.AsReadOnly<int>([22, 172, 322, 472, 622, 772, 92181, 92182, 92183, 93481, 93482, 93483]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
@@ -230,7 +263,16 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.LostHpSpeed, "accessory",
             Array.AsReadOnly<int>([1801, 93331, 93332, 93333, 9921801, 9931801, 9941801, 9951801, 9961801, 9971801]), LostHpTiers),
         // BID_FESTIVAL_UO_ACC_1 uses ST_BUFF_CHANCE despite the critical damage tooltip.
-        new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers)
+        new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers),
+        new(NormalEquipmentEffect.Splendor, "accessory",
+            Array.AsReadOnly<int>([1032, 1182, 1332, 1482, 1632, 1782, 93161, 93162, 93163]),
+            Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
+        new(NormalEquipmentEffect.Reincarnation, "accessory",
+            Array.AsReadOnly<int>([1019, 1169, 1319, 1469, 1619, 1769, 93091, 93092, 93093]),
+            Array.AsReadOnly<int>([150, 185, 220, 260, 300])),
+        new(NormalEquipmentEffect.Solidarity, "accessory",
+            Array.AsReadOnly<int>([1021, 1171, 1321, 1471, 1621, 1771, 93111, 93112, 93113]),
+            Array.AsReadOnly<int>([150, 187, 225, 262, 300]))
     ]);
 
     private static readonly IReadOnlyDictionary<int, NormalEquipmentPassive> ByDefinition =

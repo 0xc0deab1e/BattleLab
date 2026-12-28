@@ -22,6 +22,8 @@ module EffectAst =
         | Enemies
         | Chosen
         | ChosenPlus of Target
+        | EventActionTargets
+        | EventActionSelected
         | PreviousTargets
         | PreviousChainMember
         | NextChainMember
@@ -108,6 +110,9 @@ module EffectAst =
         | ActionIsArea
         | ActionIsBasicSkill
         | BattleModeIs of BattleMode
+        | EventActionHasSingleTarget
+        | EventActionIsAttack
+        | EventActionIsArea
         | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
@@ -335,7 +340,7 @@ module EffectAst =
         | OnBreakEntered | OnBreakRecovered
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished | OnChainFinished
-        | OnSkillUsed | OnEffectActivated
+        | OnBeforeSkillEffects | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusDurationExtended | OnStatusStacksChanged | OnStatusRemoved
         | OnDebuffApplied | OnStatusDurationReduced
