@@ -62,3 +62,24 @@ test('distinguishes missing Runtime limits from a known exhausted reforge budget
         total: 0n, candidates: [], unresolved: []
     });
 });
+
+test('target probes retain captured row numbers, unknown alternatives and mixed fallback', () => {
+    const items = [item('1', 'weapon'), item('2', 'boots')];
+    for (const gear of items) Object.assign(gear.growthLimits, {
+        remainingReforges: 1, reforgeRows: [{ row: 1, increments: 1 }, { row: 4, increments: 1 }],
+        activation: { enhancement: 10, reforges: 1 }
+    });
+    items[1].growthLimits.reforgeRows[1].increasingAxis = 'speed';
+    const modes = { ...flags, activate: true, reforge: true };
+    const target = { axis: 'speed', min: 3, max: 3 };
+    const baseline = boundedGrowthCandidates(items, modes, 2);
+    const focused = boundedGrowthCandidates(items, modes, 2, target);
+    assert.equal(focused.total, baseline.total);
+    assert.deepEqual(focused.candidates[0][0].growth.reforge, [{ row: 4, increments: 1 }]);
+    assert.deepEqual(focused.candidates[0].map(edit => edit.itemId), ['2']);
+    assert.deepEqual(focused.candidates[1], baseline.candidates[0]);
+    for (const other of [{ ...target, axis: 'attack' }, { ...target, min: 0, max: 0 }])
+        assert.deepEqual(boundedGrowthCandidates(items, modes, 2, other), baseline);
+    const only = { ...flags, enhancement: false, breakthrough: false, reforge: true };
+    assert.deepEqual(boundedGrowthCandidates(items, only, 32, target), boundedGrowthCandidates(items, only, 32));
+});

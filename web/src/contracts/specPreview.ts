@@ -17,7 +17,9 @@ export const growthLimits = z.object({
     enhancements: z.array(z.int().nonnegative()),
     breakthroughs: z.array(z.int().nonnegative()),
     remainingReforges: z.int().nonnegative().nullable(),
-    reforgeRows: z.array(reforgeIncrement).max(4),
+    reforgeRows: z.array(reforgeIncrement.extend({
+        increasingAxis: z.enum(['speed', 'attack', 'max_hp', 'defense']).nullish()
+    })).max(4),
     activation: z.object({ enhancement: z.int().nonnegative(), reforges: z.int().nonnegative() }).nullable(),
     unresolved: z.record(z.string(), z.array(z.string()))
 });

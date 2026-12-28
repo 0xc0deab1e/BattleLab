@@ -22,8 +22,8 @@ const inventory = fixture.inventory.files.map(doc => {
     if (doc.file === 'user_item.json') {
         const weapon = data.ItemList.find(x => x.ItemUID === 301);
         weapon.SmeltingCount = 3;
-        weapon.SubOptionList = weapon.SubOptionList.filter(x => x.OptionID === 12).concat(
-            extraAxes.map(([id]) => ({ OptionID: id, Level: 0, BaseLevel: 0 })));
+        const [hp, defense, resistance] = extraAxes.map(([id]) => ({ OptionID: id, Level: 0, BaseLevel: 0 }));
+        weapon.SubOptionList = [hp, weapon.SubOptionList.find(x => x.OptionID === 12), defense, resistance];
     }
     return { ...doc, source: JSON.stringify(data) };
 });
@@ -37,11 +37,11 @@ async function verifyReforgeLimits(page, native, position) {
         assert(reply.ok, JSON.stringify(reply.error));
         return reply.data.inventory.items.filter(item => ['301', '303'].includes(item.itemId) && item.growthLimits);
     };
-    const candidates = (items, switches = reforgeOnly, budget = 32) =>
-        page.evaluate(async ({ items, switches, budget }) => {
+    const candidates = (items, switches = reforgeOnly, budget = 32, target) =>
+        page.evaluate(async ({ items, switches, budget, target }) => {
             const { boundedGrowthCandidates } = await import('/src/scenario-builder/gearGrowthCandidates.ts');
-            return boundedGrowthCandidates(items, switches, budget);
-        }, { items, switches, budget });
+            return boundedGrowthCandidates(items, switches, budget, target);
+        }, { items, switches, budget, target });
     const variant = (changes, multi = false) => ({ ...req, files: inventory.map(doc => {
         if (doc.file === 'user_item.json') {
             const data = JSON.parse(doc.source);
@@ -67,7 +67,22 @@ async function verifyReforgeLimits(page, native, position) {
     };
     const [weapon] = await read(req);
     assert.equal(weapon.growthLimits.remainingReforges, 3);
-    assert.deepEqual(weapon.growthLimits.reforgeRows.map(row => row.increments), [1, 3, 3, 3]);
+    assert.deepEqual(weapon.growthLimits.reforgeRows.map(row => row.increments), [3, 1, 3, 3]);
+    const speed = { axis: 'speed', min: 3, max: 3 };
+    const legacy = await candidates([weapon], reforgeOnly, 1);
+    const focused = await candidates([weapon], reforgeOnly, 1, speed);
+    assert.equal(legacy.candidates[0][0].growth.reforge[0].row, 1);
+    assert.equal(focused.candidates[0][0].growth.reforge[0].row, 2);
+    const compared = await evaluate(req, [...legacy.candidates, ...focused.candidates]);
+    assert.deepEqual(compared.map(row => row.stats.speed), ['230', '233']);
+    assert.equal(Number(compared[0].stats.max_hp) - Number(compared[1].stats.max_hp), 1);
+    const [hp, fast, ...others] = JSON.parse(inventory.find(doc => doc.file === 'user_item.json').source)
+        .ItemList.find(item => item.ItemUID === 301).SubOptionList;
+    const original = variant({ SubOptionList: [fast, hp, ...others] });
+    const first = await candidates(await read(original), reforgeOnly, 1, speed);
+    assert.equal(first.candidates[0][0].growth.reforge[0].row, 1);
+    assert.equal((await evaluate(original, first.candidates))[0].stats.speed, '233');
+
     const full = await candidates([weapon]);
     assert.equal(full.total, 29n);
     assert.equal(full.candidates.length, 29);
@@ -189,7 +204,7 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
             assert.equal(equipmentGrowth.stats.attack, String(stats[1]));
             assert.equal(equipmentGrowth.gear.find(x => x.definitionId === 201).enhancement, 10);
             const reforgeInput = { ...input, specPreview: { ...input.specPreview,
-                equipmentGrowth: { reforge: [{ row: 1, increments: 1 }] } } };
+                equipmentGrowth: { reforge: [{ row: 2, increments: 1 }] } } };
             const ref = await native(reforgeInput);
             assert(ref.ok, JSON.stringify(ref.error));
             const faster = ref.data.specPreview.rows.find(x => x.kind === 'equipment_growth');
@@ -324,14 +339,17 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         sentReforge?.catch(() => {});
         await button('성장 대안 찾기', search).click();
         await found.getByText(/목표 범위 1개 · 제약 위반 0개/).waitFor();
-        await found.getByRole('row').filter({ hasText: '무기 1번 재련 +1' }).getByText('230 → 233 (+3)').waitFor();
+        await found.getByRole('row').filter({ hasText: '무기 2번 재련 +1' }).getByText('230 → 233 (+3)').waitFor();
         await found.getByText(/전체 최적성이나 획득 가능성을 증명하지 않습니다/).waitFor();
         if (sentReforge) {
-            const input = (await sentReforge).postDataJSON();
-            assert.deepEqual(input.specPreview.growthCandidates, [[{ itemId: '301', growth: { reforge: [{ row: 1, increments: 1 }] } }]]);
+            const sent = await sentReforge;
+            const input = sent.postDataJSON();
+            assert.deepEqual(input.specPreview.growthCandidates, [[{ itemId: '301', growth: { reforge: [{ row: 2, increments: 1 }] } }]]);
             const response = await native(input);
             assert(response.ok, JSON.stringify(response.error));
             assert.equal(response.data.specPreview.growthCandidates[0].stats.speed, '233');
+            const http = await (await sent.response()).json();
+            assert.deepEqual(http.data.specPreview, response.data.specPreview);
             if (verifyParity) {
                 const parity = await page.evaluate(async ({ input, response, inventory, account }) => {
                     const { WasmExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
@@ -347,6 +365,18 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
             }
             await verifyReforgeLimits(page, native, row.position);
         }
+        await button('전투 비교로 보내기', found).click();
+        await button('무기 2번 재련 +1 대안에 담기', comparison).waitFor();
+        for (const [axis, line] of [['max_hp', 1], ['defense', 3]]) {
+            await field('목표 스탯', search).selectOption(axis);
+            await field('최소 증가량', search).fill('1');
+            await field('최대 증가량', search).fill('1');
+            await button('성장 대안 찾기', search).click();
+            await found.getByRole('row').filter({ hasText: `무기 ${line}번 재련 +1` }).getByText('목표 충족').waitFor();
+        }
+        await field('목표 스탯', search).selectOption('speed');
+        await field('최대 증가량', search).fill('3');
+        await field('최소 증가량', search).fill('3');
         await field('평가할 후보 수', search).fill('5');
         await button('성장 대안 찾기', search).click();
         await found.getByText(/제약 위반 0개/).waitFor();
