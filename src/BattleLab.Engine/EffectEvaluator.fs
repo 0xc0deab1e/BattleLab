@@ -143,6 +143,12 @@ module EffectEvaluator =
                 |> Result.map (fun ranked ->
                     let others = ranked |> List.map _.Id |> List.filter (fun id -> not (List.contains id chosen))
                     chosen @ (match extra.Limit with Some n -> List.truncate n others | None -> others))
+            | EventActionTargets ->
+                Ok(context.Roles.TriggerEvent |> Option.bind _.ActionTargets |> Option.map _.ResolvedIds |> Option.defaultValue [])
+            | EventActionSelected ->
+                match context.Roles.TriggerEvent with
+                | Some { ActionTargets = Some _; Origin = Some trace } -> Ok trace.Action.Choice.Targets
+                | _ -> Ok []
             | PreviousTargets -> Ok context.PreviousTargets
             | PreviousChainMember -> Ok(context.Roles.Chain |> Option.bind _.PreviousActorId |> Option.toList)
             | NextChainMember -> Ok(context.Roles.Chain |> Option.bind _.NextActorId |> Option.toList)
@@ -418,6 +424,13 @@ module EffectEvaluator =
         | ActionIsArea -> Ok context.IsArea
         | BattleModeIs mode -> Ok(context.State.Mode = mode)
         | ActionIsBasicSkill -> Ok context.IsBasicSkill
+        | EventActionHasSingleTarget ->
+            context.Roles.TriggerEvent |> Option.bind _.ActionTargets
+            |> Option.exists (fun targets -> not targets.IsArea && targets.ResolvedIds.Length = 1) |> Ok
+        | EventActionIsAttack ->
+            context.Roles.TriggerEvent |> Option.bind _.ActionTargets |> Option.exists _.IsAttack |> Ok
+        | EventActionIsArea ->
+            context.Roles.TriggerEvent |> Option.bind _.ActionTargets |> Option.exists _.IsArea |> Ok
         | EventHasSingleTarget ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.exists (fun trace ->
                 not trace.IsArea && List.length trace.Action.Choice.Targets = 1) |> Ok
@@ -1014,6 +1027,55 @@ module EffectEvaluator =
         | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ -> true
         | DealDamageWith(profile, _) -> profile.Kind = AttackDamageKind
         | _ -> false
+
+    // Resolve the deterministic attack selectors against the start state without
+    // evaluating damage, consuming randomness, or reading future contacts.
+    let resolveSkillTargets state action roles classification effects =
+        let context = initial action state [] roles
+        let hasAttack = classification = Some AttackSkill || List.exists isAttack (allOperations effects)
+        let targetsMatter operation = not hasAttack || isAttack (unwrappedOperation operation)
+        let rec deterministic target =
+            not target.RandomOrder
+            && (match target.Source with
+                | ChosenPlus extra -> deterministic extra
+                | Self | Allies | OtherAllies | Enemies | Chosen | RoleTarget _ -> true
+                | _ -> false)
+        let resolve target =
+            if deterministic target then
+                let wholeTeam =
+                    target.Limit.IsNone && target.Filters.IsEmpty &&
+                    (target.Source = Enemies || (not hasAttack && (target.Source = Allies || target.Source = OtherAllies)))
+                select context target |> Result.toOption
+                |> Option.map (fun units -> List.map (fun (unit: BattleUnit) -> unit.Id) units, wholeTeam)
+            else None
+        let combine parts =
+            if List.exists Option.isNone parts then None
+            else
+                let resolved = List.choose id parts
+                Some(resolved |> List.collect fst |> List.distinct, List.exists snd resolved)
+        let empty = Some([], false)
+        let branch test yes no =
+            match condition context test with
+            | Ok true -> yes ()
+            | Ok false -> no ()
+            | Error _ -> None
+        let rec targets = function
+            | ForTargets(target, op) when targetsMatter op -> resolve target
+            | ForEachTarget(target, child) when List.exists targetsMatter (allTargetOperations child) -> resolve target
+            | Sequence effects -> effects |> List.map targets |> combine
+            | When(test, effect) -> branch test (fun () -> targets effect) (fun () -> empty)
+            | Choose(test, yes, no) -> branch test (fun () -> targets yes) (fun () -> targets no)
+            | Chance(_, yes, no) ->
+                let positive, negative = targets yes, targets no
+                if positive = negative then positive else None
+            | _ -> empty
+        let ids, area = targets effects |> Option.defaultValue ([], false)
+        if hasAttack then
+            let team = state.Units[action.ActorId].Team
+            { ResolvedIds = ids |> List.filter (fun id -> state.Units[id].Team <> team); IsAttack = true; IsArea = area }
+        else
+            { ResolvedIds = if ids.IsEmpty then action.Choice.Targets else ids
+              IsAttack = false; IsArea = area }
 
     let stepsWithAttackStartRewards isChainOpener advantageRewards weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
         let withDamagePolicy explicit policy operation =

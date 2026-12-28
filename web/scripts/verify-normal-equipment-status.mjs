@@ -31,6 +31,20 @@ const check = response => {
     assert(response.ok, JSON.stringify(response.error));
     return response.data;
 };
+
+export function attackBoundaryRequests() {
+    const start = request(equipped(770, 4), 'area-hit b', '', '(ap 20)');
+    const precision = request(equipped(783, 4), 'area-hit b');
+    const shock = request(equipped(777, 0), 'single-hit b');
+    const exactControl = { op: 'analyze_conditions', mode: 'exact', documents: shock.documents,
+        horizon: { maxDepth: 1 }, goals: [{ name: 'Shock', condition: { kind: 'compare', operator: 'eq', value: 1,
+            metric: { kind: 'state', field: 'status_count', actorId: 'b', statusId: 'outerplane-stun' } } }] };
+    const exactStart = { ...exactControl, documents: request(equipped(781, 0), 'single-hit b').documents,
+        goals: [{ name: 'Aggression', condition: { kind: 'compare', operator: 'eq', value: 1,
+            metric: { kind: 'state', field: 'status_count', actorId: 'a', statusId: 'outerplane-defense-up' } } }] };
+    return [start, precision, shock, exactControl, exactStart];
+}
+
 export async function verifyNormalEquipmentStatusEffects(native, peers = []) {
     const run = async input => {
         const first = check(await native(input));
@@ -45,6 +59,19 @@ export async function verifyNormalEquipmentStatusEffects(native, peers = []) {
     const bleed = await run(request(equipped(762, 4), 'area-hit b'));
     assert.equal(stateStatus(bleed, 'b', 'outerplane-bleed')?.remainingTurns, 1);
     assert.equal(stateStatus(bleed, 'c', 'outerplane-bleed'), undefined);
+
+    const [start, precision, shock, exactControl, exactStart] = attackBoundaryRequests();
+    const startResult = await run(start);
+    const apChange = startResult.events.findIndex(e => e.kind === 'action_points_changed' &&
+        e.data.unitId === 'b' && e.data.before === 20 && e.data.after === 0);
+    assert(apChange >= 0 && apChange < startResult.events.findIndex(e => e.kind === 'attack_hit'));
+    assert.equal(stateStatus(await run(precision), 'a', 'outerplane-effectiveness-up')?.remainingTurns, 1);
+    const shockResult = await run(shock);
+    const controlChecks = shockResult.events.filter(e => e.kind === 'effect_application_checked');
+    assert.equal(controlChecks.length, 1);
+    assert.equal(controlChecks[0].data.targetId, 'b');
+    assert.deepEqual((await run(exactControl)).statistics.success, { numerator: '3', denominator: '20' });
+    assert.deepEqual((await run(exactStart)).statistics.success, { numerator: '1', denominator: '2' });
 
     for (const [id, slot, act, status, ally] of [
         [763, 'weapon', 'single-hit (burst 1) b', 'outerplane-defense-up', true],

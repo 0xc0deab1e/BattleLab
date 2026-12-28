@@ -231,6 +231,9 @@ module Dsl =
         | "event_critical", [] -> EventWasCritical
         | "event_resolved_advantage", [] -> EventResolvedAdvantage
         | "event_area", [] -> EventWasArea
+        | "event_action_single_target", [] -> EventActionHasSingleTarget
+        | "event_action_attack", [] -> EventActionIsAttack
+        | "event_action_area", [] -> EventActionIsArea
         | "event_single_target", [] -> EventHasSingleTarget
         | "action_area", [] -> ActionIsArea
         | "event_skill_class", [kind] ->
@@ -269,6 +272,8 @@ module Dsl =
     and private target statuses n =
         let source id =
             match atom id with
+            | "event_action_targets" -> EventActionTargets
+            | "event_action_selected" -> EventActionSelected
             | "chosen" -> Chosen | "self" -> Self | "allies" -> Allies | "other_allies" -> OtherAllies
             | "enemies" -> Enemies | "previous" -> PreviousTargets
             | "chain_previous" -> PreviousChainMember | "chain_next" -> NextChainMember
@@ -755,6 +760,7 @@ module Dsl =
                 | "turn_consumed" -> OnTurnConsumed
                 | "turn_ended" -> OnTurnEnded
                 | "action_skipped" -> OnActionSkipped
+                | "before_skill_effects" -> OnBeforeSkillEffects
                 | "action_started" -> OnActionStarted
                 | "action_finished" -> OnActionFinished
                 | "chain_finished" -> OnChainFinished
@@ -808,6 +814,10 @@ module Dsl =
                     | OnAttackContact | OnAttackHit | OnDamageApplied -> Trigger.basicCounter (atom id) eventKind
                     | _ -> fail body "counter_basic requires an attack contact, hit or damage event"
                 | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
+            if eventKind = OnBeforeSkillEffects then
+                match plan.Payload, subject source with
+                | IndependentEffect _, Owner when Map.isEmpty (Map.remove "probability" (Map.remove "when" options)) -> ()
+                | _ -> fail body "before_skill_effects requires an independent owner effect with optional when and probability"
             let read key convert fallback =
                 arg n key options |> Option.map convert |> Option.defaultValue fallback
             let eligibility =

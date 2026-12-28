@@ -61,7 +61,12 @@ public enum NormalEquipmentEffect
     Militarism,
     Splendor,
     Reincarnation,
-    Solidarity
+    Solidarity,
+    Derision,
+    RecklessnessAggression,
+    RecklessnessPrecision,
+    IrritationInducer,
+    Shock
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -71,9 +76,22 @@ public static class NormalEquipmentPassives
 {
     private static readonly IReadOnlyList<int> LostHpTiers = Array.AsReadOnly<int>([250, 312, 375, 437, 500]);
 
+    private static readonly IReadOnlyList<int> SkillStartTiers = Array.AsReadOnly<int>([500, 625, 750, 875, 1000]);
+    private static readonly IReadOnlyList<int> ControlTiers = Array.AsReadOnly<int>([150, 187, 225, 262, 300]);
+
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Derision, "weapon",
+            Array.AsReadOnly<int>([20, 170, 320, 470, 620, 770, 92161, 92162, 92163]), SkillStartTiers),
+        new(NormalEquipmentEffect.RecklessnessAggression, "weapon",
+            Array.AsReadOnly<int>([781, 92251, 92252, 92253]), SkillStartTiers),
+        new(NormalEquipmentEffect.RecklessnessPrecision, "weapon",
+            Array.AsReadOnly<int>([783, 92271, 92272, 92273]), SkillStartTiers),
+        new(NormalEquipmentEffect.IrritationInducer, "weapon",
+            Array.AsReadOnly<int>([644, 654, 782, 92261, 92262, 92263]), ControlTiers),
+        new(NormalEquipmentEffect.Shock, "weapon",
+            Array.AsReadOnly<int>([27, 177, 327, 477, 627, 777, 92231, 92232, 92233, 93491, 93492, 93493]), ControlTiers),
         new(NormalEquipmentEffect.Devotion, "weapon",
             Array.AsReadOnly<int>([26, 176, 326, 476, 626, 776, 92241, 92242, 92243]),
             Array.AsReadOnly<int>([100, 125, 150, 175, 200])),

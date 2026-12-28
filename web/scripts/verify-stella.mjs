@@ -51,6 +51,12 @@ export async function verifyStella(request) {
     assert.equal(lethal.state.units[3].hp, 10000);
     const solo = await run('equal-judgment b', '', ['b']);
     assert.equal(solo.state.units[1].weaknessGauge.current, 29);
+    const shock = '(equipment (outerplane-weapon-777 (breakthrough 4)))';
+    const weaponChecks = result => result.events.filter(e => e.kind === 'effect_application_checked' &&
+        e.data.triggerId === 'equipment/outerplane-weapon-777/passive').map(e => e.data.targetId);
+    assert.deepEqual(weaponChecks(await run('equal-judgment b', shock, ['b'])), ['b']);
+    assert.deepEqual(weaponChecks(await run('equal-judgment b', shock, ['b', 'c'])), []);
+    assert.deepEqual(weaponChecks(await run('equal-judgment (burst 1)', shock, ['b'])), []);
     for (const burst of [1, 2, 3]) {
         const result = await run(`equal-judgment (burst ${burst})`);
         assert(result.state.units.slice(1).every(unit => unit.hp < 10000 && unit.weaknessGauge.current === 28));

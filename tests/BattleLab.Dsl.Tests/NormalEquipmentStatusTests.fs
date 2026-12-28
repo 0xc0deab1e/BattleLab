@@ -18,6 +18,10 @@ let private fixture = """
   (effect hit (targets chosen (integer_damage 1000 missed (attack_rate 1000 1000)))))
  (skill area-hit (input_targets enemies 1) (damage_policy area allow_revival)
   (effect hit (targets enemies (integer_damage 1000 normal (attack_rate 1000 1000)))))
+ (skill auto-hit (input_targets none) (skill_class attack)
+  (effect hit (targets (highest enemies speed) (damage 100))))
+ (skill two-target-hit (input_targets enemies 1) (skill_class attack)
+  (effect hit (targets (chosen_plus (highest enemies speed)) (damage 100))))
  (skill support (input_targets none) (skill_class non_attack)))
 (unit dummy (stats (speed 1) (max_hp 20000) (defense 0))
  (skill wait (input_targets none) (skill_class non_attack)))
@@ -500,3 +504,169 @@ let resonanceRefreshesSameFamilyWithoutDuplicatingShield () =
     let result = Dsl.loadMany ["resonance-refresh.battle",source] |> ok |> Scenario.run |> ok
     eq [("a", Rational.ofInt 6000);("a", Rational.ofInt 6000)] (shieldValues "outerplane-normal-gear-resonance" result.Events)
     eq 1 result.State.Units["a"].Statuses["outerplane-normal-gear-resonance"].Length
+
+[<TestCase(654, "outerplane-taunt")>]
+[<TestCase(777, "outerplane-stun")>]
+let skillFinishWeaponAttemptsOnceAfterTheFinalContact id status =
+    let result = load (rank "weapon" id 4) "double-hit b" "" "" |> Scenario.run |> ok
+    let contacts = result.Events |> List.indexed |> List.choose (function i, AttackHit _ -> Some i | _ -> None)
+    let checks = result.Events |> List.indexed |> List.choose (function
+        | i, EffectApplicationChecked r when r.Kind = StatusEffect status -> Some(i, r)
+        | _ -> None)
+    eq 2 contacts.Length
+    eq 1 checks.Length
+    let index, check = checks.Head
+    eq true (index > List.last contacts)
+    eq "b" check.TargetId
+    eq (Some (Rational.ofDecimal 0.3m)) check.ActivationRate
+
+[<TestCase("two-target-hit b", "")>]
+[<TestCase("area-hit b", "")>]
+[<TestCase("single-hit b", "(hp 1)")>]
+let skillFinishWeaponSkipsMultiTargetAreaAndDeadTargets action fields =
+    let result = load (rank "weapon" 777 4) action "" fields |> Scenario.run |> ok
+    eq [] (application "outerplane-stun" result.Events)
+
+[<Test>]
+let skillFinishWeaponUsesAutomaticallyResolvedTargetAndRespectsImmunity () =
+    let result = load (rank "weapon" 777 4) "auto-hit" "" "" |> Scenario.run |> ok
+    eq ["b"] (application "outerplane-stun" result.Events |> List.map _.TargetId)
+    let immune = load (rank "weapon" 777 4) "single-hit c" "" "" |> Scenario.run |> ok
+    eq [ImmuneApplication] (application "outerplane-stun" immune.Events |> List.map _.Result)
+
+[<Test>]
+let derisionAppliesBeforeTheFirstHitAndClampsAndRespectsImmunity () =
+    let result = load (rank "weapon" 770 4) "area-hit b" "" "(ap 20)" |> Scenario.run |> ok
+    let ap = result.Events |> List.findIndex (function ActionPointsChanged("b",20,0) -> true | _ -> false)
+    let hit = result.Events |> List.findIndex (function AttackHit _ -> true | _ -> false)
+    eq true (ap < hit)
+    let checks = result.Events |> List.choose (function
+        | EffectApplicationChecked check when check.Kind = ActionPointReduction -> Some(check.TargetId, check.Result)
+        | _ -> None)
+    eq [("b", PassedApplication); ("c", PassedApplication)] checks
+    let warded = fixture + $"""
+      (status ap-ward (immunity ap_reduction))
+      (unit warded (stats (max_hp 2000) (speed 1)) (skill wait)
+       (passive (trigger ward entered_battle owner 1 (targets self (apply ap-ward)))))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a gear-owner blue (gauge 100) {rank "weapon" 770 4})
+       (fighter b warded red (ap 20)) (act a single-hit b))"""
+    let immune = Dsl.loadMany ["derision-ward.battle", warded] |> ok |> Scenario.run |> ok
+    eq 20 immune.State.Units["b"].ActionPoints
+    let resisted = load (rank "weapon" 770 4) "single-hit b" "" "(ap 20) (resilience 1000000)" |> Scenario.run |> ok
+    eq 20 resisted.State.Units["b"].ActionPoints
+    let unarmed = load "" "area-hit b" "" "(ap 20)" |> Scenario.run |> ok
+    eq 20 unarmed.State.Units["b"].ActionPoints
+
+[<Test>]
+let aggressionRechargesAfterTwoOwnerTurnsAndUsesActualRange () =
+    let source = fixture + $"""
+      (scenario (seed 7) (max_turns 3)
+       (fighter a gear-owner blue (gauge 100) {rank "weapon" 781 4})
+       (fighter b dummy red) (fighter c dummy red)
+       (act a single-hit b) (act a single-hit b) (act a single-hit b))"""
+    let result = Dsl.loadMany ["aggression.battle", source] |> ok |> Scenario.run |> ok
+    let boundaries = result.Events |> List.choose (function
+        | ActionStarted action when action.ActorId = "a" -> Some "start"
+        | StatusApplied("a","outerplane-defense-up",_) -> Some "defense"
+        | SkillUsed trace when trace.Action.ActorId = "a" -> Some "skill"
+        | _ -> None)
+    eq ["start";"defense";"skill";"start";"skill";"start";"defense";"skill"] boundaries
+    let multi = load (rank "weapon" 781 4) "two-target-hit b" "" "" |> Scenario.run |> ok
+    eq false (has "a" "outerplane-defense-up" multi.State)
+
+[<Test>]
+let precisionChangesResistanceForTheSameAreaAttack () =
+    let run equipment =
+        let definitions = """
+          (status check (category debuff) (duration owner_turn_end 2))
+          (unit attacker (stats (speed 100) (max_hp 2000))
+           (skill area (input_targets none) (skill_class attack) (damage_policy area allow_revival)
+            (effect hit (targets enemies (damage 10)))
+            (effect weak (each enemies (attempt check skip normal check (apply check))))))
+          (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+        """
+        let source = definitions + $"""
+          (scenario (seed 7) (max_turns 1)
+           (fighter a attacker blue (gauge 100) {equipment})
+           (fighter b dummy red (resilience 100))
+           (act a area))"""
+        Dsl.loadMany ["precision.battle", source] |> ok |> Scenario.run |> ok
+    let checks = [run ""; run (rank "weapon" 783 4)] |> List.map (fun result -> (application "check" result.Events).Head)
+    eq (Some (Rational.ofInt 0)) checks[0].Effectiveness
+    eq (Some (Rational.ofInt 100)) checks[1].Effectiveness
+    eq PassedApplication checks[1].Result
+
+[<Test>]
+let commonStunAndTauntAreRemovedWhenTheCasterDies () =
+    let statuses =
+        ["outerplane-taunt"; "outerplane-stun"] |> List.map (fun id ->
+            let path = System.IO.Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane/statuses", id + ".battle")
+            path, System.IO.File.ReadAllText path)
+    let source = """
+      (unit caster (stats (speed 100) (max_hp 100))
+       (skill apply-both (input_targets enemies 1)
+        (effect debuffs (each chosen (apply outerplane-taunt) (apply outerplane-stun)))
+        (effect self-cost (targets self (defeat self-cost)))))
+      (unit dummy (stats (speed 1) (max_hp 1000)) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a caster blue (gauge 100)) (fighter ally dummy blue) (fighter b dummy red)
+       (act a apply-both b))"""
+    let result = Dsl.loadMany (statuses @ ["common-control.battle",source]) |> ok |> Scenario.run |> ok
+    eq ["outerplane-stun"; "outerplane-taunt"]
+        (result.Events |> List.choose (function StatusRemoved("b",id,_,SourceDeath) -> Some id | _ -> None) |> List.sort)
+
+[<TestCase(777, "outerplane-stun", false)>]
+[<TestCase(781, "outerplane-defense-up", false)>]
+[<TestCase(783, "outerplane-effectiveness-up", true)>]
+let allEnemyAttackRetainsAreaWhenOnlyOneEnemyRemains id status granted =
+    let source = $"""
+      (unit attacker (stats (speed 100) (max_hp 2000))
+       (skill area (slot 1) (input_targets none) (effect hit (targets enemies (damage 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a attacker blue (gauge 100) {rank "weapon" id 4})
+       (fighter b dummy red) (act a area))"""
+    let result = Dsl.loadMany ["single-survivor-area.battle", source] |> ok |> Scenario.run |> ok
+    eq granted (has "a" status result.State)
+    eq [] (application status result.Events)
+
+[<TestCase("one", true)>]
+[<TestCase("team", false)>]
+let aggressionRecognizesAutomaticallyTargetedSupport action granted =
+    let source = $"""
+      (unit supporter (stats (speed 100) (max_hp 2000))
+       (skill one (skill_class non_attack) (input_targets none) (effect heal (targets (lowest other_allies hp_ratio) (heal 10))))
+       (skill team (skill_class non_attack) (input_targets none) (effect heal (targets allies (heal 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a supporter blue (gauge 100) {rank "weapon" 781 4})
+       (fighter p dummy blue (hp 100)) (fighter b dummy red) (act a {action}))"""
+    let result = Dsl.loadMany ["automatic-support.battle", source] |> ok |> Scenario.run |> ok
+    eq granted (has "a" "outerplane-defense-up" result.State)
+
+[<TestCase("chain", "ChainMember")>]
+[<TestCase("dual", "Assist")>]
+let derisionSkipsChainAndDualButWorksOnTheOrdinaryAttack action expectedKind =
+    let equipment = rank "weapon" 770 4
+    let source = $"""
+      (unit attacker (stats (speed 100) (max_hp 2000))
+       (skill chain (input_targets enemies 1) (chain_cost 10)
+        (effect hit (targets chosen (damage 10)))
+        (effect join (targets other_allies (chain_member joined))))
+       (skill dual (input_targets enemies 1)
+        (effect hit (targets chosen (damage 10)))
+        (effect join (targets other_allies (assist)))))
+      (unit partner (stats (speed 1) (max_hp 2000))
+       (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 10))))
+       (skill joined (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1) (team_cp blue 10)
+       (fighter a attacker blue (gauge 100) (effectiveness 500) {equipment})
+       (fighter p partner blue (effectiveness 500) {equipment})
+       (fighter b dummy red (ap 100)) (act a {action} b))"""
+    let result = Dsl.loadMany ["derision-automatic.battle", source] |> ok |> Scenario.run |> ok
+    eq true (result.Events |> List.exists (function
+        | SkillUsed trace -> trace.Action.ActorId = "p" && string trace.Action.Kind = expectedKind
+        | _ -> false))
+    eq (if action = "chain" then 100 else 70) result.State.Units["b"].ActionPoints

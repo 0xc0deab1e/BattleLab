@@ -90,6 +90,9 @@ module TriggerEvaluator =
               let action = { action with ActorId = owner }
               match roles.TriggerEvent with
               | Some signal when (eventKind signal.Event = Some trigger.Event ||
+                                  (trigger.Event = OnBeforeSkillEffects &&
+                                   effects.IsSome && trigger.Source = Owner && trigger.Performer = EffectOwner &&
+                                   (match signal.Event with ActionStarted source -> PendingAction.usesSkill source | _ -> false)) ||
                                   (trigger.Event = OnDebuffApplied && debuffApplied signal.Event) ||
                                   (trigger.Event = OnCounterSkillFinished && counterSkillFinished signal.Event) ||
                                   (trigger.Event = OnAttackContact && (match signal.Event with AttackHit hit -> hit.Result.Context.Profile.Kind = AttackDamageKind | _ -> false)))
@@ -110,6 +113,7 @@ module TriggerEvaluator =
           Targets =
               trigger.Targets |> Option.map (fun target state action roles ->
                   EffectEvaluator.resolveTargetsForExecution state action roles target)
+          BeforeSkillEffects = trigger.Event = OnBeforeSkillEffects
           Effects = effects }
 
     let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =

@@ -728,12 +728,18 @@ module DamageCoverage =
 
 exception internal ProbabilityEventBoundary of Rational * BattleEvent list
 
+type ActionBoundaryTargets =
+    { ResolvedIds: string list
+      IsAttack: bool
+      IsArea: bool }
+
 type TriggerEvent =
     { Event: BattleEvent
       TurnSource: TurnSource option
       SourceId: string option
       TargetId: string option
       Origin: ActionTrace option
+      ActionTargets: ActionBoundaryTargets option
       Damage: DamageContext option }
 
 type WeaknessRounding = RoundDown | RoundUp
@@ -891,6 +897,7 @@ type internal TriggerPlan =
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
       Probability: (BattleState -> PendingAction -> EffectRoles -> Result<Rational, EffectEvaluationError>) option
       Targets: (BattleState -> PendingAction -> EffectRoles -> Result<TargetResolution, EffectEvaluationError>) option
+      BeforeSkillEffects: bool
       Effects: (PendingAction -> EffectStep list) option }
 
 type internal CompiledStatus =
@@ -914,6 +921,7 @@ type ActionContract =
       BasicSkill: string -> string option
       AssistSkill: string -> string option
       SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>
+      SkillTargets: BattleState -> PendingAction -> EffectRoles -> ActionBoundaryTargets
       SkillInSlot: string -> int -> string option
       EquipmentDamageRates: DamageRateEvaluator list
       CooldownSkills: string -> string list

@@ -220,6 +220,39 @@ module internal NormalEquipment =
                     let effect = gauge amount
                     gate, { Trigger.create "passive" OnSkillUsed effect with
                                 Source = OtherAlly; Condition = Some condition; Limit = PerTurns(OwnerTurns, 2, 1) }), []
+            | NormalEquipmentEffect.Derision ->
+                let allowedType =
+                    Not(Or(EventChainOpener, Or(EventActionKindIs ChainMember, EventActionKindIs Assist)))
+                let condition = And(EventActionIsAttack, allowedType)
+                let targets = Target.create EventActionTargets
+                recoveryPassive (fun amount ->
+                    let policy =
+                        { ApplicationPolicy.create ActionPointReduction with
+                            Activation = Some(chance amount); ResistanceBonus = Some(number 0) }
+                    let effect = ForEachTarget(targets, Attempt(policy, Execute(ChangeActionPoints(number -30))))
+                    { Trigger.create "passive" OnBeforeSkillEffects effect with Source = Owner; Condition = Some condition })
+            | NormalEquipmentEffect.RecklessnessAggression ->
+                recoveryPassive (fun amount ->
+                    buffProc OnBeforeSkillEffects Owner AnySubject (Some EventActionHasSingleTarget)
+                        (PerTurns(OwnerTurns, 2, 1)) amount (apply Self "outerplane-defense-up" 1))
+            | NormalEquipmentEffect.RecklessnessPrecision ->
+                let targets = Target.create EventActionTargets
+                let allEnemies = Compare(TargetCount targets, Equal, TargetCount(Target.create Enemies))
+                let condition = And(EventActionIsAttack, And(EventActionIsArea, And(Not(IsEmpty targets), allEnemies)))
+                recoveryPassive (fun amount ->
+                    buffProc OnBeforeSkillEffects Owner AnySubject (Some condition) Unlimited amount
+                        (apply Self "outerplane-effectiveness-up" 1))
+            | NormalEquipmentEffect.IrritationInducer | NormalEquipmentEffect.Shock ->
+                let status =
+                    if definition.Effect = NormalEquipmentEffect.Shock then "outerplane-stun" else "outerplane-taunt"
+                let targets = Target.create EventActionTargets
+                let condition = And(EventActionIsAttack, And(EventActionHasSingleTarget, Not(IsEmpty targets)))
+                recoveryPassive (fun amount ->
+                    let policy =
+                        { ApplicationPolicy.create (StatusEffect status) with
+                            Activation = Some(chance amount); ResistanceBonus = Some(number 0) }
+                    let effect = ForEachTarget(targets, Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number 1))))
+                    { Trigger.create "passive" OnActionFinished effect with Source = Owner; Condition = Some condition })
             | NormalEquipmentEffect.Scorching ->
                 tiers |> List.map (fun (gate, amount) -> gate, statusProc "outerplane-burn" 2 EventHasSingleTarget amount), []
             | NormalEquipmentEffect.Hunt ->
@@ -415,7 +448,7 @@ module internal NormalEquipment =
         ["outerplane-burn"; "outerplane-chain-marked"; "outerplane-bleed"; "outerplane-defense-up"
          "outerplane-speed-up"; "outerplane-attack-up"; "outerplane-debuff-immunity"; "outerplane-effect-resistance"
          "outerplane-critical-damage-up"; "outerplane-critical-up"; "outerplane-critical-damage-down"
-         "outerplane-effectiveness-up"; "outerplane-penetration-up"]
+         "outerplane-effectiveness-up"; "outerplane-penetration-up"; "outerplane-taunt"; "outerplane-stun"]
         |> List.map (fun id ->
             let resource = $"BattleLab.NormalEquipment.{id}.battle"
             use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)

@@ -793,6 +793,9 @@ module Scenario =
                         if active then Some(DamagePolicy.apply (defaultArg current skill.DamagePolicy) rule.Patches) else current)
                 rules |> List.fold (fun result rule -> Result.bind (fun current -> resolve current rule) result) (Ok None)
                 |> Result.map (fun policy -> (defaultArg policy skill.DamagePolicy).IsArea, skill.Classification, policy)
+              SkillTargets = fun state action roles ->
+                let skill = variant action.ActorId action.Choice
+                EffectEvaluator.resolveSkillTargets state action roles skill.Classification (Sequence(List.map snd skill.Effects))
               SkillInSlot = fun actor slot -> Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind slot unit.Definition.SkillSlots)
               EquipmentDamageRates =
                   scenario.Units |> List.choose (fun unit ->
