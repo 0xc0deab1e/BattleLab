@@ -373,8 +373,11 @@ module internal BuffApplication =
             | _ -> Set.singleton NewBuff
         blocked target definition.Category changes
 
+type BattleMode = PvE | PvP
+
 type BattleState =
-    { Units: Map<string, BattleUnit>
+    { Mode: BattleMode
+      Units: Map<string, BattleUnit>
       TeamStatRates: Map<string, Map<TeamStatEffect, int>>
       TeamChainPoints: Map<TeamId, int>
       TeamChainPointLimits: Map<TeamId, int>
@@ -776,9 +779,12 @@ type EffectEvaluationError =
     | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational
 
-type DamageRateContribution = IncreaseDamageRate of bigint | ReduceDamageRate of bigint
+type DamageRateContribution =
+    | IncreaseDamageRate of bigint
+    | IncreaseNonCriticalDamageRate of bigint
+    | ReduceDamageRate of bigint
 
-type DamageRateEvaluator = EffectRoles -> PendingAction -> bool -> BattleState -> BattleUnit -> Result<DamageRateContribution list, EffectEvaluationError>
+type DamageRateEvaluator = EffectRoles -> PendingAction -> bool -> bool -> BattleState -> BattleUnit -> Result<DamageRateContribution list, EffectEvaluationError>
 
 type TargetResolution =
     { TargetIds: string list

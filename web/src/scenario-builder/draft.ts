@@ -209,7 +209,8 @@ export function chainParticipants(draft: Draft, catalog: Catalog) {
 export function modeDeclarations(draft: Draft, catalog: Catalog, chain = chainParticipants(draft, catalog)) {
     if (!draft.mode || draft.mode === 'custom') return [];
     for (const id of apRules) if (!catalog.rules.some(row => row.id === id)) throw new Error('직업별 AP 공용 규칙을 불러오세요.');
-    const rules = apRules.map(id => '(enable_rule ' + id + ')');
+    const combatMode = draft.mode === 'pvp' ? 'pvp' : 'pve';
+    const rules = ['(battle_mode ' + combatMode + ')', ...apRules.map(id => '(enable_rule ' + id + ')')];
     if (draft.mode === 'pvp') {
         // Omitting a pool does not disable innate/equipment CP writes; cap existing writes instead.
         return [...rules, ...draft.teams.filter(team => draft.participants.some(p => p.team === team))

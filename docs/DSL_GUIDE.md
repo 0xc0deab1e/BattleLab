@@ -38,6 +38,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(initial_gauge_random on)`은 설정된 각 초기 AG에 독립 균등 0~5%p를 한 번 더한다. `off`와 생략은 기존 초기 AG와 난수 소비를 유지한다. Seed와 Exact는 같은 1%p 간격 유한 격자에서 계산한다. 정산은 인스턴스 ID 순으로 입장 효과보다 앞서고, 이후 기존 AG 및 속도 규칙을 사용한다. 2023 도움말 인용과 2024 가이드의 범위가 다르므로 이 격자와 입장 순서는 개발 가정이다. [#597 합성 검산과 근거](https://github.com/0xc0deab1e/BattleLab/issues/597)
 
+`(battle_mode pvp)`는 PvP 전투 문맥을 선언한다. `(battle_mode pve)`와 생략은 PvE로 해석한다. 모드 프리셋은 해당 모드를 선언하며, CP 상한과 AP 규칙은 독립적으로 설정한다. 이 문맥은 장비 후보나 상대 가설을 재조립할 때도 적용된다.
+
 ## 효과와 상태
 
 `(targets self (spend_hp VALUE))`는 행동자의 HP를 직접 지불하고 `hp_cost_paid`와 `hp_changed`를 남긴다. 성공 뒤 HP가 1 이상이어야 하며 지불할 수 없으면 행동 실행에 오류를 반환한다. 스킬 사용 가능 조건에는 `select_when`으로 필요한 HP를 지정할 수 있다. 이 비용에는 실드, 피해 감소, 피해 분담 및 공격 반응을 적용하지 않는다.

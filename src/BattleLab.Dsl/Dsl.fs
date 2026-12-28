@@ -354,6 +354,12 @@ module Dsl =
         | Percentage,_ -> fail n "Gauge percentage points use %p"
         | _,expr -> expr
 
+    let private battleMode node =
+        match atom node with
+        | "pve" -> PvE
+        | "pvp" -> PvP
+        | _ -> fail node "Expected pve or pvp"
+
     let private damageScope node =
         match atom node with "area" -> true | "single" -> false | _ -> fail node "Expected single or area"
 
@@ -1622,7 +1628,7 @@ module Dsl =
             let recovery = NormalEquipment.recoveryStatuses |> List.filter (fun item -> not (Set.contains item.Policy.Id knownStatuses))
             let statuses = authoredStatuses @ fallbacks @ recovery @ NormalEquipment.stackStatuses
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
-            let opts = byName ["seed";"max_turns";"initial_gauge_random"] plain
+            let opts = byName ["seed";"max_turns";"initial_gauge_random";"battle_mode"] plain
             let randomizeGauge =
                 arg loc "initial_gauge_random" opts
                 |> Option.map (fun node ->
@@ -1844,7 +1850,8 @@ module Dsl =
                         Some(id,{SkillId = key; BurstLevel = level; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
-            Result.Ok { Seed = seed; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
+            let mode = arg loc "battle_mode" opts |> Option.map battleMode |> Option.defaultValue PvE
+            Result.Ok { Seed = seed; Mode = mode; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
                         ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
                         EnabledChainOpeners = enabledChains; Statuses = statuses; Actions = actions }
 

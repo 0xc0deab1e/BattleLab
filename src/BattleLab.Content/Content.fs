@@ -380,6 +380,7 @@ type EnabledChainOpener =
 
 type Scenario =
     { Seed: uint64
+      Mode: BattleMode
       RandomizeInitialGauge: bool
       MaxTurns: int
       Units: ConfiguredUnit list
@@ -774,7 +775,7 @@ module Scenario =
                         let pools = scenario.ChainPointPools |> Map.filter (fun _ pool -> pool.Initial > 0) |> Map.map (fun _ pool -> pool.Initial)
                         let limits = scenario.ChainPointPools |> Map.toSeq |> Seq.choose (fun (team, pool) ->
                             pool.Maximum |> Option.map (fun limit -> team, limit)) |> Map.ofSeq
-                        Ok (EffectiveStats.reconcileTeamStats { state with Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits }))
+                        Ok (EffectiveStats.reconcileTeamStats { state with Mode = scenario.Mode; Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits }))
 
         let contract =
             { HasSkill = fun kind actor id ->
@@ -803,10 +804,10 @@ module Scenario =
                                                          Amount = number 400 }
                           let withProtection = EffectEvaluator.compileDamageRates (Some owner) (protection :: rules)
                           let withoutProtection = EffectEvaluator.compileDamageRates (Some owner) rules
-                          Some(fun roles action isBasicSkill state target ->
+                          Some(fun roles action isBasicSkill isArea state target ->
                               let evaluate =
                                   if state.Units[action.ActorId].Team <> target.Team then withProtection else withoutProtection
-                              evaluate roles action isBasicSkill state target)
+                              evaluate roles action isBasicSkill isArea state target)
                       elif rules.IsEmpty then None
                       else Some(EffectEvaluator.compileDamageRates (Some owner) rules))
               CooldownSkills = fun actor ->

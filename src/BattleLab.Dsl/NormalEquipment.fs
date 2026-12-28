@@ -106,9 +106,10 @@ module internal NormalEquipment =
                 let rank = { Stars = None; Enhancement = None; Breakthrough = Some tier }
                 Some(EquipmentAtLeast(id, rank, None)), permille)
             |> Seq.toList
-        let damage condition =
+        let damageFor scope condition =
             tiers |> List.map (fun (gate, amount) ->
-                gate, "passive", (OwnDamageRate, { Condition = And(enemy, condition); Amount = number amount }))
+                gate, "passive", (scope, { Condition = condition; Amount = number amount }))
+        let damage condition = damageFor OwnDamageRate (And(enemy, condition))
         let recoveryPassive (makeTrigger: int -> Trigger) =
             tiers |> List.map (fun (gate, amount) -> gate, makeTrigger amount), []
         let ratioPermille amount = Number(Rational.ofDecimal (decimal amount / 1000m))
@@ -120,6 +121,11 @@ module internal NormalEquipment =
         let passives, damageRates =
             match definition.Effect with
             | NormalEquipmentEffect.Devotion -> [], []
+            | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
+            | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
+            | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
+            | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
+            | NormalEquipmentEffect.Infraction -> [], damageFor OwnNonCriticalDamageRate enemy
             | NormalEquipmentEffect.Reliability ->
                 let basic = And(ActionIsBasicSkill, Not(Or(ActionKindIs Assist, ActionKindIs ChainMember)))
                 [], damage basic

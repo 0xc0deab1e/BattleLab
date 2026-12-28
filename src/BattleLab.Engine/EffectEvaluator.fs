@@ -415,6 +415,7 @@ module EffectEvaluator =
                     | PolicyAttackContact(_, _, _, _, policy) -> policy.IsArea
                     | _ -> signal.Origin |> Option.exists _.IsArea) |> Ok
         | ActionIsArea -> Ok context.IsArea
+        | BattleModeIs mode -> Ok(context.State.Mode = mode)
         | ActionIsBasicSkill -> Ok context.IsBasicSkill
         | EventHasSingleTarget ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.exists (fun trace ->
@@ -516,19 +517,23 @@ module EffectEvaluator =
                     | _ -> Error(InvalidEffectValue("targets hit", targets))))
 
     let compileDamageRates ownerId modifiers : DamageRateEvaluator =
-        fun roles action isBasicSkill state target ->
+        fun roles action isBasicSkill isArea state target ->
             let owner = state.Units[defaultArg ownerId action.ActorId]
             let actor = state.Units[action.ActorId]
             let eligible (scope, _) =
                 match scope with
-                | OwnDamageRate -> owner.Id = actor.Id
+                | OwnDamageRate | OwnNonCriticalDamageRate -> owner.Id = actor.Id
                 | OtherAlliesDamageRate -> owner.Id <> actor.Id && owner.Team = actor.Team && LifeFilter.matches LivingOnly owner
                 | ReceivedDamageReduction -> owner.Id = target.Id
             let context =
                 { initial action state [] { roles with OwnerId = owner.Id } with
-                    CurrentTarget = Some target; IsBasicSkill = isBasicSkill }
+                    CurrentTarget = Some target; IsBasicSkill = isBasicSkill; IsArea = isArea }
             modifiers |> List.filter eligible |> traverse (fun (scope, (modifier: DamageRateModifier)) ->
-                let contribution = if scope = ReceivedDamageReduction then ReduceDamageRate else IncreaseDamageRate
+                let contribution =
+                    match scope with
+                    | ReceivedDamageReduction -> ReduceDamageRate
+                    | OwnNonCriticalDamageRate -> IncreaseNonCriticalDamageRate
+                    | _ -> IncreaseDamageRate
                 condition context modifier.Condition |> Result.bind (fun applies ->
                     if applies then readInteger context modifier.Amount |> Result.map contribution else Ok (contribution 0I)))
 
@@ -558,11 +563,12 @@ module EffectEvaluator =
             traverse (conditionalDamageRate context) skill.RateBonuses
             |> Result.bind (fun local ->
                 runtime.DamageRatesFor actor
-                |> traverse (fun evaluate -> evaluate context.Roles context.Action runtime.IsBasicSkill state target)
+                |> traverse (fun evaluate -> evaluate context.Roles context.Action runtime.IsBasicSkill context.IsArea state target)
                 |> Result.map (fun contributions ->
-                    List.concat contributions |> List.fold (fun (increases, reductions) -> function
-                        | IncreaseDamageRate amount -> amount :: increases, reductions
-                        | ReduceDamageRate amount -> increases, amount :: reductions) (local, [])))
+                    List.concat contributions |> List.fold (fun (increases, nonCritical, reductions) -> function
+                        | IncreaseDamageRate amount -> amount :: increases, nonCritical, reductions
+                        | IncreaseNonCriticalDamageRate amount -> increases, amount :: nonCritical, reductions
+                        | ReduceDamageRate amount -> increases, nonCritical, amount :: reductions) (local, [], [])))
         let basis =
             match skill.AttackBasis with
             | UseAttack -> Ok(truncate (attackStat AttackStat))
@@ -582,8 +588,9 @@ module EffectEvaluator =
                 evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         attackStats |> Result.bind (fun stats ->
-                          rateBonuses () |> Result.map (fun (bonuses, reductions) ->
+                          rateBonuses () |> Result.map (fun (bonuses, nonCritical, reductions) ->
                             let rate outcome =
+                                let bonuses = if outcome = CriticalHit then bonuses else bonuses @ nonCritical
                                 QuantifiedDamage.damageRate false outcome
                                     (toPermille stats.CriticalDamage) (toPermille (defendStat CriticalDamageReductionStat))
                                     (toPermille stats.DamageIncrease :: bigint context.Action.AssistDamageRate :: bonuses)
