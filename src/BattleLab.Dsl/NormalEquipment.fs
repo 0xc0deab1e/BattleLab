@@ -376,6 +376,22 @@ module internal NormalEquipment =
                 recoveryPassive (fun amount ->
                     let cleanse = ForTargets(self, ClearDebuffs(Some 1))
                     { Trigger.create "passive" OnTurnStarted cleanse with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerTurns(OwnerTurns, 1, 1) })
+            | NormalEquipmentEffect.Courage ->
+                recoveryPassive (fun amount ->
+                    let shortened = ForTargets(self, ShortenDebuffs(number 1))
+                    let weakened = Compare(StatusCount(EffectOwner, Debuff), Greater, number 0)
+                    { Trigger.create "passive" OnTurnEnded shortened with
+                        Source = Enemy; Condition = Some weakened; Probability = Some(chance amount)
+                        Limit = Activation.perTurns 1 1
+                        // A passive duration reduction does not require the wearer to be able to act.
+                        Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } })
+            | NormalEquipmentEffect.RecklessnessBlessing ->
+                recoveryPassive (fun interval ->
+                    let stealth = ForTargets(lowestHpAlly, ApplyDefinedFor("fatal-stealth", number 0, number 1))
+                    let burst123 = And(burst, Compare(EventBurstLevel, LessOrEqual, number 3))
+                    { Trigger.create "passive" OnActionFinished stealth with
+                        Source = Owner; Condition = Some burst123
+                        Limit = Activation.perTurns interval 1 })
             | NormalEquipmentEffect.Resonance ->
                 recoveryPassive (fun amount ->
                     let barrier = ForTargets(lowestHpAlly, ApplyDefined("outerplane-normal-gear-resonance", scaledStat CurrentTarget MaxHp amount))
@@ -448,7 +464,7 @@ module internal NormalEquipment =
         ["outerplane-burn"; "outerplane-chain-marked"; "outerplane-bleed"; "outerplane-defense-up"
          "outerplane-speed-up"; "outerplane-attack-up"; "outerplane-debuff-immunity"; "outerplane-effect-resistance"
          "outerplane-critical-damage-up"; "outerplane-critical-up"; "outerplane-critical-damage-down"
-         "outerplane-effectiveness-up"; "outerplane-penetration-up"; "outerplane-taunt"; "outerplane-stun"]
+         "outerplane-effectiveness-up"; "outerplane-penetration-up"; "outerplane-taunt"; "outerplane-stun"; "fatal-stealth"]
         |> List.map (fun id ->
             let resource = $"BattleLab.NormalEquipment.{id}.battle"
             use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
