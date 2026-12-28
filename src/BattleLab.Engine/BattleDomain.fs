@@ -730,7 +730,8 @@ exception internal ProbabilityEventBoundary of Rational * BattleEvent list
 
 type ActionBoundaryTargets =
     { ResolvedIds: string list
-      IsAttack: bool }
+      IsAttack: bool
+      IsArea: bool }
 
 type TriggerEvent =
     { Event: BattleEvent
@@ -888,7 +889,6 @@ type internal TriggerPlan =
       Action: PendingAction
       Limit: ActivationLimit
       UsesBasicCounter: bool
-      BeforeSkillEffects: bool
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool
@@ -897,6 +897,7 @@ type internal TriggerPlan =
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
       Probability: (BattleState -> PendingAction -> EffectRoles -> Result<Rational, EffectEvaluationError>) option
       Targets: (BattleState -> PendingAction -> EffectRoles -> Result<TargetResolution, EffectEvaluationError>) option
+      BeforeSkillEffects: bool
       Effects: (PendingAction -> EffectStep list) option }
 
 type internal CompiledStatus =

@@ -615,3 +615,58 @@ let commonStunAndTauntAreRemovedWhenTheCasterDies () =
     let result = Dsl.loadMany (statuses @ ["common-control.battle",source]) |> ok |> Scenario.run |> ok
     eq ["outerplane-stun"; "outerplane-taunt"]
         (result.Events |> List.choose (function StatusRemoved("b",id,_,SourceDeath) -> Some id | _ -> None) |> List.sort)
+
+[<TestCase(777, "outerplane-stun", false)>]
+[<TestCase(781, "outerplane-defense-up", false)>]
+[<TestCase(783, "outerplane-effectiveness-up", true)>]
+let allEnemyAttackRetainsAreaWhenOnlyOneEnemyRemains id status granted =
+    let source = $"""
+      (unit attacker (stats (speed 100) (max_hp 2000))
+       (skill area (slot 1) (input_targets none) (effect hit (targets enemies (damage 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a attacker blue (gauge 100) {rank "weapon" id 4})
+       (fighter b dummy red) (act a area))"""
+    let result = Dsl.loadMany ["single-survivor-area.battle", source] |> ok |> Scenario.run |> ok
+    eq granted (has "a" status result.State)
+    eq [] (application status result.Events)
+
+[<TestCase("one", true)>]
+[<TestCase("team", false)>]
+let aggressionRecognizesAutomaticallyTargetedSupport action granted =
+    let source = $"""
+      (unit supporter (stats (speed 100) (max_hp 2000))
+       (skill one (skill_class non_attack) (input_targets none) (effect heal (targets (lowest other_allies hp_ratio) (heal 10))))
+       (skill team (skill_class non_attack) (input_targets none) (effect heal (targets allies (heal 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+       (fighter a supporter blue (gauge 100) {rank "weapon" 781 4})
+       (fighter p dummy blue (hp 100)) (fighter b dummy red) (act a {action}))"""
+    let result = Dsl.loadMany ["automatic-support.battle", source] |> ok |> Scenario.run |> ok
+    eq granted (has "a" "outerplane-defense-up" result.State)
+
+[<TestCase("chain", "ChainMember")>]
+[<TestCase("dual", "Assist")>]
+let derisionSkipsChainAndDualButWorksOnTheOrdinaryAttack action expectedKind =
+    let equipment = rank "weapon" 770 4
+    let source = $"""
+      (unit attacker (stats (speed 100) (max_hp 2000))
+       (skill chain (input_targets enemies 1) (chain_cost 10)
+        (effect hit (targets chosen (damage 10)))
+        (effect join (targets other_allies (chain_member joined))))
+       (skill dual (input_targets enemies 1)
+        (effect hit (targets chosen (damage 10)))
+        (effect join (targets other_allies (assist)))))
+      (unit partner (stats (speed 1) (max_hp 2000))
+       (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 10))))
+       (skill joined (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 10)))))
+      (unit dummy (stats (max_hp 2000) (speed 1)) (skill wait))
+      (scenario (seed 7) (max_turns 1) (team_cp blue 10)
+       (fighter a attacker blue (gauge 100) (effectiveness 500) {equipment})
+       (fighter p partner blue (effectiveness 500) {equipment})
+       (fighter b dummy red (ap 100)) (act a {action} b))"""
+    let result = Dsl.loadMany ["derision-automatic.battle", source] |> ok |> Scenario.run |> ok
+    eq true (result.Events |> List.exists (function
+        | SkillUsed trace -> trace.Action.ActorId = "p" && string trace.Action.Kind = expectedKind
+        | _ -> false))
+    eq (if action = "chain" then 100 else 70) result.State.Units["b"].ActionPoints

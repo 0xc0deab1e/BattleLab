@@ -1595,7 +1595,9 @@ module Battle =
         let skillTargets =
             execution.ActionContract
             |> Option.filter (fun _ -> PendingAction.usesSkill action)
-            |> Option.map (fun contract -> contract.SkillTargets execution.State action roles)
+            |> Option.map (fun contract ->
+                let targets = contract.SkillTargets execution.State action roles
+                { targets with IsArea = area || targets.IsArea })
         let started =
             observeWithTargets rules origin None false skillTargets (ActionStarted action)
                 { execution with NextActionOrdinal = ordinal
@@ -1671,20 +1673,22 @@ module Battle =
                     updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
                 | _ -> current
             let isSkill = PendingAction.usesSkill action
-            let contacts =
+            let contactRows =
                 if not isSkill then []
                 else
                     let team = settled.State.Units[action.ActorId].Team
                     newEvents execution.Events settled
                     |> List.choose (function
                         | UnquantifiedAttackHit(contact, id, _) | CriticalAttackContact(contact, id, _, _)
-                        | PolicyAttackContact(contact, id, _, _, _) when contact.Id = trace.Id -> Some id
+                            when contact.Id = trace.Id -> Some(id, contact.IsArea)
+                        | PolicyAttackContact(contact, id, _, _, policy) when contact.Id = trace.Id -> Some(id, policy.IsArea)
                         | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind
                                               && info.Result.Context.Transfer.IsNone
-                                              && (info.Result.Context.Origin |> Option.exists (fun contact -> contact.Id = trace.Id)) -> Some info.TargetId
+                                              && (info.Result.Context.Origin |> Option.exists (fun contact -> contact.Id = trace.Id)) ->
+                            Some(info.TargetId, info.Result.Context.Profile.Policy.IsArea)
                         | _ -> None)
-                    |> List.distinct
-                    |> List.filter (fun id -> settled.State.Units[id].Team <> team)
+                    |> List.filter (fun (id, _) -> settled.State.Units[id].Team <> team)
+            let contacts = contactRows |> List.map fst |> List.distinct
             let afterCharges =
                 contacts
                 |> List.fold (fun current id ->
@@ -1706,7 +1710,8 @@ module Battle =
             let finishedTargets =
                 if not isSkill then None
                 elif not contacts.IsEmpty || (skillTargets |> Option.exists _.IsAttack) then
-                    Some { ResolvedIds = contacts; IsAttack = true }
+                    Some { ResolvedIds = contacts; IsAttack = true
+                           IsArea = List.exists snd contactRows || area || (skillTargets |> Option.exists _.IsArea) }
                 else skillTargets
             observeWithTargets rules origin None false finishedTargets (ActionFinished action) afterCharges
 

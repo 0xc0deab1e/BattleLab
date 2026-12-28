@@ -233,6 +233,7 @@ module Dsl =
         | "event_area", [] -> EventWasArea
         | "event_action_single_target", [] -> EventActionHasSingleTarget
         | "event_action_attack", [] -> EventActionIsAttack
+        | "event_action_area", [] -> EventActionIsArea
         | "event_single_target", [] -> EventHasSingleTarget
         | "action_area", [] -> ActionIsArea
         | "event_skill_class", [kind] ->

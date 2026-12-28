@@ -112,6 +112,7 @@ module EffectAst =
         | BattleModeIs of BattleMode
         | EventActionHasSingleTarget
         | EventActionIsAttack
+        | EventActionIsArea
         | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat

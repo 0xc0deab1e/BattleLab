@@ -80,7 +80,6 @@ module TriggerEvaluator =
           Action = action
           Limit = trigger.Limit
           UsesBasicCounter = usesBasic
-          BeforeSkillEffects = trigger.Event = OnBeforeSkillEffects
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus
@@ -114,6 +113,7 @@ module TriggerEvaluator =
           Targets =
               trigger.Targets |> Option.map (fun target state action roles ->
                   EffectEvaluator.resolveTargetsForExecution state action roles target)
+          BeforeSkillEffects = trigger.Event = OnBeforeSkillEffects
           Effects = effects }
 
     let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =

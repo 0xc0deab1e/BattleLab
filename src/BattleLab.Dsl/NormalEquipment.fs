@@ -213,7 +213,7 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.RecklessnessPrecision ->
                 let targets = Target.create EventActionTargets
                 let allEnemies = Compare(TargetCount targets, Equal, TargetCount(Target.create Enemies))
-                let condition = And(EventActionIsAttack, And(EventWasArea, And(Not(IsEmpty targets), allEnemies)))
+                let condition = And(EventActionIsAttack, And(EventActionIsArea, And(Not(IsEmpty targets), allEnemies)))
                 recoveryPassive (fun amount ->
                     buffProc OnBeforeSkillEffects Owner AnySubject (Some condition) Unlimited amount
                         (apply Self "outerplane-effectiveness-up" 1))

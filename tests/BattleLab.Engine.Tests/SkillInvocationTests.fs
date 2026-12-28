@@ -326,7 +326,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
           IsChainOpener = fun _ _ -> false
           SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
-          SkillTargets = fun _ action _ -> { ResolvedIds = action.Choice.Targets; IsAttack = false }
+          SkillTargets = fun _ action _ -> { ResolvedIds = action.Choice.Targets; IsAttack = false; IsArea = false }
           SkillInSlot = fun _ _ -> None
           EquipmentDamageRates = []
           AssistSkill = fun _ -> None
