@@ -16,7 +16,7 @@ internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionar
 }
 internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit, string? MainGroup);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
-    bool CombatOnly, int? LevelThreshold);
+    bool CombatOnly, int? LevelThreshold, string? TargetElement = null);
 internal sealed record SetCombatEffect(string Key, string? Type, string? Apply, string? Target, int? Value, string? Stat, string? Condition);
 internal sealed record SetTier(int Level, int[] Breakthroughs, Option? Two, Option? Four, bool IgnoreLowSet,
     SetCombatEffect[] TwoCombat, SetCombatEffect[] FourCombat);
@@ -258,7 +258,8 @@ public static class StaticImport
                 return null;
             }
             return new(stat ?? "", apply ?? "", row.Property("v").Number(), buff, row.Property("f").Number(),
-                row.Property("max").Number(), row.Property("combatOnly").True(), row.Property("levelThreshold").Nonnegative());
+                row.Property("max").Number(), row.Property("combatOnly").True(), row.Property("levelThreshold").Nonnegative(),
+                row.Property("targetElement").Text());
         }
         Option?[] OptionRows(JsonElement rows, string path) => rows.Rows().Select(row => ReadOption(row, path)).ToArray();
         Dictionary<int, Option> OptionTable(string name) => ById(tables[name], name, ReadOption)

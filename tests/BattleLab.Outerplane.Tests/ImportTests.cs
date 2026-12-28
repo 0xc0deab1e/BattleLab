@@ -248,10 +248,13 @@ public sealed class ImportTests
         Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
     }
 
-    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5)]
-    [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6)]
+    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5, 10)]
+    [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 0)]
+    [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 10)]
+    [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 0)]
+    [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 10)]
     public void ExclusivePreservesCombatOnlyDamageForTheBattleDefinition(
-        int characterId, int optionId, string equipmentId, string uniqueStat, int stars)
+        int characterId, int optionId, string equipmentId, string uniqueStat, int stars, int enhancement)
     {
         var files = TalismanImportFiles();
         var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
@@ -283,14 +286,52 @@ public sealed class ImportTests
         var baseline = ImportRows(files)[characterId];
         files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
         {
-            Fixture.Item(301, characterId, 0, xp: 1000, main: [optionId])
+            Fixture.Item(301, characterId, 0, xp: enhancement * 100, main: [optionId])
         } });
+        files["multi-tier-passives.json"] = $$"""{"{{characterId}}": {} }""";
         var equipped = ImportRows(files)[characterId];
 
-        Assert.That(Equipment(equipped), Is.EqualTo(new[] { equipmentId, equipmentId + "-plus10" }));
-        Assert.That(equipped.GetProperty("equipmentRanks").GetProperty(equipmentId).GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
+        var unsupported = equipped.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()).ToArray();
+        Assert.That(unsupported.Contains(uniqueStat), Is.EqualTo(enhancement > 0));
+        if (characterId is 2000110 or 2000119)
+        {
+            Assert.That(unsupported.Contains("ST_DMG_BOOST"), Is.EqualTo(characterId == 2000110));
+            Assert.That(unsupported, Does.Not.Contain($"multi-tier-passive/{characterId}"));
+        }
+
+        Assert.That(Equipment(equipped), Is.EqualTo(enhancement == 10 ? new[] { equipmentId, equipmentId + "-plus10" } : new[] { equipmentId }));
+        Assert.That(equipped.GetProperty("equipmentRanks").GetProperty(equipmentId).GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
         Assert.That(equipped.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
             "the target-specific rate must not also be included in assembled flat combat stats");
+    }
+
+    [TestCase(10002, 4, 0, null)]
+    [TestCase(10002, 4, 10, null)]
+    [TestCase(10002, 5, 10, "")]
+    [TestCase(10003, 4, 0, "/unquantified-critical")]
+    [TestCase(10003, 4, 10, "/unquantified-critical")]
+    [TestCase(10107, 5, 0, null)]
+    [TestCase(10107, 5, 10, null)]
+    [TestCase(10209, 6, 0, "/dynamic-and-automatic-area")]
+    [TestCase(10209, 6, 10, "/dynamic-and-automatic-area")]
+    [TestCase(10999, 5, 0, "")]
+    public void MultiTierTalismanCoverageKeepsOnlyTheUnimplementedScope(int gearId, int stars, int level, string? gap)
+    {
+        var files = TalismanImportFiles();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[gearId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "ooparts", grade = "test", star = stars });
+        files["equipment.json"] = gear.ToJsonString();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        if (stars != 6) curves[$"ooparts|test|{stars}"] = curves["ooparts|test|6"]!.DeepClone();
+        files["enhance.json"] = enhance.ToJsonString();
+        files["multi-tier-passives.json"] = $$"""{"{{gearId}}": {} }""";
+        files["user_item.json"] = """{"ItemList":[]}""";
+        Assert.That(ImportRows(files)[DeltaId].GetProperty("unsupported").EnumerateArray(), Is.Empty);
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[] { Fixture.Item(301, gearId, 0, xp: level * 100) } });
+        var row = ImportRows(files)[DeltaId];
+        Assert.That(row.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()),
+            Is.EqualTo(gap is null ? Array.Empty<string>() : new[] { $"multi-tier-passive/{gearId}{gap}" }));
     }
 
     [TestCase("talisman", 5, false)]

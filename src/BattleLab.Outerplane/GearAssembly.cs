@@ -27,7 +27,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             if (item.Kind == ItemKind.Equipment && tables.Equipment.TryGetValue(item.DefinitionId, out var definition))
                 resolved.Add((definition, item));
             else Issue("unresolved-equipped-item", $"items/{item.Id}");
-        var slots = resolved.GroupBy(x => x.Definition.Identity.Slot, StringComparer.Ordinal);
+        var slots = resolved.GroupBy(x => SpecGearSpace.SlotKey(x.Definition.Identity.Slot), StringComparer.Ordinal);
         foreach (var slot in slots)
         {
             var available = slot.ToArray();
@@ -44,11 +44,43 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
         ReadSets(selected);
     }
 
+    // These coverage decisions pair the GV802 identity and rank with exercised
+    // Runtime/DSL gates. Unknown identities and invalid ranks keep the broad reason.
+    internal static string? UnresolvedMultiTierPassive(StaticData tables, CharacterInstance character,
+        EquipmentIdentity identity, int? enhancement)
+    {
+        if (!tables.CombatPassives.Contains(identity.Id)) return null;
+        var key = $"multi-tier-passive/{identity.Id}";
+        if (enhancement is not (>= 0 and <= 10)) return key;
+        if (identity.Slot is "talisman" or "ooparts")
+            return (identity.Id, identity.Stars) switch
+            {
+                (10002, 4) or (10107, 5) => null,
+                (10003, 4) => key + "/unquantified-critical",
+                (10209, 6) => key + "/dynamic-and-automatic-area",
+                _ => key
+            };
+        if (identity.Slot == "exclusive" && identity.Stars == 6 && identity.Id == character.EffectiveDefinitionId &&
+            identity.Id is 2000110 or 2000119) return null;
+        return key;
+    }
+
+    private static readonly int[] LunaDarkDamageRates = [170, 175, 180, 185, 191, 197, 203, 209, 216, 223, 230];
+
+    private static bool HasLiveMainOption(CharacterInstance character, EquipmentIdentity identity,
+        int id, string buff, Option active, int level) =>
+        identity is { Id: 2000119, Slot: "exclusive", Stars: 6 } && character.EffectiveDefinitionId == 2000119 &&
+        id == 20119 && buff == "BID_CEQUIP_MAIN_DMG_LIGHT" && level is >= 0 and <= 10 &&
+        active is { Stat: "ST_DMG_BOOST", Apply: "OAT_RATE", CombatOnly: true, TargetElement: "CET_DARK" } &&
+        active.Value == LunaDarkDamageRates[level];
+
     private void ReadItem(CharacterInstance character, EquipmentDefinition definition, ItemInstance item)
     {
         var identity = definition.Identity;
         var path = $"items/{item.Id}";
-        if (tables.CombatPassives.Contains(identity.Id)) deferred.Add(new(path, "multi-tier-passive/" + identity.Id));
+        var resolvedLevel = tables.EnhancementLevel(item);
+        if (UnresolvedMultiTierPassive(tables, character, identity, resolvedLevel) is { } remaining)
+            deferred.Add(new(path, remaining));
         ReadSubOptions(item, path);
         if (item.Experience is null || item.Breakthrough is not { } breakthrough ||
             item.SingularityStep is not { } step || item.SingularityLevel is not { } singularityLevel)
@@ -61,7 +93,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             Issue("missing-equipment-experience-curve", path);
             return;
         }
-        if (tables.EnhancementLevel(item) is not { } level)
+        if (resolvedLevel is not { } level)
         {
             Issue("unknown-equipment-progression", path);
             return;
@@ -84,7 +116,11 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             if (option.Buff is { } buff)
             {
                 if (option.Stat is "ST_HIT_AP" or "ST_KILL_AP" && option is { Factor: { } factor, Max: { } max })
-                    deferred.Add(new(path, option.Stat, Math.Min(level * factor, max)));
+                {
+                    var amount = Math.Min(level * factor, max);
+                    if (amount != 0 || (identity.Id, id) is not ((2000110, 20110) or (2000119, 20119)))
+                        deferred.Add(new(path, option.Stat, amount));
+                }
                 // The fixed Ooparts buff tables have a single row and do not scale with enhancement.
                 if (!tables.Buffs.TryGetValue(buff, out var rows))
                     Issue("missing-buff-enhancement-level", path + "/" + buff);
@@ -94,6 +130,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                     if (index >= rows.Length || rows[index] is not { } active)
                         Issue("missing-buff-enhancement-level", path + "/" + buff);
                     else if (isTalisman && ReadTeamOption(id, identity.Stars, fixedTeamOption, buff, active, path)) { }
+                    else if (HasLiveMainOption(character, identity, id, buff, active, level)) { }
                     else if (!(identity.Id == 2000023 && character.EffectiveDefinitionId == 2000023 && id == 20023 &&
                         buff == "BID_CEQUIP_MAIN_DMG_REDUCE_EARTH" && active is { Stat: "ST_DMG_REDUCE_RATE", CombatOnly: true }))
                         Apply(active, active.Value, Premium, path + "/" + buff); // Cloud Relic's conditional rate is resolved by its combat equipment definition.
