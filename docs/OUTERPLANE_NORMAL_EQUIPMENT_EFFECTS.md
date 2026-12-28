@@ -39,6 +39,7 @@
 | [#665](https://github.com/0xc0deab1e/BattleLab/issues/665) | 회복·약화 해제 | #652 |
 | [#666](https://github.com/0xc0deab1e/BattleLab/issues/666) | 행동·피격·처치·턴 조건 강화 | #652 |
 | [#667](https://github.com/0xc0deab1e/BattleLab/issues/667) | 비공격·아군 광역 사용 AG | #652 |
+| [#694](https://github.com/0xc0deab1e/BattleLab/issues/694) · [#695](https://github.com/0xc0deab1e/BattleLab/issues/695) · [#696](https://github.com/0xc0deab1e/BattleLab/issues/696) | [Splendor·Reincarnation·Solidarity](OUTERPLANE_NORMAL_EQUIPMENT_RECOVERY.md#694696-장신구-개전-보호막부활피해-분담), 27개 동등 ID | 없음 |
 
 일반적인 효과는 기존 DSL로 먼저 구현하고, 실행 문맥이 실제로 부족할 때만 범용 계약을 별도 등록한다. 피해 분담, 부활, 피해 감소 무시, 손실 HP 복합 반격의 합성·선후관계는 그 원본과 기존 계약을 먼저 대조한다. #639 반격 세트가 일반 장비 반격 확률과 어떤 공통 경로를 구성하는지도 확인한다. 현재 분류 결과를 전체 구현 완료나 전체 후속 Issue 목록으로 해석하지 않는다.
 
