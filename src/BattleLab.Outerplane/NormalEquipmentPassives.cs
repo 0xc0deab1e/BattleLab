@@ -55,7 +55,10 @@ public enum NormalEquipmentEffect
     WrathDetermination,
     Payoff,
     Daring,
-    Infraction
+    Infraction,
+    Splendor,
+    Reincarnation,
+    Solidarity
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -230,7 +233,16 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.LostHpSpeed, "accessory",
             Array.AsReadOnly<int>([1801, 93331, 93332, 93333, 9921801, 9931801, 9941801, 9951801, 9961801, 9971801]), LostHpTiers),
         // BID_FESTIVAL_UO_ACC_1 uses ST_BUFF_CHANCE despite the critical damage tooltip.
-        new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers)
+        new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers),
+        new(NormalEquipmentEffect.Splendor, "accessory",
+            Array.AsReadOnly<int>([1032, 1182, 1332, 1482, 1632, 1782, 93161, 93162, 93163]),
+            Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
+        new(NormalEquipmentEffect.Reincarnation, "accessory",
+            Array.AsReadOnly<int>([1019, 1169, 1319, 1469, 1619, 1769, 93091, 93092, 93093]),
+            Array.AsReadOnly<int>([150, 185, 220, 260, 300])),
+        new(NormalEquipmentEffect.Solidarity, "accessory",
+            Array.AsReadOnly<int>([1021, 1171, 1321, 1471, 1621, 1771, 93111, 93112, 93113]),
+            Array.AsReadOnly<int>([150, 187, 225, 262, 300]))
     ]);
 
     private static readonly IReadOnlyDictionary<int, NormalEquipmentPassive> ByDefinition =

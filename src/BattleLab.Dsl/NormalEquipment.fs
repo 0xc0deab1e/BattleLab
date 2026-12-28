@@ -74,6 +74,19 @@ module internal NormalEquipment =
             let payload = ForTargets(Target.create Self, ApplyDefined(statusId, number 0))
             Some(definition, { Trigger.create "passive" OnEnteredBattle payload with Source = Owner })
         match effect with
+        | NormalEquipmentEffect.Solidarity ->
+            let statusId = stackPrefix + "solidarity-" + string permille
+            let definition =
+                { Policy =
+                    { StatusPolicy.create statusId with
+                        Category = Unique; Duration = Permanent; Dispellable = false
+                        EndsOnHolderDeath = true; EndsOnSourceDeath = true
+                        Interceptors = [{ Scope = OtherAllyIncoming; Condition = AnyDamage; Priority = 0
+                                          Intervention = ShareDamageByMaxHp(fraction permille) }] }
+                  Triggers = []; DamageRateModifiers = [] }
+            let payload = ForTargets(Target.create Self, ApplyDefined(statusId, number 0))
+            // The common entry hook supplies a passive status; no re-grant on revival.
+            Some(definition, { Trigger.create "passive" OnEnteredBattle payload with Source = Owner; Limit = PerBattle 1 })
         | NormalEquipmentEffect.Caution -> lostHp "critical-damage" CriticalDamageStat PercentagePointBasis
         | NormalEquipmentEffect.LostHpSpeed -> lostHp "speed" SpeedStat BaseStat
         | NormalEquipmentEffect.LostHpEffectiveness -> lostHp "effectiveness" EffectivenessStat BaseStat
@@ -277,6 +290,23 @@ module internal NormalEquipment =
                 recoveryPassive (fun amount ->
                     let buff = ForTargets(self, ApplyDefinedFor("outerplane-attack-up", number 0, number 1))
                     { Trigger.create "passive" OnEnteredBattle buff with Source = Owner; Probability = Some(ratioPermille amount); Limit = PerBattle 1 })
+            | NormalEquipmentEffect.Splendor ->
+                recoveryPassive (fun amount ->
+                    let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-splendor", scaledStat Actor MaxHp 250))
+                    { Trigger.create "passive" OnEnteredBattle barrier with
+                        Source = Owner; Probability = Some(chance amount); Limit = PerBattle 1 })
+            | NormalEquipmentEffect.Reincarnation ->
+                tiers |> List.mapi (fun tier (gate, amount) ->
+                    let hp = scaledStat Actor MaxHp amount
+                    let revive = ForTargets({ self with Life = DeadOnly },
+                                            Resurrect(IfValue(Compare(hp, Less, number 1), number 1, hp)))
+                    // Same dead-owner eligibility / successful once-per-battle
+                    // activation contract as Leo's exclusive equipment.
+                    gate, { Trigger.create "passive" OnDeath revive with
+                                Target = Owner; Kind = DeathReaction; Limit = PerBattle 1
+                                Probability = Some(chance ([|500; 625; 750; 875; 1000|][tier]))
+                                Eligibility = { Life = DeadOnly; RequiresAction = false; RequiresCooldown = false
+                                                RequiresRevivalAllowed = true } }), []
             | NormalEquipmentEffect.MomentFrozenInTime ->
                 recoveryPassive (fun amount ->
                     let heal = ForTargets(self, RestoreHp(scaledStat Actor MaxHp amount))
@@ -347,7 +377,8 @@ module internal NormalEquipment =
         [ barrier "outerplane-normal-gear-protection" 1
           barrier "outerplane-normal-gear-solidity" 2
           barrier "outerplane-normal-gear-resonance" 1
-          barrier "outerplane-normal-gear-vanguard" 1 ]
+          barrier "outerplane-normal-gear-vanguard" 1
+          barrier "outerplane-normal-gear-splendor" 1 ]
 
     let definitions =
         NormalEquipmentPassives.Definitions |> Seq.collect (fun definition ->
