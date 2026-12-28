@@ -1,4 +1,4 @@
-# 일반 장비: 행동·처치 쿨타임 및 게이지 (#654, #667)
+# 일반 장비: 행동·처치 쿨타임 및 게이지 (#654, #658, #667)
 
 [GV 1.11.802 장비 정의](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json)와 [패시브 단계별 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)의 슬롯·6성·다섯 단계 설명을 대조했다. 아래 36개 ID 중 20개는 6성, 16개는 동일 슬롯과 다섯 단계 설명·수치가 모두 일치하는 저성급 변형이다. 별도 성급의 실제 돌파 가능 여부는 기존 입력·조립 한도를 따른다.
 
@@ -27,3 +27,19 @@
 - 일반 무기와 장신구 Import의 ID/돌파 전달 및 장착 해제, 같은 유한 장비 조합의 기존 재조립으로 패시브 교체, 제거 및 기존 상태/스킬 입력의 보존. 상대 팀 가설에서도 다른 아군 광역 사용에 의한 Warm-Up AG 지급과 장비 제거 후 미지급을 대조한다. 여러 실행 호스트를 같은 `verifyNormalEquipmentActions(native, peers)` 함수에 전달할 수 있다.
 
 위 내용은 공개 원본과 채택된 실행 계약에 관한 개발 증거이며 실제 게임에서 동일한 결과를 관측한 것은 아니다.
+## 처치·피격·약화·치명 및 아군 광역 AG
+
+[#658의 GV802 자료](https://github.com/0xc0deab1e/BattleLab/issues/658)에서 고유 옵션 그룹과 단계별 설명을 대조한 [38개 장신구 정의](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)를 지원한다.
+
+| 대표 ID | GV802 조건 | 돌파 0~4 |
+| --- | --- | --- |
+| 1762 Harvest | `OWNER_KILL` | 적 처치당 AG +15/18.5/22/25.5/30%p |
+| 1766 Chill | `CASTER_DAMAGED` | 피격 시 AG +10%p, 확률 50/62.5/75/87.5/100%, 턴당 한 번 |
+| 1789 Resolution | `CASTER_TEAM_DEBUFF_ATTACK` | 자기 턴 약화 성공 시 AG +20/25/30/35/40%p, 소유자 2턴당 한 번 |
+| 1796 Ambition: Mystery | `CASTER_CRITICAL` | 치명 접촉 시 AG +7.5/9/11.5/13/15%p, 턴당 한 번 |
+| 1794 Ambition: Determination | `CASTER_TEAM_ALLRANGE_ATTACK` | 타 아군의 선택 광역 공격 종료 시 AG +7.5/9/11.5/13/15%p, 소유자 2턴당 한 번 |
+
+- Harvest는 기존 사망 사건의 가해자에게 귀속한다. Chill은 HP를 잃거나 방벽에 피해를 흡수시킨 피격을 사용한다. Chill과 Ambition: Mystery는 현재 전투 턴 전체에 성공 한도를 공유하며 자동 행동도 같은 한도에 포함한다. 같은 턴의 확률 판정 실패 뒤 다른 피격 기회는 기존 Trigger 제한을 따른다.
+- Resolution은 `OnDebuffApplied`가 확인한 약화 부여·교체·갱신·스택 변경만 사용한다. 면역과 저항, 강화 부여는 지급 대상에서 빠진다. 소유자와 현재 `TurnActor`가 같아야 하며, 상대 턴의 반격으로 부여한 약화는 지급 대상에서 빠진다.
+- Ambition: Determination은 1662 Warm-Up과 동일한 `OnSkillUsed`의 행동 후 경계와 소유자 2턴 제한을 공유한다. 착용자 자신의 공격, 단일 공격, 체인 개시와 자동 행동은 지급 대상에서 빠진다. 광역 한 행동의 여러 타격과 대상은 한 번의 스킬 사용으로 정산한다.
+- 첫 기회에 바로 발동할 수 있고, 성공 뒤 제한된 턴 수만큼 재충전한다고 가정한다. 원본의 `startCool`과 실게임의 첫 발동, 다단 정산, 자동 행동 귀속은 추가 관측이 필요하다. 합성 Seed/Exact 검증은 단계별 AG, 면역·저항, 중복·재충전, Import 및 장비 후보·상대 가설을 다룬다.
