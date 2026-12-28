@@ -169,6 +169,163 @@ async function verifyHealingLoadout(run) {
     assert(policies[0].results.length && policies[0].results.every(x=>x.goalObservations[0].observed[0]==='Yes'));
 }
 
+export async function verifyConditionalGearDamage(native, peers = []) {
+    const run = async request => {
+        const result = unwrap(await native(request));
+        for (const peer of peers) assert.deepEqual(comparable(unwrap(await peer(request))), comparable(result));
+        return result;
+    };
+    const scaled = '(scaled_damage 1000 normal)';
+    const definitions = (payload = scaled, area = false) => `
+      (status advantage (category buff) (duration permanent) (attack_element_advantage all))
+      (unit santa-sweetheart-luna (stats (max_hp 10000) (speed 100) (attack 1000))
+        (passive (trigger reply attack_contact enemy (per_action 1) (target owner) (counter_basic)))
+        (skill hit (slot 1) (skill_class attack) (input_targets enemies 1)
+          ${area?'(damage_policy area allow_revival)':''}
+          (effect hit (targets ${area?'enemies':'chosen'} ${payload}))))
+      (unit target (stats (speed 1) (max_hp 10000) (attack 1000))
+        (skill hit (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 1)))))
+      (unit boss (combat_tags boss) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))`;
+    const hero = 'santa-sweetheart-luna';
+    const fighter = (id, unit, team, options = '', idGear, tier, slot) =>
+        `(fighter ${id} ${unit} ${team} ${options} ${idGear ? '(equipment '+equipment(idGear,tier,slot)+')' : ''})`;
+    const foe = fighter('foe','target','red');
+    const boss = fighter('foe','boss','red');
+    const a = (gear,tier,slot,opts='') => fighter('a',hero,'blue','(gauge 100) '+opts,gear,tier,slot);
+    const docs = (body, opts='', def=definitions()) =>
+        [{file:'conditional-gear-damage.battle',source:def+`(scenario (seed 7) (max_turns 1) ${opts} ${body})`}];
+    const batch = (body,opts,def) => run({op:'batch',documents:docs(body,opts,def)});
+    const action = '(act a hit foe)';
+    const counter = '(fighter foe target red (gauge 100)) (act foe hit a)';
+    const wearer = (id,tier) => fighter('h',hero,'blue','',id,tier,'accessory');
+    const aliasRows = [
+        [[784,92281,92282,92283],[200,250,300,350,400], (id,tier) =>
+            batch(a(id,tier,'weapon')+foe+action,'',definitions(scaled,true))],
+        [[787,92311,92312,92313],[250,312,375,437,500], (id,tier) =>
+            batch(fighter('a',hero,'blue','',id,tier,'weapon')+counter)],
+        [[1035,1185,1335,1485,1635,1785,93171,93172,93173],[200,250,300,350,400], (id,tier) =>
+            batch(a(id,tier,'accessory')+foe+action,'(battle_mode pvp)')],
+        [[1040,1190,1340,1490,1640,1790,93221,93222,93223],[100,125,150,175,200], (id,tier) =>
+            batch(a()+wearer(id,tier)+boss+action)],
+        [[1031,1181,1331,1481,1631,1781,93151,93152,93153,93431,93432],[200,250,300,350,400], (id,tier) =>
+            batch(a(id,tier,'accessory')+foe+action)]
+    ];
+    for (const [ids,stages,battle] of aliasRows) {
+        for (const [tier,amount] of stages.entries()) {
+            for (const id of tier===4 ? ids : ids.slice(0,1)) {
+                assert.equal(damage(await battle(id,tier)).at(-1),1000+amount,JSON.stringify({id,tier}));
+            }
+        }
+        assert.equal(damage(await battle(undefined,4)).at(-1),1000);
+    }
+    for (const id of [784,787])
+        assert.deepEqual(damage(await batch(a(id,4,'weapon')+foe+action)),[1000]);
+    assert.deepEqual(damage(await batch(a(1785,4,'accessory')+foe+action,'(team_cp blue 0 0) (team_cp red 0 0)')),[1000]);
+    assert.deepEqual(damage(await batch(a(1785,4,'accessory')+foe+action,'(battle_mode pve)')),[1000]);
+    assert.deepEqual(damage(await batch(a(1785,4,'weapon')+foe+action,'(battle_mode pvp)')),[1000]);
+    assert.deepEqual(damage(await batch(a(1790,4,'accessory')+boss+action)),[1000]);
+    assert.deepEqual(damage(await batch(a()+wearer(1790,4)+foe+action)),[1000]);
+    const allyDead = `
+      (unit provider (combat_tags irregular) (stats (max_hp 10000) (speed 1)) (skill wait (input_targets none)))
+      (unit hazard (stats (max_hp 10000) (speed 1))
+        (passive (trigger wipe entered_battle owner 1 (targets (where enemies (combat_tag target irregular)) (damage 99999))))
+        (skill wait (input_targets none)))`;
+    const deadWearer = fighter('h','provider','blue','',1790,4,'accessory');
+    assert.deepEqual(damage(await batch(a()+deadWearer+boss+fighter('haz','hazard','red')+action,
+        '',definitions()+allyDead)),[10000,1000]);
+
+    const earth = fighter('foe','target','red','(element earth)');
+    for (const [actor, setup] of [
+        [a(1785,4,'accessory','(element fire)'), ''],
+        [a(1785,4,'accessory'), '(passive (trigger prep entered_battle owner 1 (targets self (apply advantage))))']
+    ]) {
+        const def = definitions().replace('(skill hit (slot 1)',setup+'(skill hit (slot 1)');
+        assert.deepEqual(damage(await batch(actor+earth+action,'(battle_mode pve)',def)),[1200]);
+        assert.deepEqual(damage(await batch(actor+earth+action,'(battle_mode pvp)',def)),[1680]);
+    }
+    const infraction = a(1781,4,'accessory');
+    for (const [outcome,baseline,equippedHit] of [
+        ['normal',1000,1400], ['critical',1500,1500], ['missed',500,700]
+    ]) {
+        const def=definitions(`(scaled_damage 1000 ${outcome})`);
+        assert.deepEqual(damage(await batch(a()+foe+action,'',def)),[baseline]);
+        assert.deepEqual(damage(await batch(infraction+foe+action,'',def)),[equippedHit]);
+    }
+    const evaded = definitions('(scaled_damage 1000 roll (evade_rate 100%))');
+    assert.deepEqual(damage(await batch(infraction+foe+action,'',evaded)),[700]);
+    const multi = definitions('(scaled_damage 1000 normal (hit 1000 1 normal) (hit 1000 1 critical))',true);
+    assert.deepEqual(damage(await batch(infraction+foe+fighter('c','target','red')+action,'',multi)),[2900,2900]);
+    const reduced = fighter('foe','target','red','(damage_reduction 10%) (final_damage_reduction 20%)');
+    assert.deepEqual(damage(await batch(infraction+reduced+action,'',definitions('(scaled_damage 1000 normal (damage_rate 200))'))),[1200]);
+    for (const payload of ['(damage 1000)','(dot_damage 1000 1000)']) {
+        assert.deepEqual(damage(await batch(infraction+foe+action,'',definitions(payload))),
+            damage(await batch(a()+foe+action,'',definitions(payload))));
+    }
+    const roll = definitions('(scaled_damage 1000 roll)');
+    const criticalRate = '(critical_rate 50%)';
+    const randomHero = a(1781,4,'accessory',criticalRate);
+    for (const hp of [8600,8500]) {
+        const exact = await run({op:'analyze_conditions',mode:'exact',documents:docs(randomHero+foe,'',roll),
+            horizon:{maxDepth:1},goals:[goal('foe','hp','eq',hp)]});
+        assert.deepEqual(exact.statistics.success,{numerator:'1',denominator:'2'});
+    }
+    const observed = new Set();
+    for (const seed of [1,2,3,4,5,6,7,8]) {
+        const request = {op:'batch',documents:docs(randomHero+foe+action,'',roll)
+            .map(doc=>({...doc,source:doc.source.replace('(seed 7)',`(seed ${seed})`)}))};
+        observed.add(damage(await run(request))[0]);
+    }
+    assert.deepEqual([...observed].sort(),[1400,1500]);
+
+    const account = inventory => {
+        loadout(inventory,201);
+        update(inventory,'equipment.json',data=>{data[1781]={...data[207],grade:'unique',star:6};});
+        update(inventory,'enhance.json',data=>{data.expCurves['accessory|unique|6']=Array.from({length:11},(_,level)=>level*100);});
+        update(inventory,'equipment-passives.json',data=>{data[1781]={textByTier:['opaque']};});
+        update(inventory,'user_item.json',({ItemList})=>{
+            const item=ItemList.find(row=>row.ItemUID===308);
+            item.ItemID=1781; item.BreakLimitLevel=4;
+        });
+        return inventory;
+    };
+    const inventory = account(structuredClone(fixture.inventory));
+    const imported = (await run({...inventory,op:'import_outerplane'})).characters.find(row=>row.position===1);
+    assert.equal(imported.equipmentRanks[gearId(1781,'accessory')].breakthrough,4);
+    assert(!imported.unsupported.includes('equipment-passive/1781'));
+    const remove = inventory => update(inventory,'user_item.json',({ItemList})=>{
+        ItemList.find(row=>row.ItemUID===308).CharUID=0;
+    });
+    const unequipped = structuredClone(inventory);
+    remove(unequipped);
+    const removed = (await run({...unequipped,op:'import_outerplane'})).characters.find(row=>row.position===1);
+    assert(!removed.equipment.includes(gearId(1781,'accessory')));
+    const constant = definitions('(scaled_damage 1000 normal (attack_rate 1000 1000))');
+    const candidate = await run({...fixture,inventory,actors:[fixture.actors[0]],
+        slots:[{actorId:'santa',slot:'accessory',candidates:['308',null]}],
+        documents:docs(fighter('santa',hero,'blue','(gauge 100)')+foe,'',constant),
+        goals:[goal('foe','hp','eq',8600)],
+        policy:{kind:'priorities',actors:[{actorId:'santa',choices:[attack('hit')]}]}});
+    for (const row of candidate.candidates)
+        assert.equal(row.goalObservations[0].observed[0],row.assignment.some(x=>x.itemId==='308')?'Yes':'No',JSON.stringify(row));
+    const opponent = await opponentSpecExample();
+    opponent.teamSpec.inventory=account(opponent.teamSpec.inventory);
+    opponent.documents=docs(fighter('a','target','blue')+
+        opponent.teamSpec.actors.map(({actorId},i)=>fighter(actorId,hero,'red',i===0?'(gauge 100)':'')).join(''),'',
+        constant.replace('(passive (trigger reply attack_contact enemy (per_action 1) (target owner) (counter_basic)))',
+            '(skill second (slot 2) (input_targets none)) (skill ultimate (slot 3) (input_targets none))'));
+    opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[attack('hit',['a'])]}));
+    opponent.goals=[goal('a','hp','eq',8600)];
+    const observations = result => {
+        assert(result.evaluation,JSON.stringify(result));
+        return result.evaluation.policies[0].results.map(row=>row.goalObservations[0].observed[0]);
+    };
+    const withGear=observations(await run(opponent));
+    assert(withGear.length && withGear.every(value=>value==='Yes'));
+    remove(opponent.teamSpec.inventory);
+    assert(observations(await run(opponent)).every(value=>value==='No'));
+    console.log('Conditional gear damage: tiers, combat mode, hit branches and Import/reassembly');
+}
+
 export async function verifyNormalEquipment(native, peers = [], healingOnly = false) {
     const run = async request => {
         const expected = unwrap(await native(request));
@@ -304,6 +461,7 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     const without = await run(opponent);
     assert(without.evaluation.policies[0].results.every(item => item.goalObservations[0].observed[0] === 'No'));
     await verifyNormalEquipmentActions(native, peers);
+    await verifyConditionalGearDamage(native, peers);
     await verifyNormalEquipmentRecovery(native, peers);
     await verifyNormalEquipmentStatusEffects(native, peers);
     await verifyNormalGearStacks(native, peers);

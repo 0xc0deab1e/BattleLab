@@ -73,9 +73,10 @@ export async function verifyBattleModes(browser, url, native, withWasm) {
         await setup('server');
         await open(draft);
         const custom = await validate();
-        assert(!/enable_rule|enable_chain|team_cp|weakness_gauge/.test(custom), custom);
+        assert(!/battle_mode|enable_rule|enable_chain|team_cp|weakness_gauge/.test(custom), custom);
         await field('전투 모드').selectOption('pvp');
         const pvp = await validate();
+        assert.match(pvp, /\(battle_mode pvp\)/);
         assert.match(pvp, /\(team_cp blue 0 0\)/);
         assert.match(pvp, /\(team_cp red 0 0\)/);
         assert.match(pvp, /\(enable_rule outerplane-natural-turn-ap\)/);
@@ -99,6 +100,7 @@ export async function verifyBattleModes(browser, url, native, withWasm) {
         await button('시나리오 빌더').click();
         await open({ ...draft, mode: 'pve-observed', actions: [first, chain] });
         const pve = await validate();
+        assert.match(pve, /\(battle_mode pve\)/);
         assert.match(pve, /\(team_cp blue 30\)/);
         assert.match(pve, /\(weakness_gauge 2\)/);
         assert.match(pve, /\(enable_chain outerplane-pve-chain-open \(openers m a r k\) \(members m a r k\)\)/);

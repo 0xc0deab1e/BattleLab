@@ -42,6 +42,22 @@
 
 일반적인 효과는 기존 DSL로 먼저 구현하고, 실행 문맥이 실제로 부족할 때만 범용 계약을 별도 등록한다. 피해 분담, 부활, 피해 감소 무시, 손실 HP 복합 반격의 합성·선후관계는 그 원본과 기존 계약을 먼저 대조한다. #639 반격 세트가 일반 장비 반격 확률과 어떤 공통 경로를 구성하는지도 확인한다. 현재 분류 결과를 전체 구현 완료나 전체 후속 Issue 목록으로 해석하지 않는다.
 
+## 조건부 공격 피해율
+
+[#657](https://github.com/0xc0deab1e/BattleLab/issues/657)과 [#698](https://github.com/0xc0deab1e/BattleLab/issues/698)은 GV802의 고유 옵션 그룹과 돌파 설명이 일치하는 [37개 원본 ID](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)를 지원한다. 아래 수치는 돌파 0~4의 일반 피해율 증가량이다.
+
+| 대표 ID와 슬롯 | GV802 구조화 효과 | 조건 및 증가량 |
+| --- | --- | --- |
+| 784 무기 | `BID_IRREGULAR_UO_WEAPON_4` | 광역 공격 20/25/30/35/40% |
+| 787 무기 | `BID_IRREGULAR_UO_WEAPON_7` | 반격 25/31.2/37.5/43.7/50% |
+| 1785 장신구 | `BID_ITEM_UO_ACC_20` | 명시적 PvP 20/25/30/35/40% |
+| 1790 장신구 | `BID_ITEM_UO_ACC_25` | 장착자가 살아 있을 때 타 아군의 보스 대상 공격 10/12.5/15/17.5/20% |
+| 1781 장신구 | `BID_ITEM_UO_ACC_16` | 비치명 공격 20/25/30/35/40% |
+
+`battle_mode`는 [시나리오](DSL_GUIDE.md#전투-객체와-구성)에 명시한다. 자연 상성과 상태가 부여한 강제 상성은 기존 속성 계층에서 독립적으로 정산한다. 광역 여부는 해결된 공격 정책을 따르고 다단 공격은 엔진이 정한 각 타격의 판정에 해당 피해율을 사용한다. Glancing이 감산 피해를 내면 비치명으로 취급한다. 광역·다단·glancing의 실제 게임 정산은 미관측 개발 가정이다. 장비 보정은 기본 피해율에 합산하고 최종 피해 감소는 기존 순서로 적용한다. 고정 피해와 DoT에는 이 장비 보정이 적용되지 않는다.
+
+[삼중 호스트 검증](../web/scripts/verify-normal-equipment.mjs)은 합성 소스와 GV802 장비 ID로 장착/제거, Seed/Exact, Import, 장비 후보 및 상대 가설을 대조한다.
+
 ## #652 지원 범위
 
 GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원본 ID를 등록했다. 대표 6성 ID는 굵게 표시했다. 나머지 ID는 같은 장비의 성급·획득 변형이며, 설명의 발동 조건과 다섯 단계 수치가 모두 일치한다. [GV802 장비 정의](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json) · [GV802 패시브](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)

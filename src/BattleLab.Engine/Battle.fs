@@ -259,6 +259,7 @@ module Battle =
                       TeamStatRates = Map.empty
                       TeamChainPoints = Map.empty
                       TeamChainPointLimits = Map.empty
+                      Mode = PvE
                       Order = List.map fst units
                       Time = zero
                       TurnsConsumed = 0L

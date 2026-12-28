@@ -107,6 +107,7 @@ module EffectAst =
         | EventWasArea
         | ActionIsArea
         | ActionIsBasicSkill
+        | BattleModeIs of BattleMode
         | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
@@ -197,7 +198,7 @@ module EffectAst =
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
 
-    type DamageRateScope = OwnDamageRate | OtherAlliesDamageRate | ReceivedDamageReduction
+    type DamageRateScope = OwnDamageRate | OwnNonCriticalDamageRate | OtherAlliesDamageRate | ReceivedDamageReduction
     type DamageRateModifier = { Condition: Condition; Amount: Value }
 
     type DamageRateBonus =
