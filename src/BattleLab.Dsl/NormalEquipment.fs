@@ -119,9 +119,10 @@ module internal NormalEquipment =
                 let rank = { Stars = None; Enhancement = None; Breakthrough = Some tier }
                 Some(EquipmentAtLeast(id, rank, None)), permille)
             |> Seq.toList
-        let damageFor scope condition =
+        let dynamicDamageFor scope condition expression =
             tiers |> List.map (fun (gate, amount) ->
-                gate, "passive", (scope, { Condition = condition; Amount = number amount }))
+                gate, "passive", (scope, { Condition = condition; Amount = expression amount }))
+        let damageFor scope condition = dynamicDamageFor scope condition number
         let damage condition = damageFor OwnDamageRate (And(enemy, condition))
         let recoveryPassive (makeTrigger: int -> Trigger) =
             tiers |> List.map (fun (gate, amount) -> gate, makeTrigger amount), []
@@ -145,6 +146,17 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
             | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
             | NormalEquipmentEffect.Infraction -> [], damageFor OwnNonCriticalDamageRate enemy
+            | NormalEquipmentEffect.PowerfulStrength ->
+                [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
+                    Multiply(number amount, Subtract(number 1, HpRatio EffectOwner)))
+            | NormalEquipmentEffect.VanityPrecision ->
+                [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
+                    Multiply(number amount, StatusCount(EffectOwner, Buff)))
+            | NormalEquipmentEffect.Militarism ->
+                // This coefficient maps current defense to a per-mille damage-rate
+                // contribution (e.g. T4 1000 * 50 / 1000 = 50‰).
+                [], dynamicDamageFor OtherAlliesDamageRate enemy (fun amount ->
+                    scaledStat EffectOwner Defense amount)
             | NormalEquipmentEffect.Reliability ->
                 let basic = And(ActionIsBasicSkill, Not(Or(ActionKindIs Assist, ActionKindIs ChainMember)))
                 [], damage basic
