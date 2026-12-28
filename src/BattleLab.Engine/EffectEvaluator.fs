@@ -420,6 +420,8 @@ module EffectEvaluator =
                 | None ->
                     match signal.Event with
                     | PolicyAttackContact(_, _, _, _, policy) -> policy.IsArea
+                    | ActionFinished _ when signal.ActionTargets |> Option.exists _.IsAttack ->
+                        signal.ActionTargets |> Option.exists _.IsArea
                     | _ -> signal.Origin |> Option.exists _.IsArea) |> Ok
         | ActionIsArea -> Ok context.IsArea
         | BattleModeIs mode -> Ok(context.State.Mode = mode)

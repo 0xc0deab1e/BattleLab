@@ -57,7 +57,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             {
                 (10002, 4) or (10107, 5) => null,
                 (10003, 4) => key + "/unquantified-critical",
-                (10209, 6) => key + "/dynamic-and-automatic-area",
+                (10209, 6) => key + "/automatic-area",
                 _ => key
             };
         if (identity.Slot == "exclusive" && identity.Stars == 6 && identity.Id == character.EffectiveDefinitionId &&

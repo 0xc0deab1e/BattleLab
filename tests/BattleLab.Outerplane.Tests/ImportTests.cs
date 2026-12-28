@@ -312,8 +312,8 @@ public sealed class ImportTests
     [TestCase(10003, 4, 10, "/unquantified-critical")]
     [TestCase(10107, 5, 0, null)]
     [TestCase(10107, 5, 10, null)]
-    [TestCase(10209, 6, 0, "/dynamic-and-automatic-area")]
-    [TestCase(10209, 6, 10, "/dynamic-and-automatic-area")]
+    [TestCase(10209, 6, 0, "/automatic-area")]
+    [TestCase(10209, 6, 10, "/automatic-area")]
     [TestCase(10999, 5, 0, "")]
     public void MultiTierTalismanCoverageKeepsOnlyTheUnimplementedScope(int gearId, int stars, int level, string? gap)
     {
