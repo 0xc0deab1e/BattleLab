@@ -343,6 +343,7 @@ type BattleUnit =
       DeathCount: int64
       BaseMaxHp: int
       TeamReceivedHealing: int
+      EnemyAttackReductionPermille: int
       TeamStatOptions: TeamStatOption list
       TurnsConsumed: int64 }
     member unit.EffectiveElement =

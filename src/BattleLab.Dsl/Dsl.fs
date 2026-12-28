@@ -1515,6 +1515,7 @@ module Dsl =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
               AdvantageAttackStartAp = advantageAp
               TeamReceivedHealing = []
+              EnemyAttackReduction = []
               AdvantageAttackStartCp = advantageCp
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
