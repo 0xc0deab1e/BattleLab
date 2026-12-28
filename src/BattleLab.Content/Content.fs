@@ -137,6 +137,7 @@ type UnitConfig =
       ArmorEntryAp: int
       ArmorEntryImmunity: bool
       LifestealPermille: int
+      CounterRatePermille: int
       ArmorDamageReductionPermille: int
       TeamStatOptions: TeamStatOption list
       Equipment: Set<string>
@@ -312,7 +313,14 @@ module Content =
                                 Source = Owner; Target = Enemy
                                 Condition = Some(Compare(EventHpLost, Greater, ratio 0m))
                                 Limit = Unlimited } ]
-                let triggers = lifesteal @ passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers
+                let armorCounter =
+                    if input.CounterRatePermille = 0 then []
+                    else
+                        let probability = Number(Rational.ofDecimal (decimal input.CounterRatePermille / 1000m))
+                        [ { Trigger.armorCounter "armor-set-counter" with
+                                Source = Enemy; Target = Owner
+                                Probability = Some probability; Limit = PerAction 1 } ]
+                let triggers = lifesteal @ passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers @ armorCounter
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }

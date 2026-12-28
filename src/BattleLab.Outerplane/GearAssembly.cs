@@ -16,6 +16,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal int ArmorEntryAp { get; private set; }
     internal bool ArmorEntryImmunity { get; private set; }
     internal int LifestealPermille { get; private set; }
+    internal int CounterRatePermille { get; private set; }
     internal int ArmorDamageReductionPermille { get; private set; }
 
     internal void Read(CharacterInstance character, IEnumerable<ItemInstance> equipped)
@@ -205,7 +206,10 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
 
     private void ApplySetOption(string setId, int pieces, Option option, string source)
     {
-        if (setId == "10" && option is { Stat: "ST_VAMPIRIC", Apply: "OAT_ADD", Buff: null }
+        if (setId == "7" && option is { Stat: "ST_COUNTER_RATE", Apply: "OAT_ADD", Buff: null }
+            && ((pieces == 2 && option.Value is 120 or 150) || (pieces == 4 && option.Value is 80 or 100)))
+            CounterRatePermille += (int)option.Value!.Value;
+        else if (setId == "10" && option is { Stat: "ST_VAMPIRIC", Apply: "OAT_ADD", Buff: null }
             && ((pieces == 2 && option.Value is 100 or 120) || (pieces == 4 && option.Value is 50 or 70)))
             LifestealPermille += (int)option.Value!.Value;
         else if (setId == "14" && option is { Stat: "ST_ENTER_AP", Apply: "OAT_ADD", Buff: null }

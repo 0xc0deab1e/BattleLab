@@ -71,6 +71,7 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     public int ArmorEntryAp { get; internal init; }
     public bool ArmorEntryImmunity { get; internal init; }
     public int LifestealPermille { get; internal init; }
+    public int CounterRatePermille { get; internal init; }
     public int ArmorDamageReductionPermille { get; internal init; }
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; internal init; } = [];
     internal StatSheet? PersonalBattleStats { get; init; }

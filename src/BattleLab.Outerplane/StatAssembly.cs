@@ -144,6 +144,7 @@ public static class StatAssembly
                 ArmorEntryAp = gear.ArmorEntryAp,
                 ArmorEntryImmunity = gear.ArmorEntryImmunity,
                 LifestealPermille = gear.LifestealPermille,
+                CounterRatePermille = gear.CounterRatePermille,
                 ArmorDamageReductionPermille = gear.ArmorDamageReductionPermille,
                 TeamTalismanOptions = gear.TeamTalismanOptions.ToArray(),
                 PersonalBattleStats = gear.TeamTalismanOptions.Count == 0 ? null : Sheet(false)
