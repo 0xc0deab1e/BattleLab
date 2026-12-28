@@ -12,7 +12,9 @@ import { verifyNormalEquipmentRecovery } from './verify-normal-equipment-recover
 import { verifyNormalEquipmentStatusEffects } from './verify-normal-equipment-status.mjs';
 import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
 import { verifyNormalEquipmentShields } from './verify-normal-equipment-shields.mjs';
+import { verifyNormalEquipmentSurvival } from './verify-normal-equipment-survival.mjs';
 import { verifyLostHpGear } from './verify-normal-gear-lost-hp.mjs';
+import { verifyDynamicGearDamage } from './verify-normal-gear-dynamic-damage.mjs';
 
 // Synthetic stat tables and account IDs. The equipment definition IDs, tiers
 // and expected combat deltas come from GV 1.11.802 and the public item specs.
@@ -466,7 +468,9 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     await verifyNormalEquipmentStatusEffects(native, peers);
     await verifyNormalGearStacks(native, peers);
     await verifyNormalEquipmentShields(native, peers);
+    await verifyNormalEquipmentSurvival(native, peers);
     await verifyLostHpGear(run);
+    await verifyDynamicGearDamage(run);
     return { account, run };
 }
 
