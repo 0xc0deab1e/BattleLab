@@ -133,6 +133,9 @@ try {
     await verifyOwnedPveUi(browser, host.resolvedUrls.local[0], native.request, 'wasm');
     await verifyPvpLobbyUi(browser, host.resolvedUrls.local[0], native.request, 'server');
     await verifyPvpLobbyUi(browser, host.resolvedUrls.local[0], native.request, 'wasm');
+    const {verifyPvpArchiveReview}=await import('./verify-pvp-archive-review.mjs');
+    await verifyPvpArchiveReview(browser,host.resolvedUrls.local[0],'local');
+    await verifyPvpArchiveReview(browser,host.resolvedUrls.local[0],'server');
     console.log(`Chromium WASM, HTTP Native and Console agree on ${requests.length} requests, Relay steps and SQLite replay; new HTTP analysis journeys passed.`);
 } finally {
     native.close();

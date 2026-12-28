@@ -8,6 +8,7 @@ import { comparableRun, exportEntry, imported, infoSchema, labels, maxBytes, saf
     type Comparison, type Entry, type Payload } from './model';
 import { localWorkspace, type StoredEntry, type WorkspaceRepository, type WorkspaceRow } from './repository';
 import { serverWorkspace, WorkspaceServerError } from './serverRepository';
+import { PvpArchiveReview } from './PvpArchiveReview';
 
 const places = { local: '이 브라우저', server: '로컬 서버' } as const;
 export type WorkspacePlace = keyof typeof places;
@@ -263,6 +264,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
             </li>)}
         </ul>
         {!listing && !problem && !visible.length && <p>조건에 맞는 저장 작업이 없습니다.</p>}
+        <PvpArchiveReview key={place} rows={visible} repository={repository} locked={locked} operation={operation}
+            openRecord={id=>void operation(async()=>show(await repository.read(id)))}/>
         {opened && <section aria-label="선택한 저장 작업">
             <h3>{opened.info.name}</h3>
             <p>{describe(opened.payload)}</p>

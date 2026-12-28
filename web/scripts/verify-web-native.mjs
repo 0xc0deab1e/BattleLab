@@ -34,6 +34,9 @@ try {
     const { verifyPvpLobbyUi } = await import('./verify-pvp-lobby.mjs');
     await verifyPvpLobbyUi(browser, url, native.request, 'server');
     if (!process.argv.includes('--without-wasm')) await verifyPvpLobbyUi(browser, url, native.request, 'wasm');
+    const {verifyPvpArchiveReview}=await import('./verify-pvp-archive-review.mjs');
+    await verifyPvpArchiveReview(browser,url,'local');
+    await verifyPvpArchiveReview(browser,url,'server');
 } finally {
     native?.close();
     try { await browser?.close(); }
