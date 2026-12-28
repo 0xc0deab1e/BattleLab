@@ -9,7 +9,11 @@ internal sealed record LevelCap(int Maximum, int Modifier);
 internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionary<string, (int Min, int Max)> Base,
     Dictionary<int, StatBlock> Evolution, Dictionary<int, Transcend> Transcendence, StatBlock ClassPassive,
     Dictionary<int, StatBlock> Skill8, Dictionary<int, StatBlock>[] Skills,
-    Dictionary<int, StatBlock> Fusion, Dictionary<int, Geas> Geas);
+    Dictionary<int, StatBlock> Fusion, Dictionary<int, Geas> Geas)
+{
+    internal AffinityDefinition? Affinity { get; init; }
+    internal int? DailyGiftInfusionPermille { get; init; }
+}
 internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit, string? MainGroup);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
     bool CombatOnly, int? LevelThreshold);
@@ -63,6 +67,7 @@ public sealed class StaticData
     internal Dictionary<string, SetTier[]> Sets { get; init; } = [];
     internal StatBlock[] ArchiveRates { get; init; } = [];
     internal (string Stat, int Amount)[] AffinityCandidates { get; init; } = [];
+    internal int[] AffinityExperience { get; init; } = [];
     internal (int Count, int Level)[] ArchiveThresholds { get; init; } = [];
     public CharacterIdentity? FindCharacter(int id) => Characters.GetValueOrDefault(id)?.Identity;
     public EquipmentIdentity? FindEquipment(int id) => Equipment.GetValueOrDefault(id)?.Identity;
@@ -208,7 +213,38 @@ public static class StaticImport
                 [SparsePassive("s1ByLevel", MaxSkillLevel), SparsePassive("s2ByLevel", MaxSkillLevel),
                     SparsePassive("s3ByLevel", MaxSkillLevel)], Blocks("corePassiveByFusion"),
                 ById(ing.Property("geasByNode"), path + "/geasByNode", (r, where) =>
-                    new Geas(r.Property("source").Text() ?? "", ById(r.Property("levels"), where, Block))));
+                    new Geas(r.Property("source").Text() ?? "", ById(r.Property("levels"), where, Block))))
+            {
+                Affinity = ReadAffinity(row.Property("trust"), path),
+                DailyGiftInfusionPermille = ReadInfusion(row.Property("giftInfusion"), path)
+            };
+        }
+        AffinityDefinition? ReadAffinity(JsonElement row, string path)
+        {
+            if (row.Missing()) return null;
+            var stat = row.Property("stat").Text();
+            var steps = row.Property("steps").Rows().Select(step =>
+            {
+                var fields = step.Rows().ToArray();
+                return fields.Length == 2
+                    ? (Level: fields[0].Nonnegative() ?? -1, Amount: fields[1].Nonnegative() ?? -1)
+                    : (Level: -1, Amount: -1);
+            }).ToArray();
+            if (stat is not ("atk" or "def" or "hp") ||
+                !steps.Select(x => x.Level).SequenceEqual(new[] {20, 40, 60, 80, 100}) ||
+                steps.Any(x => x.Amount is <= 0 or > 100_000))
+            {
+                diagnostics.Add(new("invalid-affinity-rewards", path + "/trust", Impact.Invalid));
+                return null;
+            }
+            return new(stat, steps);
+        }
+        int? ReadInfusion(JsonElement row, string path)
+        {
+            if (row.Missing()) return null;
+            if (row.Nonnegative() is > 0 and <= 1000 and var amount) return amount;
+            diagnostics.Add(new("invalid-daily-gift-infusion", path + "/giftInfusion", Impact.Invalid));
+            return null;
         }
         Option? ReadOption(JsonElement row, string path)
         {
@@ -327,6 +363,8 @@ public static class StaticImport
                 .Select(row => (Stat: row.Property("stat").Text(), Amount: row.Property("value").Nonnegative()))
                 .Where(row => (row.Stat is "ST_ATK" or "ST_DEF" or "ST_HP") && row.Amount is > 0 and <= 100_000)
                 .Select(row => (row.Stat!, row.Amount!.Value)).Distinct().OrderBy(row => row.Item1).ThenBy(row => row.Item2).ToArray(),
+            AffinityExperience = AffinityRules.ValidCurve(tables["trust-character"].Rows()
+                .Select(row => row.Nonnegative() ?? -1).ToArray()),
             ArchiveRates = tables["codex-curve"].Rows().Select(row => Block(row, "codex-curve")).ToArray(),
             ArchiveThresholds = tables["archive-bonus"].Rows().Select(row =>
                 (RequiredInt(row, "requiredCount", "archive-bonus"), RequiredInt(row, "level", "archive-bonus"))).ToArray()

@@ -4,6 +4,7 @@ open System
 open System.Collections.Generic
 open System.Text.Json.Nodes
 open BattleLab.Content
+open BattleLab.Engine
 open BattleLab.Outerplane
 
 module internal OpponentSpecProtocol =
@@ -58,7 +59,7 @@ module internal OpponentSpecProtocol =
 
     let private actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
 
-    let private compose (tables: StaticData) (account: AccountState) (shared: AccountProfile)
+    let private compose mode (tables: StaticData) (account: AccountState) (shared: AccountProfile)
             (observedLevel, (character: CharacterInstance), (unit: ConfiguredUnit), profile: SlotProfile) =
         let observedSkills = [character.Skills.First; character.Skills.Second; character.Skills.Ultimate] |> List.map Option.ofNullable
         let observedRank = Option.ofNullable character.Transcendence
@@ -108,7 +109,7 @@ module internal OpponentSpecProtocol =
                     GearProtocol.reconfigure stats built.Progress.DisplayStars (exclusive @ sharedGear @ normal) ranks levels unit
                     |> Result.mapError (sprintf "%A")
                     |> Result.map (fun configured ->
-                        let unsupported = built.DeferredEffects |> Seq.map _.Key |> Seq.distinct |> Seq.toList
+                        let unsupported = built.DeferredEffectsFor((mode = PvP)) |> Seq.map _.Key |> Seq.distinct |> Seq.toList
                         let uncertain = not (List.isEmpty (assumptions @ diagnostics @ unsupported))
                         let details =
                             obj ["actorId",str (actorId unit); "profileId",str profile.Id
@@ -171,7 +172,7 @@ module internal OpponentSpecProtocol =
                         account.Synchro, account.Diagnostics, account.CharacterRows, account.ItemRows, account.EquippedRows)
                 let assembled =
                     if conflict then []
-                    else slots |> List.map (compose tables snapshot shared)
+                    else slots |> List.map (compose baseline.Mode tables snapshot shared)
                 let errors =
                     List.zip slots (if conflict then List.replicate 4 (Error "profile-conflicts-with-observed-account") else assembled)
                     |> List.choose (fun ((_, _, unit, _), result) ->

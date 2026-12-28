@@ -234,7 +234,7 @@ module internal GearProtocol =
                             reconfigure stats built.Progress.DisplayStars (exclusive @ shared @ normal) ranks original.Input.Levels original
                             |> Result.map (fun unit ->
                                 Map.add actor unit configured, Map.add actor stats statInputs,
-                                Map.add actor (built.DeferredEffects |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))
+                                Map.add actor (built.DeferredEffectsFor(scenario.Mode = PvP) |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))
                 (Ok (units, Map.empty, Map.empty))
         let evaluate summary (threshold, goals, eligible, evaluation, direction: OptimizationDirection option) choices =
             let owners =

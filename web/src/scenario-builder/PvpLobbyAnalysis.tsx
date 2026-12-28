@@ -287,7 +287,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             let opponentTeam='pvp-lobby-red';while(draft.teams.includes(opponentTeam))opponentTeam+='-x';
             for(const match of teams){
                 const answers=entries.map(entry=>({slot:match.slot,power:match.displayedPower??undefined,runs:[],
-                    lineup:entry.lineup,lineupIndex:entry.lineupIndex,allyCoverage:captureAllyCoverage(entry.participants),evaluatedAllies:structuredClone(entry.participants),evaluatedTeam:teamId}) as Row);
+                    lineup:entry.lineup,lineupIndex:entry.lineupIndex,allyCoverage:captureAllyCoverage(entry.participants,'pvp'),evaluatedAllies:structuredClone(entry.participants),evaluatedTeam:teamId}) as Row);
                 try{
                     if(match.problem)throw new Error(match.problem);
                     const normalized=lobbyImport(match,tables);

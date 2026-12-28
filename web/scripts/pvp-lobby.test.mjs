@@ -222,3 +222,13 @@ test('stratified comparisons use weighted 1/36 loss, never equal sample counts o
     assert(!limited.complete);assert.deepEqual(limited.cases[0].strata.unrun,part(2));
     assert.equal(chooseOpponent(compareCells([limited,b]),false).kind,'incomplete');
 });
+
+test('affinity and daily gift exclusions are mode- and resource-specific',()=>{
+    const unsupported=['trust-combat-effects','daily-gift-activation-unverified','equipment-passive/767'];
+    const actor={imported:{version:{schema:2,resource:'1.11.802',hash:'test'},unsupported,diagnostics:[],complete:true}};
+    assert.deepEqual(captureAllyCoverage([actor],'pvp')[0].unsupported,['equipment-passive/767']);
+    assert.deepEqual(captureAllyCoverage([actor])[0].unsupported,unsupported);
+    const future={imported:{...actor.imported,version:{...actor.imported.version,resource:'1.11.999'}}};
+    assert.deepEqual(captureAllyCoverage([future],'pvp')[0].unsupported,unsupported);
+    assert.deepEqual(actor.imported.unsupported,unsupported);
+});
