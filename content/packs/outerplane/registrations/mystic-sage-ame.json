@@ -31,7 +31,8 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-chain-transcendent-wg",
-        "outerplane/mystic-sage-ame-ee-boss-rate"
+        "outerplane/mystic-sage-ame-ee-boss-rate",
+        "outerplane/mystic-sage-ame-ee"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -48,7 +49,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-02 제공 명세 / Lv.120·6성·기아스 ON 참조 표시값",
-      "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량); 기본 전용장비: 아군 보스 피해율 +500‰",
+      "scope": "S1 정량 타격·별도 추가 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량); 기본 전용장비: 아군 보스 피해율 +500‰; 전용장비 암속성 대상 일반 피해율 +170~230‰",
       "observations": [
         "observations/mystic-sage-ame.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -148,14 +149,6 @@
           "required": "범용 계열 식별·우선순위",
           "impact": "다른 속도 계열이 함께 적용될 수 있음",
           "observation": "다른 출처와 동시 적용·갱신"
-        },
-        {
-          "subject": "전용장비 메인 옵션",
-          "specification": "암속성 대상 피해 증가",
-          "missing": "메인 옵션 정확한 합산 및 수치",
-          "required": "암속성 피해 수치 및 계산 계층 확인",
-          "impact": "기본 보스 피해와 +10 AG는 반영, 암속성 메인 옵션은 별도",
-          "observation": "암속성과 보스 여부를 분리한 비교"
         },
         {
           "subject": "스킬 체인",
@@ -328,6 +321,98 @@
       "evidence": [
         {
           "rule": "BID_CEQUIP_2000110: MY_TEAM / SKT_ALL / OAT_RATE 500",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-ee",
+      "kind": "equipment",
+      "name": "삼장 전용장비",
+      "file": "equipment/mystic-sage-ame-ee.battle",
+      "dependencies": [
+        "outerplane/mystic-sage-ame-ee-dark-equipped",
+        "outerplane/mystic-sage-ame-ee-dark-legacy"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "장착자 정량 공격의 암속성 대상 피해율 +170~230‰ (+0~+10).",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 절삭 및 자동 행동별 실제 피해 정산은 미검증. 처치 AP는 #732 별도."
+      ],
+      "omissions": [
+        {
+          "subject": "처치 AP",
+          "specification": "20110 ST_KILL_AP: 강화당 +2, 최대 +20",
+          "missing": "처치 AP 미반영",
+          "required": "공통 처치 AP 계약 #732",
+          "impact": "처치 AP는 계산하지 않음",
+          "observation": "observations/mystic-sage-ame.md"
+        }
+      ]
+    },
+    {
+      "id": "mystic-sage-ame-ee-dark-equipped",
+      "kind": "status",
+      "name": "삼장 전용장비 장착 확인",
+      "file": "statuses/mystic-sage-ame-ee-dark-equipped.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "정식 장착 입력을 삼장법사 아메에게만 적용.",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-ee-dark-legacy",
+      "kind": "status",
+      "name": "삼장 전용장비 +10 별칭",
+      "file": "statuses/mystic-sage-ame-ee-dark-legacy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "기존 +10 장착 표기, 강화 입력과 동시 사용해도 피해 증가 1회.",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
           "level": "SourceDerived"
         }
       ],

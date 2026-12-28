@@ -250,6 +250,7 @@ public sealed class ImportTests
 
     [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5, 10)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 0)]
+    [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 5)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 10)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 0)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 10)]
@@ -270,7 +271,8 @@ public sealed class ImportTests
         var options = JsonNode.Parse(files["options.json"])!.AsObject();
         options[optionId.ToString()] = JsonSerializer.SerializeToNode(new
         {
-            st = uniqueStat, ap = "OAT_ADD", f = 1, max = 10, buffId = "BID_CEQUIP_MAIN_DMG_LIGHT"
+            st = uniqueStat, ap = "OAT_ADD", f = uniqueStat == "ST_KILL_AP" ? 2 : 1,
+            max = uniqueStat == "ST_KILL_AP" ? 20 : 10, buffId = "BID_CEQUIP_MAIN_DMG_LIGHT"
         });
         files["options.json"] = options.ToJsonString();
         var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
@@ -295,7 +297,7 @@ public sealed class ImportTests
         Assert.That(unsupported.Contains(uniqueStat), Is.EqualTo(enhancement > 0));
         if (characterId is 2000110 or 2000119)
         {
-            Assert.That(unsupported.Contains("ST_DMG_BOOST"), Is.EqualTo(characterId == 2000110));
+            Assert.That(unsupported, Does.Not.Contain("ST_DMG_BOOST"));
             Assert.That(unsupported, Does.Not.Contain($"multi-tier-passive/{characterId}"));
         }
 
@@ -303,6 +305,15 @@ public sealed class ImportTests
         Assert.That(equipped.GetProperty("equipmentRanks").GetProperty(equipmentId).GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
         Assert.That(equipped.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
             "the target-specific rate must not also be included in assembled flat combat stats");
+        if (characterId == 2000110)
+        {
+            var changed = buffs["BID_CEQUIP_MAIN_DMG_LIGHT"]![enhancement]!;
+            changed["targetElement"] = "CET_FIRE";
+            files["buffs.json"] = buffs.ToJsonString();
+            var incompatible = ImportRows(files)[characterId];
+            Assert.That(incompatible.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()),
+                Does.Contain("ST_DMG_BOOST"), "unmatched source option must keep its warning");
+        }
     }
 
     [TestCase(10002, 4, 0, null)]

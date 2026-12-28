@@ -172,4 +172,4 @@ Import, 상대 가설, 후보 재조립은 같은 장비 조립의 미지원 사
 | 2000110 | 6 | 아군 보스 피해율 +500‰ | 만다라 기본기 후 최고 공격력 아군 우선력 +25%p 추가 | 별도 암속성 대상 피해와 처치 AP 미구현 |
 | 2000119 | 6 | 피격 시 우선력 +50%p, 소유자 4턴 제한 | S3 반격 억제 추가 | 별도 처치 AP 미구현 |
 
-20119의 암속성 대상 피해율(`ST_DMG_BOOST`, 170~230‰)은 장비 DSL의 단계별 정량 공격 보정과 주옵션 행이 일치할 때 지원으로 판정한다. 20110의 피해율은 계속 경고한다. 두 옵션의 처치 AP는 강화당 +2, 최대 +20이며 실제 보정이 있는 단계에서 `ST_KILL_AP` 경고를 유지한다. 장비의 정적 옵션과 탈리스만 팀 주옵션은 별도 조립 경로를 따른다. [옵션 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json) · [강화별 버프 행](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json)
+20119의 암속성 대상 피해율(`ST_DMG_BOOST`, 170~230‰)은 장비 DSL의 단계별 정량 공격 보정과 주옵션 행이 일치할 때 지원으로 판정한다. 20110도 #730에서 동일 암속성 대상 일반 피해율을 연결하여 일치하는 주옵션만 지원 처리한다. 두 옵션의 처치 AP는 강화당 +2, 최대 +20이며 실제 보정이 있는 단계에서 `ST_KILL_AP` 경고를 유지한다. 장비의 정적 옵션과 탈리스만 팀 주옵션은 별도 조립 경로를 따른다. [옵션 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json) · [강화별 버프 행](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json)
