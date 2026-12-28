@@ -117,6 +117,12 @@ module internal NormalEquipment =
         // A scaled clip may publish AttackHit even when no HP/shield damage is settled.
         // Count positive HP loss or shield absorption (including glancing damage).
         let self = Target.create Self
+        let gauge amount = ForTargets(self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+        let gaugeTrigger event source target condition limit amount =
+            { Trigger.create "passive" event (gauge amount) with
+                Source = source; Target = target; Condition = condition; Limit = limit
+                Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } }
+        let onceEachTurn = PerTurns(AllTurns, 1, 1)
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
@@ -168,14 +174,25 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.WrathBlessing ->
                 let condition = And(EventActionKindIs Selected, And(EventSkillClassifiedAs NonAttackSkill, Not EventChainOpener))
                 tiers |> List.map (fun (gate, amount) ->
-                    let effect = ForTargets(Target.create Self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+                    let effect = gauge amount
                     gate, { Trigger.create "passive" OnSkillUsed effect with
                                 Source = Owner; Condition = Some condition; Limit = PerTurns(OwnerTurns, 2, 1) }), []
+            | NormalEquipmentEffect.Harvest ->
+                recoveryPassive (gaugeTrigger OnDeath Owner Enemy None Unlimited)
+            | NormalEquipmentEffect.Chill ->
+                recoveryPassive (fun probability ->
+                    { gaugeTrigger OnAttackHit Enemy Owner (Some landed) onceEachTurn 100 with
+                        Probability = Some(chance probability) })
+            | NormalEquipmentEffect.Resolution ->
+                recoveryPassive (gaugeTrigger OnDebuffApplied Owner Enemy (Some OwnerIsTurnActor) (Activation.perTurns 2 1))
+            | NormalEquipmentEffect.AmbitionMystery ->
+                recoveryPassive (gaugeTrigger OnAttackContact Owner Enemy (Some EventWasCritical) onceEachTurn)
+            | NormalEquipmentEffect.AmbitionDetermination
             | NormalEquipmentEffect.WarmUp ->
                 let condition = And(EventActionKindIs Selected,
                                     And(EventWasArea, And(EventSkillClassifiedAs AttackSkill, Not EventChainOpener)))
                 tiers |> List.map (fun (gate, amount) ->
-                    let effect = ForTargets(Target.create Self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+                    let effect = gauge amount
                     gate, { Trigger.create "passive" OnSkillUsed effect with
                                 Source = OtherAlly; Condition = Some condition; Limit = PerTurns(OwnerTurns, 2, 1) }), []
             | NormalEquipmentEffect.Scorching ->

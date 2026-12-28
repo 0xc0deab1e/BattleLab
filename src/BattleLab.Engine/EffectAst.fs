@@ -111,6 +111,7 @@ module EffectAst =
         | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
+        | OwnerIsTurnActor
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
         | EventStatusEndedAs of StatusEnding

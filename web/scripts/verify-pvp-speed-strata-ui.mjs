@@ -108,6 +108,8 @@ export async function verifyPvpSpeedStrataUi(browser,url,native,loc){
         const limitedNative=await run(hydrate(limited.input));assert.deepEqual(compare(limited.result),compare(limitedNative));
         assert.equal(limited.input.mode,'stratified');assert(!('goals' in limited.input));assert(!('budget' in limited.input));
         assert(Number(evidence(limited.result).mass.unrun.numerator)>0);
+        const summary=strata.getByRole('region',{name:'공격 기준 비교'});
+        await summary.getByRole('cell',{name:'평가 당시 편성 상대 1'}).getByText(/승리 추정.*미실행 (?!0%)/).waitFor();
         await f('층화 표본 한도',panel).fill('64');
         await b('상대 목록 층화 평가',panel).click();
         await evaluated.getByText(/층화 추정 ·/).waitFor();
@@ -115,6 +117,7 @@ export async function verifyPvpSpeedStrataUi(browser,url,native,loc){
         assert.deepEqual(compare(completed.result),compare(await run(hydrate(completed.input))));
         assert.deepEqual(evidence(completed.result).mass.loss,{numerator:'1',denominator:'36'});
         await evaluated.getByText(/패배 .*\(1\/36\)/).waitFor();
+        await summary.getByRole('cell',{name:'평가 당시 편성 상대 1'}).getByText(/승리 추정 97\.222% · 패배 추정 2\.778%/).waitFor();
         await b('대표 승패 기보 찾기',evaluated).click();
         await evaluated.getByText(/명시 초기 AG 보너스/).first().waitFor();
         const retained=(await download('분석 내보내기',evaluated)).runs[0].result.evaluation.policies[0].results[0].witnesses;

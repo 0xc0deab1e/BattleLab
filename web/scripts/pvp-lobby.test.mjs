@@ -147,3 +147,78 @@ test('owned gear options preserve source IDs and unknown versus empty values',()
         /6성 · 주옵션 ST_ATK \(#16\) · 부옵션 12 단계 2 \(기본 1\)/);
     assert.match(gearOptionDetails(stats,{stars:null,set:null,mainOptions:[],subOptions:null}),/주옵션 없음 · 부옵션 미확인/);
 });
+
+import { opponentComparison, chooseOpponent } from '../src/scenario-builder/pvpDecision.ts';
+const comparisonFixture=(bounds,options={})=>{
+    const runs=fixtureDecision(bounds,options);
+    Object.assign(runs[0].input,{mode:'exact',teamId:'blue',horizon:{maxDepth:4},budget:{maxNodes:100}});
+    runs[0].input.teamSpec.firstLegal=true;runs[0].input.teamSpec.budget=bounds.length;
+    return runs;
+};
+const comparison=(runs,mode='exact')=>opponentComparison(runs,mode,['r'],seedCounts);
+const compareCells=(summaries,extra={})=>summaries.map((summary,i)=>({slot:i+1,summary,unsupported:false,...(extra[i]??{})}));
+test('opponent choice: complete separated envelopes, no average, tie, missing, stale, unsupported',()=>{
+    const strong=comparison(comparisonFixture([[100,100],[90,90]]));
+    const weak=comparison(comparisonFixture([[0,0],[80,80]]));
+    assert(strong.complete&&weak.complete);
+    assert.deepEqual(strong.range.lower,rat(90));assert.equal(BigInt(strong.range.upper.numerator),BigInt(strong.range.upper.denominator));
+    assert.deepEqual(chooseOpponent(compareCells([strong,weak]),false),{kind:'dominant',slot:1});
+    const flip=comparison(comparisonFixture([[0,0],[0,0]]));
+    assert.deepEqual(chooseOpponent(compareCells([flip,strong]),false),{kind:'dominant',slot:2});
+    assert.equal(chooseOpponent(compareCells([strong,strong]),false).kind,'overlap');
+    const mixed=comparison(comparisonFixture([[5,5],[95,95]]));
+    assert.equal(chooseOpponent(compareCells([mixed,weak]),false).kind,'overlap');
+    const missing=comparison(comparisonFixture([[100,100],[100,100]],{omit:1}));
+    assert.equal(missing.missing,1);assert.equal(chooseOpponent(compareCells([strong,weak,missing]),false).kind,'incomplete');
+    const rejected=comparison(comparisonFixture([[10,10],[10,10]],{rejected:90}));
+    assert(!rejected.complete);assert.equal(rejected.incomplete,2);
+    assert.equal(chooseOpponent(compareCells([strong,weak]),true).kind,'unavailable');
+    assert.equal(chooseOpponent(compareCells([strong,weak],{1:{unsupported:true}}),false).kind,'unsupported');
+    const unavailable=comparison([]);assert(!unavailable.complete);assert(!unavailable.range);
+    assert.equal(chooseOpponent(compareCells([strong,weak,unavailable],{2:{error:'조립 불가'}}),false).kind,'incomplete');
+    const changed=comparisonFixture([[0,0],[80,80]]);changed[0].input.horizon.maxDepth=5;
+    assert.equal(chooseOpponent(compareCells([strong,comparison(changed)]),false).kind,'incomparable');
+    const otherTeam=comparisonFixture([[0,0],[80,80]]);otherTeam[0].input.teamId='red';
+    assert.equal(chooseOpponent(compareCells([strong,comparison(otherTeam)]),false).kind,'incomparable');
+    const missedRival=opponentComparison(comparisonFixture([[100,100]]),'exact',['r','missing'],seedCounts);
+    assert.equal(missedRival.expected,2);assert.equal(missedRival.missing,1);assert(!missedRival.complete);
+});
+test('Seed summaries retain explicit denominator, partial mass, and compare identical Seed sets only',()=>{
+    const seedFixture=(statuses,seeds=['1','2','3'])=>{
+        const runs=comparisonFixture([[0,0]]);
+        const run=runs[0];Object.assign(run.input,{mode:'seed',seeds});
+        const row=run.result.evaluation.policies[0].results[0];
+        const groups=Object.entries(statuses).filter(([,count])=>count>0).map(([status,count])=>({status,count}));
+        const sampleCount=groups.reduce((n,g)=>n+g.count,0);
+        row.evidence={kind:'seed_summary',sampleCount,unrunSeedCount:seeds.length-sampleCount,complete:sampleCount===seeds.length,groups};
+        return runs;
+    };
+    const a=comparison(seedFixture({success:3}),'seed'),b=comparison(seedFixture({failure:3}),'seed');
+    assert(a.complete&&b.complete);assert.deepEqual(a.cases[0].seed.groups,{success:3,failure:0,undetermined:0,policy_rejected:0,error:0,constraint_excluded:0});
+    assert.deepEqual(chooseOpponent(compareCells([a,b]),false),{kind:'dominant',slot:1});
+    const partial=comparison(seedFixture({success:1,undetermined:1}),'seed');
+    assert(!partial.complete);assert.equal(partial.cases[0].seed.requested,3);assert.equal(partial.cases[0].seed.unrun,1);
+    assert.deepEqual(partial.range,{lower:{numerator:'1',denominator:'3'},upper:{numerator:'3',denominator:'3'}});
+    assert.equal(chooseOpponent(compareCells([a,partial]),false).kind,'incomplete');
+    const otherSeeds=comparison(seedFixture({failure:3},['4','5','6']),'seed');
+    assert.equal(chooseOpponent(compareCells([a,otherSeeds]),false).kind,'incomparable');
+    const invalid=seedFixture({success:3});invalid[0].result.evaluation.policies[0].results[0].evidence={kind:'seed',complete:true,
+        samples:[{seed:'1',status:'success'},{seed:'2',status:'success'},{seed:'2',status:'success'}],unrunSeeds:[]};
+    assert(!comparison(invalid,'seed').complete);
+});
+test('stratified comparisons use weighted 1/36 loss, never equal sample counts or drop unresolved mass',()=>{
+    const part=n=>({numerator:String(n),denominator:'36'});
+    const fixture=(win,loss,unresolved=0,unrun=0,error=0)=>{
+        const runs=comparisonFixture([[0,0]]);
+        Object.assign(runs[0].input,{mode:'stratified',seed:'1',maxSamples:64,maxDepth:4,maxNodes:100});
+        runs[0].result.evaluation.policies[0].results[0].evidence={kind:'initial_gauge_analysis',complete:!unresolved&&!unrun&&!error,samples:2,
+            mass:{win:part(win),loss:part(loss),draw:part(0),unresolved:part(unresolved),unrun:part(unrun),error:part(error)}};
+        return runs;
+    };
+    const a=comparison(fixture(35,1),'stratified'),b=comparison(fixture(0,36),'stratified');
+    assert(a.complete);assert.deepEqual(a.cases[0].strata.loss,part(1));assert.deepEqual(a.range.lower,part(35));
+    assert.deepEqual(chooseOpponent(compareCells([a,b]),false),{kind:'dominant',slot:1});
+    const limited=comparison(fixture(30,1,2,2,1),'stratified');
+    assert(!limited.complete);assert.deepEqual(limited.cases[0].strata.unrun,part(2));
+    assert.equal(chooseOpponent(compareCells([limited,b]),false).kind,'incomplete');
+});

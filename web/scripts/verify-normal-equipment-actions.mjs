@@ -59,12 +59,12 @@ function update(inventory,file,change){
     change(source);
     entry.source=JSON.stringify(source);
 }
-function equipmentInventory(source=fixture.inventory){
+function equipmentInventory(source=fixture.inventory, accessory=1662){
     const inventory=structuredClone(source);
     const extraAxes=[[19,'ST_HP','hp'],[20,'ST_DEF','def'],[21,'ST_RES','resRate']];
     update(inventory,'equipment.json',data=>{
         for(const id of [771,790])data[id]={...data[201],grade:'unique',star:6};
-        data[1662]={...data[207],grade:'unique',star:6};
+        data[accessory]={...data[207],grade:'unique',star:6};
     });
     update(inventory,'enhance.json',data=>{
         data.expCurves['weapon|unique|6']=Array.from({length:11},(_,level)=>level*100);
@@ -72,7 +72,7 @@ function equipmentInventory(source=fixture.inventory){
         data.reforge={countByStar:{6:6},ascendedBonus:3,maxTicksPerSub:6};
     });
     update(inventory,'equipment-passives.json',data=>{
-        for(const id of [771,790,1662])data[id]={textByTier:['opaque to runtime']};
+        for(const id of [771,790,accessory])data[id]={textByTier:['opaque to runtime']};
     });
     update(inventory,'options.json',data=>{
         for(const [id,st] of extraAxes)data[id]={st,ap:'add',v:1};
@@ -87,7 +87,7 @@ function equipmentInventory(source=fixture.inventory){
                 extraAxes.map(([OptionID])=>({OptionID,Level:0,BaseLevel:0})))};
         data.ItemList=data.ItemList.filter(item=>![301,302,306].includes(item.ItemUID)).concat([
             weapon,{...weapon,ItemID:790,ItemUID:307,CharUID:0},
-            {...base,ItemID:1662,ItemUID:308,BreakLimitLevel:4,OptionList:[],SubOptionList:[]}
+            {...base,ItemID:accessory,ItemUID:308,BreakLimitLevel:4,OptionList:[],SubOptionList:[]}
         ]);
     });
     return inventory;
@@ -223,6 +223,7 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
         assert.deepEqual(row.goalObservations.map(x=>x.observed),[['No'],[weapon==='301'?'Yes':'No']]);
     }
     const opponent=await opponentSpecExample();
+    const originalOpponentInventory=structuredClone(opponent.teamSpec.inventory);
     opponent.teamSpec.inventory=equipmentInventory(opponent.teamSpec.inventory);
     opponent.documents=[{file:'normal-equipment-actions-opponent.battle',source:
         units.replace('(unit probe ','(unit santa-sweetheart-luna ')+`
@@ -238,7 +239,146 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
     });
     const noWarm=await run(opponent);
     assert(noWarm.evaluation.policies[0].results.every(row=>row.goalObservations[0].observed[0]==='No'));
+    opponent.teamSpec.inventory=originalOpponentInventory;
+    await verifyGaugeGear(run, opponent, candidateRequest);
     console.log('Normal equipment actions: tier probabilities, CT, extra turn, skill gauge, activation limits and Import/reassembly');
+}
+
+async function verifyGaugeGear(run, opponent, candidateRequest) {
+    const source = `
+      (status weak (category debuff) (duration permanent))
+      (status boon (category buff) (duration permanent))
+      (unit striker (stats (speed 100) (max_hp 10000) (attack 1000))
+        (skill strike (slot 1) (skill_class attack) (input_targets enemies 1)
+          (effect first (targets chosen (scaled_damage 1000 critical)))
+          (effect second (targets chosen (scaled_damage 1000 critical)))))
+      (unit defender (stats (speed 100) (max_hp 10000) (attack 1000))
+        (passive (trigger reply attack_contact enemy (per_action 1) (target owner) (counter_basic)))
+        (skill weaken (slot 1) (skill_class attack) (input_targets none) (damage_policy area allow_revival)
+          (effect clips (targets enemies (scaled_damage 1000 normal (hit 1000 2 reuse))))
+          (effect weak (each enemies (attempt weak skip normal check (apply weak))))
+          (effect repeat (each enemies (attempt weak skip normal check (apply weak))))))
+      (unit idle (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+      (unit immune (innate_immunity weak) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))`;
+    const acc = (id, tier) => equipped(id, tier, 'accessory');
+    const participant = (id, unit, team, stats, idGear, tier) =>
+        `(fighter ${id} ${unit} ${team} ${stats} ${idGear ? acc(idGear, tier) : ''})`;
+    const document = (body, turns=1, definitions=source) => [{file:'normal-equipment-gauge.battle',
+        source:definitions+`(scenario (seed 17) (max_turns ${turns}) ${body})`}];
+    const procCount = (result, who, id) => activations(result, who, gearId(id, 'accessory'));
+    const batch = documents => run({op:'batch',documents});
+    const exact = (documents, who, amount) => run({op:'analyze_conditions',mode:'exact',documents,
+        horizon:{maxDepth:1}, goals:[goal(who,'gauge','eq',amount)]});
+    const defender = '(fighter b idle red) (fighter c idle red)';
+    const oneClip = source.replace('(effect second (targets chosen (scaled_damage 1000 critical)))','');
+    for (const [tier, chance] of [500,625,750,875,1000].entries()) {
+        const chill = participant('b','idle','red','',1766,tier);
+        const hit = '(fighter a striker blue (gauge 100))' + chill;
+        const chillDocs = document(hit, 1, oneClip);
+        const report = await exact(chillDocs,'b',10);
+        assert.deepEqual(report.statistics.success,fraction(chance));
+        const seeded = await batch(document(hit+'(act a strike b)',1,oneClip));
+        assert.equal(gauge(seeded,'b'),procCount(seeded,'b',1766) ? 10 : 0);
+        if (tier === 4) assert.equal(procCount(seeded,'b',1766),1);
+
+        const build = (id, unit, opponents) => participant('a',unit,'blue','(gauge 100) (effectiveness 100)',id,tier)+opponents;
+        const harvest = build(1762,'striker','(fighter b idle red (hp 1)) (fighter c idle red)');
+        const critical = build(1796,'striker','(fighter b idle red)');
+        const weaken = build(1789,'defender',defender);
+        const area = document(participant('a','defender','blue','(gauge 100) (effectiveness 100)')+
+            participant('h','idle','blue','',1794,tier)+defender);
+        for (const [docs,who,amount,act] of [
+            [document(harvest.replace('(fighter c idle red)','')),'a',[15,18.5,22,25.5,30][tier],'(act a strike b)'],
+            [document(critical),'a',[7.5,9,11.5,13,15][tier],'(act a strike b)'],
+            [document(weaken),'a',[20,25,30,35,40][tier],'(act a weaken)'],
+            [area,'h',[7.5,9,11.5,13,15][tier],'(act a weaken)']
+        ]) {
+            const seeded = await batch(docs.map(d=>({...d,source:d.source.slice(0,-1)+act+')'})));
+            assert.equal(gauge(seeded,who),amount);
+            assert.deepEqual((await exact(docs,who,amount)).statistics.success,mass(1));
+        }
+    }
+
+    const wearer = participant('a','defender','blue','(gauge 100) (effectiveness 100)',93543,4);
+    assert.equal(procCount(await batch(document(wearer+defender+'(act a weaken)')),'a',93543),1);
+    for (const [targets,defs] of [
+        ['(fighter b immune red)',source],
+        ['(fighter b idle red (resilience 200))',source],
+        [defender,source.replace('(category debuff)','(category buff)')]
+    ]) {
+        const rejected = await batch(document(wearer+targets+'(act a weaken)',1,defs));
+        assert.equal(procCount(rejected,'a',93543),0,targets);
+    }
+    const recharged = await batch(document(wearer+defender+'(act a weaken) (act a weaken) (act a weaken)',3));
+    assert.equal(procCount(recharged,'a',93543),2);
+    const criticalContacts = await batch(document(participant('a','striker','blue','(gauge 100)',93283,4)+
+        participant('b','idle','red','',93063,4)+'(act a strike b)'));
+    assert.equal(procCount(criticalContacts,'a',93283),1);
+    assert.equal(procCount(criticalContacts,'b',93063),1);
+    const counterSource = source.replace('(input_targets none) (damage_policy area allow_revival)',
+        '(input_targets enemies 1) (damage_policy area allow_revival)');
+    const counter = await batch(document(participant('b','defender','red','(effectiveness 100)',1789,4)+
+        '(fighter a striker blue (gauge 100)) (act a strike b)',1,counterSource));
+    assert(counter.events.some(e=>e.kind==='status_applied'&&e.data.targetId==='a'));
+    assert.equal(procCount(counter,'b',1789),0);
+    const multiKill = source.replace('(effect clips (targets enemies (scaled_damage 1000 normal (hit 1000 2 reuse))))',
+        '(effect clips (targets enemies (scaled_damage 1000 normal)))');
+    const harvest = await batch(document(participant('a','defender','blue','(gauge 100)',93023,4)+
+        '(fighter b idle red (hp 1)) (fighter c idle red (hp 1)) (fighter d idle red) (act a weaken)',1,multiKill));
+    assert.equal(procCount(harvest,'a',93023),2);
+    assert.equal(gauge(harvest,'a'),60);
+
+    const ambition = acc(1794,4);
+    const ally = fighter('a','');
+    const owner = fighter('b',ambition,'blue',99,100);
+    const opponents = '(fighter foe idle red) (fighter reserve idle red)';
+    const warmBoundary = await batch(scenario(ally+owner,
+        '(act a area) (act b support) (act a area) (act b support) (act a area)',5,17,opponents));
+    assert.equal(procCount(warmBoundary,'b',1794),2);
+    assert.equal(procCount(await batch(scenario(fighter('a',ambition)+owner,'(act a area)')),'a',1794),0);
+    assert.equal(procCount(await batch(scenario(ally+owner,'(act a basic foe)')),'b',1794),0);
+    for (const [ids, wearer, makeBattle] of [
+        [[1012,1162,1312,1462,1612,1762,93021,93022,93023],'a',id=>
+            document(participant('a','striker','blue','(gauge 100)',id,4)+'(fighter b idle red (hp 1)) (act a strike b)')],
+        [[1016,1166,1316,1466,1616,1766,93061,93062,93063],'b',id=>
+            document('(fighter a striker blue (gauge 100))'+participant('b','idle','red','',id,4)+'(act a strike b)')],
+        [[1039,1189,1339,1489,1639,1789,93231,93232,93233,93541,93542,93543],'a',id=>
+            document(participant('a','defender','blue','(gauge 100) (effectiveness 100)',id,4)+defender+'(act a weaken)')],
+        [[1796,93281,93282,93283],'a',id=>
+            document(participant('a','striker','blue','(gauge 100)',id,4)+'(fighter b idle red) (act a strike b)')],
+        [[1794,93261,93262,93263],'b',id=>
+            scenario(ally+fighter('b',acc(id,4),'blue',0,1),'(act a area)')]
+    ]) {
+        for (const id of ids) assert.equal(procCount(await batch(makeBattle(id)),wearer,id),1,JSON.stringify({id}));
+    }
+
+    const inventory = equipmentInventory(fixture.inventory,93263);
+    const imported = (await run({...inventory,op:'import_outerplane'})).characters.find(row=>row.position===1);
+    assert.equal(imported.equipmentRanks[gearId(93263,'accessory')].breakthrough,4);
+    assert(!imported.unsupported.includes('equipment-passive/93263'));
+    const gearResult = await run({...candidateRequest,inventory,slots:[candidateRequest.slots[1]],
+        documents:scenario(fighter('starter','')+
+            '(fighter santa santa-sweetheart-luna blue)', '',1,17,opponents)
+            .map(doc=>({...doc,source:doc.source.replace('(unit probe ',
+                '(unit santa-sweetheart-luna ').replace('starter probe','starter santa-sweetheart-luna')})),
+        goals:[goal('santa','gauge','eq',15)],
+        policy:{kind:'priorities',actors:[{actorId:'starter',choices:[{skillId:'area',burstLevel:0,targets:[]}]}]}});
+    for (const row of gearResult.candidates) {
+        assert(!row.deferred.santa.includes('equipment-passive/93263'));
+        assert.equal(row.goalObservations[0].observed[0],row.assignment.some(x=>x.itemId==='308')?'Yes':'No');
+    }
+    opponent.teamSpec.inventory=equipmentInventory(opponent.teamSpec.inventory,93263);
+    opponent.goals=[goal('r1','gauge','gte',15)];
+    const outcomes = result => {
+        assert(result.evaluation,JSON.stringify(result));
+        return result.evaluation.policies[0].results.map(row=>row.goalObservations[0].observed[0]);
+    };
+    const withGear = outcomes(await run(opponent));
+    assert(withGear.length && withGear.every(value=>value==='Yes'));
+    update(opponent.teamSpec.inventory,'user_item.json',({ItemList})=>{
+        ItemList.find(item=>item.ItemUID===308).CharUID=0;
+    });
+    assert(outcomes(await run(opponent)).every(value=>value==='No'));
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const native=nativeRuntime('Release');

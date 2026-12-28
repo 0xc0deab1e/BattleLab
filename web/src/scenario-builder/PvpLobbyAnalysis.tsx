@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '../shared/ui';
 import { maxDslDocuments, outerplaneImportLimits, type Catalog, type Document, type ImportRequest, type LegalOpponentPolicy,
     type OpponentSidePolicy, type OpponentWitness, type OpponentTeamSpecRequest, type OpponentTeamSpecResult, type OuterplaneImport } from '../contracts/protocol';
@@ -12,8 +12,8 @@ import { integer, parseSeeds } from './partyModel';
 import { captureTeam, type Lineup } from './scenarioMatrixModel';
 import { eligibleLobbyLineup, replaceLobbyLineup } from './pvpLineupModel';
 import { captureComparison, capturePvp, type LobbyRun as Run, type PvpArchive } from './pvpRecord';
-import { thresholdSummary } from './pvpDecision';
-import { captureAllyCoverage, type AllyCoverage } from './pvpCoverage';
+import { chooseOpponent, opponentComparison, thresholdSummary, type OpponentChoice, type OpponentComparison } from './pvpDecision';
+import { captureAllyCoverage, modelCoverageSummary, type AllyCoverage } from './pvpCoverage';
 import { AllyModelCoverage, ModelCoverageSummary, OpponentModelCoverage } from './ModelCoveragePanel';
 import { seedCounts, seedExecutionCap, seedLabels } from './pvpSamples';
 import { profileInput } from './pvpProfiles';
@@ -155,6 +155,36 @@ export function LobbyResults({ runs, allyCoverage, witness }: { runs: Run[]; all
     </section>;})}</>;
 }
 
+// Present extrema, not pooled counts, across the selected policy/hypothesis cases.
+function span(values:number[],format:(value:number)=>string=String){
+    const low=Math.min(...values),high=Math.max(...values);
+    return low===high?format(low):format(low)+' ~ '+format(high);
+}
+function ComparisonEvidence({summary,mode}:{summary:OpponentComparison;mode:Request['mode']}){
+    if(!summary.range)return <p>비교할 결과 없음</p>;
+    if(mode==='exact')return <p>조건부 범위 {percentage(fraction(summary.range.lower))}% ~ {percentage(fraction(summary.range.upper))}%</p>;
+    if(mode==='seed'){
+        const samples=summary.cases.flatMap(c=>c.seed?[c.seed]:[]);
+        if(!samples.length)return <p>Seed 표본 없음</p>;
+        return <p>가설·정책별 요청 {span(samples.map(s=>s.requested))}개 기준 · {Object.entries(seedLabels).map(([key,label])=>
+            label+' '+span(samples.map(s=>s.groups[key as keyof typeof seedLabels]))+'개').join(' · ')} · 미실행 {span(samples.map(s=>s.unrun))}개</p>;
+    }
+    const strata=summary.cases.flatMap(c=>c.strata?[c.strata]:[]);
+    if(!strata.length)return <p>층화 추정 없음</p>;
+    const labels={win:'승리 추정',loss:'패배 추정',draw:'무승부',unresolved:'미확정',unrun:'미실행',error:'오류'} as const;
+    return <p>{Object.entries(labels).map(([key,label])=>label+' '+span(strata.map(m=>fraction(m[key as keyof typeof labels])),v=>percentage(v)+'%')).join(' · ')}</p>;
+}
+function choiceText(choice:OpponentChoice,mode:Request['mode']){
+    switch(choice.kind){
+        case 'dominant': return '상대 '+choice.slot+' · '+(mode==='exact'?'모델 내 우세':mode==='seed'?'동일 Seed 표본 내 우세 (전체 확률 아님)':'층화 추정상 우세 (Exact 보장 아님)');
+        case 'unavailable':return '비교 판단 보류 · 진행 중, 이전 평가 또는 비교 상대 부족';
+        case 'incomplete':return '비교 판단 보류 · 조립 불가, 평가 누락 또는 미확정 결과';
+        case 'unsupported':return '비교 판단 보류 · 미지원 효과 있음';
+        case 'incomparable':return '비교 판단 보류 · 평가 조건이 서로 다름';
+        case 'overlap':return '우세 후보 없음 · 가설·정책 범위 교차 또는 동률';
+    }
+}
+
 export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,account,catalogRequest,run,open,openWitness,recordEvaluation,save,updateDraft}:Props) {
     const [teams,setTeams]=useState<LobbyTeam[]>([]);
     const [uploadedTables,setTables]=useState<Document[]>([]);
@@ -179,6 +209,14 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const [rows,setRows]=useState<Row[]>([]);
     const [threshold,setThreshold]=useState('50');
     const [singleSnapshot,setSingleSnapshot]=useState<string>();
+    const [tablesSnapshot,setTablesSnapshot]=useState<string>();
+    const [definitionsSnapshot,setDefinitionsSnapshot]=useState<string>();
+    const rowId=useId();
+    const definitionsSignature=useMemo(()=>JSON.stringify(catalog?.documents),[catalog?.documents]);
+    // Multi-lineup comparisons remain tied to their captured lineups rather
+    // than the current draft. A changed or no-longer-valid content catalog
+    // makes the previous comparison unsuitable for a new recommendation.
+    const staleDefinitions=definitionsSnapshot!==undefined&&definitionsSnapshot!==definitionsSignature;
     const currentSignature=JSON.stringify({ team:side||draft.teams[0]||'blue', participants:draft.participants.filter(p=>p.team===(side||draft.teams[0]||'blue')) });
     const staleSingle=!!singleSnapshot&&singleSnapshot!==currentSignature;
     const [lineups,setLineups]=useState<Lineup[]>([]);
@@ -190,7 +228,12 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
         .sort(([a],[b])=>a-b);
     const teamId=side||draft.teams[0]||'blue';
     const allies=draft.participants.filter(p=>p.team===teamId);
-    const tables=uploadedTables.length?uploadedTables:lobbyStaticTables(session?.input.files??[]);
+    const tables=useMemo(()=>uploadedTables.length?uploadedTables:lobbyStaticTables(session?.input.files??[]),[uploadedTables,session?.input.files]);
+    const tablesSignature=useMemo(()=>JSON.stringify(tables),[tables]);
+    const staleTables=tablesSnapshot!==undefined&&tablesSnapshot!==tablesSignature;
+    const comparisonLineups=evaluatedLineups.length?evaluatedLineups.map(([index,lineup])=>({index,name:lineup.name})):[{index:undefined,name:'평가 당시 편성'}];
+    const expectedRivals=policies(rivalChoice,rivalPriority).map(r=>r.id);
+    const rowLink=(slot:number,index?:number)=>rowId+'-pvp-'+slot+'-'+(index??'single');
     const disabled=busy||running;
     function captureLineup(){
         if(!catalog||disabled||currentLineups.length>=4)return;
@@ -215,7 +258,7 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
     const canUndo=!!applied&&JSON.stringify(draft)===JSON.stringify(applied.after);
     async function evaluate(compare=false){
         if(disabled||!catalog||(!compare&&!allies.length)||(compare&&currentLineups.length<2)||!teams.length||!consent||!tables.length)return;
-        setError('');setRows([]);setSingleSnapshot(compare?undefined:currentSignature);setRunning(true);
+        setError('');setRows([]);setSingleSnapshot(compare?undefined:currentSignature);setTablesSnapshot(tablesSignature);setDefinitionsSnapshot(definitionsSignature);setRunning(true);
         try {
             const maxDepth=integer(depth,1,250), maxNodes=integer(nodes,1,5000), budget=integer(profileBudget,1,12);
             const config = profiles.trim() ? profileInput.parse(JSON.parse(profiles)) : {};
@@ -408,6 +451,8 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
             {rows.length>0&&<section aria-label={mode==='exact'?'PvP 조건부 승률 결과':mode==='stratified'?'PvP 층화 추정 결과':'PvP Seed 표본 결과'}>
                 <p>{mode==='exact'?'가설 간 차이는 각 상대의 첫 조립 성공 실행과 비교합니다. 확률 상한에는 미확정 경로, 정책 거부 및 미탐색 질량이 포함됩니다.':mode==='stratified'?'층별 질량과 표본으로 추정한 결과입니다. 조립 누락 및 미실행은 패배가 아니며 공격 기준을 보장하지 않습니다.':'동일 Seed 집합의 표본 결과입니다. 미확정·미실행·정책 거부·오류는 패배가 아니며, Exact 확률 판정을 하지 않습니다.'}</p>
                 {staleSingle&&<p role="alert">평가 당시 아군과 현재 편성이 다릅니다. 아래는 이전 편성의 결과입니다. 현재 편성으로 다시 평가하세요.</p>}
+                {staleTables&&<p role="alert">평가 당시 정적 테이블과 현재 자료가 다릅니다. 다시 평가하세요.</p>}
+                {staleDefinitions&&<p role="alert">평가 당시 전투 콘텐츠와 현재 검증 콘텐츠가 다릅니다. 다시 평가하세요.</p>}
                 {rows.some(row=>row.lineup)&&<p>동일 로비 편성 비교 · 기준과 대안을 각각 표시합니다. 평가 불가나 미탐색을 패배로 해석하지 않습니다.</p>}
                 {rows.some(row=>row.lineup)&&rows.length===evaluatedLineups.length*teams.length&&!running&&
                     <Button type="button" size="compact" variant="outline" disabled={disabled} onClick={()=>{
@@ -418,33 +463,45 @@ export function PvpLobbyAnalysis({draft,catalog,busy,session,accountConsent,acco
                             })),new Date().toISOString()));
                         }catch(error){setError(error instanceof Error?error.message:'비교 보관 준비 오류');}
                     }}>전체 비교 작업공간에 보관</Button>}
-                {rows.some(row=>row.lineup)&&<section aria-label="공격 기준 비교">
-                    {mode!=='exact'?<p>표본 비교에는 Exact 공격 기준을 적용하지 않습니다. 정책·가설별 표본 수를 대조하세요.</p>:<label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>}
-                    {mode!=='exact'||(threshold.trim() && Number.isInteger(Number(threshold)) && Number(threshold)>=0 && Number(threshold)<=100)
-                        ? <><p>가설·정책마다 별도 판정합니다. 조립 및 탐색 누락은 패배가 아닙니다. 기준 충족/미충족은 선택한 모델에서의 조건부 판정이며 미지원 효과와 모델 미확인을 별도로 표시합니다.</p>
-                        <table className="run-compare-table"><thead><tr><th>아군 편성</th>{teams.map(t=><th key={t.slot}>상대 {t.slot}</th>)}</tr></thead>
-                            <tbody>{evaluatedLineups.map(([index,lineup])=><tr key={lineup.name}><th>{lineup.name}</th>{teams.map(t=>{
-                                const row=rows.find(r=>r.slot===t.slot&&r.lineupIndex===index);
-                                const score=thresholdSummary(row?.runs??[],Number(threshold));
-                                return <td key={t.slot} aria-label={lineup.name+' 상대 '+t.slot}>
-                                    {mode!=='exact'?(row?.runs.length?'표본 비교 · Exact 판정 없음':'표본 없음'):
-                                        score.decision==='met'?'기준 충족':score.decision==='not_met'?'기준 미충족':'불확정'}
-                                    <small> · 가설/정책 평가 {score.evaluated}/{score.expected} · 누락 {score.missing}{mode==='exact'&&' · 불완전 '+score.incomplete}{row?.error?' · 조립 불가':''}</small>
-                                    <ModelCoverageSummary allies={row?.allyCoverage} runs={row?.runs??[]}/>
-                                    {row?.runs.length?<details><summary>정책·가설별 범위</summary>{row.runs.map(run=><div key={run.policy}>
-                                        <p>상대 {run.policy} · 조립 불가 {run.result?.coverage.unassemblable??'미확인'} · 미탐색 {run.result?.coverage.unexplored??'미확인'}</p>
-                                        {run.result?.evaluation?.policies.flatMap(policy=>policy.results.map((evidence,i)=>{
-                                            const [low,high]=victoryInterval(evidence);
-                                            const candidate=run.result?.candidates.find(c=>c.id===run.result?.evaluation?.hypotheses[i]?.id);
-                                            return <div key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {run.input.mode==='seed'
-                                                ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:run.input.mode==='stratified'?<StrataResult row={evidence}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}<OpponentModelCoverage candidate={candidate}/></div>;
-                                        }))}
-                                    </div>)}</details>:null}
-                                </td>;
-                            })}</tr>)}</tbody>
-                        </table></> : <p>0~100 정수 기준을 지정하세요.</p>}
-                </section>}
-                {rows.map(row=><section key={row.slot+':'+(row.lineupIndex??'single')} aria-label={'상대 '+row.slot+(row.lineup?' · '+row.lineup.name:'')}>
+                <section aria-label="공격 기준 비교">
+                    <h3>상대 선택 요약</h3>
+                    {mode!=='exact'?<p>표본·추정 결과는 Exact 공격 기준을 적용하지 않습니다.</p>:<label>최소 조건부 승률 (%)<input type="number" min="0" max="100" step="1" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>}
+                    {mode!=='exact'||(threshold.trim()&&Number.isInteger(Number(threshold))&&Number(threshold)>=0&&Number(threshold)<=100)
+                        ? <><p>각 가설·정책의 범위를 비교합니다. 요약의 최소~최대는 평균이나 전체 승률이 아닙니다. 모든 상대·가설·정책을 비교할 수 있고 한 후보의 최저 하한이 나머지 최고 상한을 넘을 때만 우세로 표시합니다. 미지원 효과와 모델 미확인은 별도이며 실제 공격·리롤 권고가 아닙니다.</p>
+                        <div style={{overflowX:'auto'}}><table className="run-compare-table" style={{minWidth:150+200*teams.length}}><thead><tr><th>아군 편성</th>{teams.map(t=><th key={t.slot}>상대 {t.slot}</th>)}</tr></thead>
+                            <tbody>{comparisonLineups.map(({index,name})=>{
+                                const cells=teams.map(t=>{
+                                    const row=rows.find(r=>r.slot===t.slot&&r.lineupIndex===index);
+                                    const summary=opponentComparison(row?.runs??[],mode,expectedRivals,seedCounts);
+                                    const coverage=modelCoverageSummary(row?.allyCoverage,row?.runs??[]);
+                                    return {slot:t.slot,row,summary,unsupported:coverage.allyUnsupported>0||coverage.opponentUnsupported>0,error:row?.error};
+                                });
+                                const choice=chooseOpponent(cells,running||staleSingle||staleTables||staleDefinitions||!!error);
+                                return <tr key={index??'single'}><th>{name}<p>{choiceText(choice,mode)}</p></th>{cells.map(({slot,row,summary})=>{
+                                    const score=thresholdSummary(row?.runs??[],Number(threshold));
+                                    return <td key={slot} aria-label={name+' 상대 '+slot}>
+                                        {mode==='exact'?(score.decision==='met'?'기준 충족':score.decision==='not_met'?'기준 미충족':'불확정'):
+                                            row?.runs.length?(mode==='seed'?'Seed 표본 비교 · Exact 판정 없음':'층화 추정 · Exact 판정 없음'):'표본 없음'}
+                                        <ComparisonEvidence summary={summary} mode={mode}/>
+                                        <small>가설/정책 평가 {summary.evaluated}/{summary.expected||'미확인'} · 누락 {summary.missing} · 불완전 {summary.incomplete}
+                                            {row?.error?' · 조립 불가':!row?' · 평가 대기':''}{summary.failed?' · 평가 오류':''} · 조립 불가 가설 {summary.unassemblable} · 조립 미탐색 {summary.unexplored}</small>
+                                        <ModelCoverageSummary allies={row?.allyCoverage} runs={row?.runs??[]}/>
+                                        {row&&<a href={'#'+rowLink(slot,index)}>상세 결과·기보 보기</a>}
+                                        {row?.runs.length?<details><summary>정책·가설별 범위</summary>{row.runs.map(run=><div key={run.policy}>
+                                            <p>상대 {run.policy} · 조립 불가 {run.result?.coverage.unassemblable??'미확인'} · 미탐색 {run.result?.coverage.unexplored??'미확인'}{run.error?' · '+run.error:''}</p>
+                                            {run.result?.evaluation?.policies.flatMap(policy=>policy.results.map((evidence,i)=>{
+                                                const [low,high]=victoryInterval(evidence);
+                                                const candidate=run.result?.candidates.find(c=>c.id===run.result?.evaluation?.hypotheses[i]?.id);
+                                                return <div key={policy.id+':'+i}>아군 {policy.id} · {run.result?.evaluation?.hypotheses[i]?.id} · {run.input.mode==='seed'
+                                                    ?<SampleResult row={evidence} requested={run.input.seeds.length}/>:run.input.mode==='stratified'?<StrataResult row={evidence}/>:<>{percentage(low)}% ~ {percentage(high)}%</>}<OpponentModelCoverage candidate={candidate}/></div>;
+                                            }))}
+                                        </div>)}</details>:null}
+                                    </td>;
+                                })}</tr>;
+                            })}</tbody>
+                        </table></div></> : <p>0~100 정수 기준을 지정하세요.</p>}
+                </section>
+                {rows.map(row=><section id={rowLink(row.slot,row.lineupIndex)} key={row.slot+':'+(row.lineupIndex??'single')} aria-label={'상대 '+row.slot+(row.lineup?' · '+row.lineup.name:'')}>
                     <h3>상대 {row.slot}{row.lineup&&' · '+(row.lineupIndex===0?'기준: ':'대안: ')+row.lineup.name}</h3>
                     {!row.lineup&&staleSingle&&<p>이전 편성의 평가 (현재 편성과 다름)</p>}
                     {row.evaluatedAllies&&<details><summary>평가한 아군과 장비 · {row.evaluatedTeam}</summary>

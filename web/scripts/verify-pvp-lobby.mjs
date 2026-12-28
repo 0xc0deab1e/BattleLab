@@ -110,6 +110,14 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         assert.equal(await opponent(3).getByText(/조립 불가 · pvp-lobby-slot-1/).count(),2);
         assert.equal(await opponent(3).getByText(/조립 미탐색 1/).count(),2);
         assert.equal(await opponent(3).getByText(/조건부 승률/).count(),0);
+        const singleMatrix=results.getByRole('region',{name:'공격 기준 비교'});
+        await singleMatrix.getByRole('cell',{name:'평가 당시 편성 상대 1'}).getByText('조건부 범위 100% ~ 100%').waitFor();
+        await singleMatrix.getByRole('cell',{name:'평가 당시 편성 상대 2'}).getByText('조건부 범위 0% ~ 100%').waitFor();
+        await singleMatrix.getByRole('cell',{name:'평가 당시 편성 상대 3'}).getByText('비교할 결과 없음').waitFor();
+        await singleMatrix.getByText(/비교 판단 보류/).waitFor();
+        const detailLink=singleMatrix.getByRole('cell',{name:'평가 당시 편성 상대 1'}).getByRole('link',{name:'상세 결과·기보 보기'});
+        assert.equal(await detailLink.getAttribute('href'),'#'+await opponent(1).getAttribute('id'));
+
         for(let i=0;i<3;i++){
             const promise=page.waitForEvent('download');
             await button('분석 내보내기',results).nth(i).click();
@@ -167,6 +175,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         await button('콘텐츠 검증').click();
         await button('현재 편성 분석').click();
         await results.getByText(/평가 당시 아군과 현재 편성이 다릅니다/).waitFor();
+        await singleMatrix.getByText(/비교 판단 보류 · 진행 중, 이전 평가 또는 비교 상대 부족/).waitFor();
         assert.equal(await opponent(1).getByText(/조건부 승률 100% ~ 100%/).count(),4);
         const rival=opponent(2).getByRole('region',{name:'상대 정책 · 첫 합법 행동',exact:true});
         const lossRow=rival.getByRole('region',{name:'아군 첫 합법 행동 · team-spec-1 대표 경로',exact:true});
@@ -351,6 +360,9 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         assert.equal(await matrix.getByRole('cell',{name:'기준 편성 상대 2'}).getByText(/기준 미충족/).count(),1);
         assert.equal(await matrix.getByRole('cell',{name:'대안 편성 상대 2'}).getByText(/기준 충족/).count(),1);
         assert.equal(await matrix.getByRole('cell',{name:'대안 편성 상대 3'}).getByText(/불확정/).count(),1);
+        await matrix.getByRole('cell',{name:'기준 편성 상대 1'}).getByText('조건부 범위 100% ~ 100%').waitFor();
+        await matrix.getByRole('cell',{name:'대안 편성 상대 2'}).getByText('조건부 범위 100% ~ 100%').waitFor();
+        assert.equal(await matrix.getByText(/비교 판단 보류/).count(),2);
         await button('전체 비교 작업공간에 보관',results).click();
         if(loc==='server')await field('저장 위치',workspace).selectOption('server');
         await field('새 작업 이름',workspace).fill('PvP full lobby comparison');
@@ -507,6 +519,9 @@ async function verifyPvpSeedUi(browser,url,native,loc){
         await button('상대 목록 Seed 표본 평가',panel).click();
         await single(3).waitFor({timeout:60000});
         for(let slot=1;slot<=3;slot++)await checkRuns(single(slot),slot);
+        const singleSeedMatrix=results.getByRole('region',{name:'공격 기준 비교'});
+        await singleSeedMatrix.getByRole('cell',{name:'평가 당시 편성 상대 1'}).getByText(/가설·정책별 요청 3개 기준.*승리 3개.*미실행 0개/).waitFor();
+        await singleSeedMatrix.getByRole('cell',{name:'평가 당시 편성 상대 2'}).getByText(/가설·정책별 요청 3개 기준.*승리 0 ~ 3개/).waitFor();
         const loss=single(2).getByRole('region',{name:'상대 정책 · 첫 합법 행동',exact:true})
             .getByRole('region',{name:'아군 첫 합법 행동 · team-spec-1 대표 경로',exact:true});
         const win=single(2).getByRole('region',{name:'상대 정책 · 첫 합법 행동',exact:true})
@@ -550,6 +565,8 @@ async function verifyPvpSeedUi(browser,url,native,loc){
         const matrix=results.getByRole('region',{name:'공격 기준 비교'});
         assert.equal(await matrix.getByText(/표본 비교 · Exact 판정 없음/).count(),6);
         assert.equal(await matrix.getByLabel('최소 조건부 승률 (%)').count(),0);
+        await matrix.getByRole('cell',{name:'Seed 기준 상대 1'}).getByText(/요청 3개 기준.*승리 3개/).waitFor();
+        await matrix.getByRole('cell',{name:'Seed 대안 상대 2'}).getByText(/요청 3개 기준.*승리 3개/).waitFor();
         assert.equal(await cell(1,'Seed 기준').getByText(/승리 3개/).count(),1);
         assert.equal(await cell(2,'Seed 기준').getByText(/패배 3개/).count(),1);
         assert.equal(await cell(1,'Seed 대안').getByText(/패배 3개/).count(),1);
