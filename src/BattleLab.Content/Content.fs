@@ -61,6 +61,7 @@ type EffectContribution =
     { Passives: (Unlock option * Trigger) list
       AdvantageAttackStartAp: (Unlock * int) list
       TeamReceivedHealing: (Unlock * int) list
+      EnemyAttackReduction: (Unlock * int) list
       AdvantageAttackStartCp: (Unlock * int) list
       WeaknessBonuses: (Unlock option * string * Value) list
       WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
@@ -157,6 +158,7 @@ type ConfiguredUnit =
       DamageRateModifiers: (DamageRateScope * DamageRateModifier) list
       AdvantageAttackStartAp: int option
       TeamReceivedHealing: int
+      EnemyAttackReductionPermille: int
       AdvantageAttackStartCp: int option
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
@@ -345,6 +347,7 @@ module Content =
                          Skills = skills; Triggers = triggers
                          AdvantageAttackStartAp = advantageReward _.AdvantageAttackStartAp
                          TeamReceivedHealing = advantageReward _.TeamReceivedHealing |> Option.defaultValue 0
+                         EnemyAttackReductionPermille = advantageReward _.EnemyAttackReduction |> Option.defaultValue 0
                          AdvantageAttackStartCp = advantageReward _.AdvantageAttackStartCp
                          WeaknessBonuses = innateBonuses @ equipmentBonuses
                          WeaknessModifiers =
@@ -779,6 +782,7 @@ module Scenario =
                                     UltimateSkill = units[id].UltimateSkill
                                     CombatTags = units[id].Definition.CombatTags
                                     TeamReceivedHealing = units[id].TeamReceivedHealing
+                                    EnemyAttackReductionPermille = units[id].EnemyAttackReductionPermille
                                     TeamStatOptions = units[id].Input.TeamStatOptions })
                         let pools = scenario.ChainPointPools |> Map.filter (fun _ pool -> pool.Initial > 0) |> Map.map (fun _ pool -> pool.Initial)
                         let limits = scenario.ChainPointPools |> Map.toSeq |> Seq.choose (fun (team, pool) ->

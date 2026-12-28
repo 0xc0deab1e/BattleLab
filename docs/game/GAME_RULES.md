@@ -96,3 +96,9 @@ BattleLab은 피해 결과에 오버킬을 기록하며 HP는 0에서 멈춘다.
 ## 캐릭터별 관측
 
 세부 효과와 모델의 범위는 [콘텐츠 관측 기록](../../content/packs/outerplane/observations/)에 둔다. 극야 S3는 공격한 대상당 자신의 S3 쿨타임을 1턴 줄인다. CT 설정과 자연 차감의 정산 순서는 추가 검증 대상이다. [루나 관측 기록](../../content/packs/outerplane/observations/demiurge-luna.md#극야-s3-사용자-관측)
+
+### Encumbrance의 적 팀 공격력
+
+`BID_ITEM_UO_ACC_22`는 `BT_STAT / ST_ATK / OAT_RATE`로, `ENEMY_TEAM`에 확정 적용한다. `DEBUFF_IGNORE_ALL` 장비 패시브이므로 저항·면역·해제 판정을 거치지 않는다. `isTypeOverlap`과 `additiveAttack` 표기를 근거로 장착자들의 감소량을 다른 공격력 비율과 같은 항에서 합산한다. 양팀 보유 시 각 장착자는 상대 팀에 영향을 준다. [클라이언트 효과 행](https://github.com/Sevih/outerpedia/blob/a11721e34249d23f6b0f29f09b2de766556b77c5/data/generated/damage/buffs.json)
+
+사망 후 존속은 미관측이다. 현재 모델은 생존 장착자가 공급하는 지속 효과로 보고 사망 시 멈추고 부활 시 재개한다. 입장 시 효과를 고정하거나 동일 효과 중 가장 큰 값만 쓰는 방식은 실게임에서 비교할 수 있는 대안이다. 팀 탈리스만의 최대값 규칙은 해당 계열에만 유지한다.

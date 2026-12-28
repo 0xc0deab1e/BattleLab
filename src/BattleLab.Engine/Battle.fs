@@ -182,6 +182,14 @@ module EffectiveStats =
                 let bonus = Rational.ofDecimal (decimal (teamStatPermille state unit.Team (TeamStatAdd stat)) / 1000m)
                 Rational.add flat bonus, rate
             | _ -> flat, rate
+        let rate =
+            match stat with
+            | AttackStat ->
+                let reduction = state.Units |> Map.fold (fun total _ provider ->
+                    if provider.IsDead || provider.Team = unit.Team then total
+                    else total + provider.EnemyAttackReductionPermille) 0
+                Rational.subtract rate (Rational.ofDecimal (decimal reduction / 1000m))
+            | _ -> rate
         let total = Rational.add (Rational.multiply (Rational.add baseStat flat) (Rational.add one rate)) finalFlat
         match stat with
         | SpeedStat when Rational.compare total zero <= 0 ->
@@ -251,6 +259,7 @@ module Battle =
                           DeathCount = 0L
                           BaseMaxHp = p.MaxHp
                           TeamReceivedHealing = 0
+                          EnemyAttackReductionPermille = 0
                           TeamStatOptions = []
                           TurnsConsumed = 0L })
 

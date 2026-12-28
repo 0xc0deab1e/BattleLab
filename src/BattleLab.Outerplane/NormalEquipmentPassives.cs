@@ -69,7 +69,8 @@ public enum NormalEquipmentEffect
     IrritationInducer,
     Shock,
     Courage,
-    RecklessnessBlessing
+    RecklessnessBlessing,
+    Encumbrance = 68
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -284,7 +285,10 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
         new(NormalEquipmentEffect.RecklessnessBlessing, "weapon",
             Array.AsReadOnly<int>([785, 92291, 92292, 92293]),
-            Array.AsReadOnly<int>([5, 4, 3, 2, 1]))
+            Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        new(NormalEquipmentEffect.Encumbrance, "accessory",
+            Array.AsReadOnly<int>([1037, 1187, 1337, 1487, 1637, 1787, 93211, 93212, 93213]),
+            Array.AsReadOnly<int>([75, 95, 115, 135, 150]))
     ]);
 
     private static readonly IReadOnlyDictionary<int, NormalEquipmentPassive> ByDefinition =

@@ -140,7 +140,7 @@ module internal NormalEquipment =
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
-            | NormalEquipmentEffect.Devotion -> [], []
+            | NormalEquipmentEffect.Devotion | NormalEquipmentEffect.Encumbrance -> [], []
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
@@ -426,6 +426,10 @@ module internal NormalEquipment =
         { Passives = passives; DamageRateModifiers = damageRates
           TeamReceivedHealing =
             if definition.Effect = NormalEquipmentEffect.Devotion then
+                tiers |> List.choose (fun (gate, amount) -> gate |> Option.map (fun unlock -> unlock, amount))
+            else []
+          EnemyAttackReduction =
+            if definition.Effect = NormalEquipmentEffect.Encumbrance then
                 tiers |> List.choose (fun (gate, amount) -> gate |> Option.map (fun unlock -> unlock, amount))
             else []
           AdvantageAttackStartAp = []; AdvantageAttackStartCp = []; WeaknessBonuses = []
