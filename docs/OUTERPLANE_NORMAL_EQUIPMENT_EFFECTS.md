@@ -144,3 +144,7 @@ GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원�
 ## 공격 시작·완료 무기 (#671, #674)
 
 [공격 시작·완료 무기](OUTERPLANE_NORMAL_EQUIPMENT_STATUS_EFFECTS.md#공격-시작완료-무기-671-674)의 Derision, Recklessness Aggression·Precision, Irritation Inducer, Shock에 대해 GV 1.11.802의 무기 35개 ID를 기존 장비 등록표에 추가했다.
+
+## 적 턴 종료 약화 감소 및 버스트 은신 (#691, #693)
+
+[상태 효과 책임 문서](OUTERPLANE_NORMAL_EQUIPMENT_STATUS_EFFECTS.md#적-턴-종료-약화-감소와-버스트-은신-691-693)의 Courage 10 ID와 Recklessness: Blessing 4 ID를 연결했다. #705–708 병합 후 등록된 526개에 더해 중복 없는 540개 일반 장비 원본 ID를 지원한다. 실제 정산 및 전체 효과 지원을 의미하지 않는다.

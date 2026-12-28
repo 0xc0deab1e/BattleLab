@@ -14,6 +14,7 @@ import { verifyNormalEquipmentStatusEffects } from './verify-normal-equipment-st
 import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
 import { verifyNormalEquipmentShields } from './verify-normal-equipment-shields.mjs';
 import { verifyNormalEquipmentSurvival } from './verify-normal-equipment-survival.mjs';
+import { verifyNormalEquipmentDurationStealth } from './verify-normal-equipment-duration-stealth.mjs';
 import { verifyLostHpGear } from './verify-normal-gear-lost-hp.mjs';
 import { verifyDynamicGearDamage } from './verify-normal-gear-dynamic-damage.mjs';
 
@@ -471,6 +472,7 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     await verifyNormalGearStacks(native, peers);
     await verifyNormalEquipmentShields(native, peers);
     await verifyNormalEquipmentSurvival(native, peers);
+    await verifyNormalEquipmentDurationStealth(native, peers);
     await verifyLostHpGear(run);
     await verifyDynamicGearDamage(run);
     return { account, run };
