@@ -42,7 +42,10 @@ public enum NormalEquipmentEffect
     ArchmonidesExpansion,
     Resonance,
     Vanguard,
-    WrathPrecision
+    WrathPrecision,
+    Caution,
+    LostHpSpeed,
+    LostHpEffectiveness
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -50,6 +53,8 @@ public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string
 
 public static class NormalEquipmentPassives
 {
+    private static readonly IReadOnlyList<int> LostHpTiers = Array.AsReadOnly<int>([250, 312, 375, 437, 500]);
+
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
@@ -179,7 +184,13 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([500, 650, 700, 850, 1000])),
         new(NormalEquipmentEffect.WrathPrecision, "weapon",
             Array.AsReadOnly<int>([788, 92321, 92322, 92323]),
-            Array.AsReadOnly<int>([5, 4, 3, 2, 1]))
+            Array.AsReadOnly<int>([5, 4, 3, 2, 1])),
+        new(NormalEquipmentEffect.Caution, "accessory",
+            Array.AsReadOnly<int>([1020, 1170, 1320, 1470, 1620, 1770, 93101, 93102, 93103, 93421, 93422, 93423]), LostHpTiers),
+        new(NormalEquipmentEffect.LostHpSpeed, "accessory",
+            Array.AsReadOnly<int>([1801, 93331, 93332, 93333, 9921801, 9931801, 9941801, 9951801, 9961801, 9971801]), LostHpTiers),
+        // BID_FESTIVAL_UO_ACC_1 uses ST_BUFF_CHANCE despite the critical damage tooltip.
+        new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers)
     ]);
 
     private static readonly IReadOnlyDictionary<int, NormalEquipmentPassive> ByDefinition =

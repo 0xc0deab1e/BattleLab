@@ -168,7 +168,7 @@ module EffectiveStats =
                             let lostHpRatio = Rational.divideByPositive (Rational.ofInt (unit.MaxHp - unit.Hp)) (Rational.ofInt unit.MaxHp)
                             let efficiency = Rational.divideByPositive lostHpRatio fullEfficiencyLoss
                             let capped = if Rational.compare efficiency one > 0 then one else efficiency
-                            let basis = match basis with BaseStat -> baseStat | CharacterSpeed -> unit.CharacterBaseSpeed
+                            let basis = match basis with BaseStat -> baseStat | CharacterSpeed -> unit.CharacterBaseSpeed | PercentagePointBasis -> one
                             let bonus = Rational.multiply basis (Rational.multiply capped (scaled amount))
                             flat, rate, Rational.add finalFlat bonus) sums) (zero, zero, zero)
 

@@ -58,7 +58,7 @@ type ModifierStat =
     | FinalDamageIncreaseStat | FinalDamageReductionStat
     | EffectivenessStat | ResilienceStat
     | GaugeGainRateStat
-type LostHpStatBasis = BaseStat | CharacterSpeed
+type LostHpStatBasis = BaseStat | CharacterSpeed | PercentagePointBasis
 type ModifierAmount =
     | Flat of Rational
     | Rate of Rational
