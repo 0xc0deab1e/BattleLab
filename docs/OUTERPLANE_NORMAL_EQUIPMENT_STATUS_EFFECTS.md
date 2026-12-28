@@ -46,3 +46,21 @@
 [GV1.11.802 원본 장비](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json)의 uniqueOptionGroups/specialGroups.buffIds와 [동일 버전 buffs.json](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)의 효과 참조를 대조한 결과를 사용한다. Calm Mind의 1655는 별도 raw key이지만 동일 대상, 확률, 효과, 기간의 원본이고 다른 9 ID와 동등하다. 각각의 자기 강화는 독립적인 활성화 판정이며 저항을 검사하지 않는다. Scorn은 적별 활성화 및 일반 약화의 저항/면역 판정을 수행한다. 양쪽 모두 1턴이며 입장 사건에만 발생한다. 치피 감소의 공통 tooltipId는 23이고 Caren의 별도 tooltipId 1023 상태와 혼용하지 않는다.
 
 1652 원문 설명은 방어 증가지만 raw `BID_EVENTITEM_UO_ACC_13`은 `ST_BUFF_CHANCE` +1000‰이다. 1799의 `BID_IRREGULAR_UO_ACC_07`은 `ST_DEF` +500‰로 기존 방어 강화와 일치한다. 발동 조건과 소유자 턴 제한은 동일하되 서로 다른 공통 상태를 적용한다. 신규 장비 19 ID를 연결하며 1652 수정은 기존 지원 ID 중 1개에 해당한다. 실제 게임에서 입장 트리거 간 순서, 동시/독립 판정, 저항/해제 및 버프 기간 경계는 관측하지 않았으므로 개발 가정과 공통 상태 처리 기준이다.
+
+## 공격 시작·완료 무기 (#671, #674)
+
+아래 다섯 계열의 35개 원본 무기 ID는 [등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)에서 관리한다. 단계 수치와 슬롯을 GV 1.11.802의 [장비 정의](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json), [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json), [단계별 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)과 대조했다.
+
+| 대표 ID | GV802 효과 | BattleLab 적용 시점과 범위 |
+| --- | --- | --- |
+| 770 Derision | `BID_ITEM_UO_WEAPON_17` | 공격 본체 전에 적 대상별 AP −30. 1·2·3번, 버스트 1–3과 별도 스킬의 공격 경로를 사용하며 체인 시작·체인 멤버·협공은 제외한다. |
+| 781 Recklessness Aggression | `BID_IRREGULAR_UO_WEAPON_1` | 실제 단일 대상 스킬 전에 자신에게 방어 증가 1턴. GV802 `ST_DEF` +500‰에 대응한다. |
+| 783 Recklessness Precision | `BID_IRREGULAR_UO_WEAPON_3` | 적 전체 공격 전에 자신에게 효과 적중 증가 1턴. `ST_BUFF_CHANCE` +1000‰는 기존 공통 효과 적중 증가로 적용하며 현재 공격의 약화 저항 판정에 반영한다. |
+| 654 Irritation Inducer | `BID_EVENTITEM_UO_WEAPON_17` | 단일 공격이 끝난 뒤 생존 대상에게 도발 1턴. |
+| 777 Shock | `BID_ITEM_UO_WEAPON_24` | 단일 공격이 끝난 뒤 생존 대상에게 기절 1턴. |
+
+시작 무기 17개 ID의 돌파 0–4 발동률은 50 / 62.5 / 75 / 87.5 / 100%다. 완료 무기 18개 ID의 발동률은 15 / 18.7 / 22.5 / 26.2 / 30%다. AP 감소와 제어는 기존 약화 면역·저항을 사용하고 AP는 0을 하한으로 한다. GV802의 `BT_AGGRO` 74행과 `BT_STUN` 158행에 있는 `removeOnCasterDie`를 공통 도발·기절의 출처 사망 제거에 반영했다.
+
+[행동 경계의 대상](DSL_GUIDE.md#행동-경계의-대상)은 선택, 공격 예정 범위와 실제 접촉을 구분한다. 스텔라처럼 지정한 적 외 자동 대상이 있으면 실제 복수 범위를 사용한다. 공격 완료에서는 피해를 이미 정산한 뒤 한 번 판정하며, 다단 접촉은 합치고 사망 대상은 적용에서 제외한다. 광역 공격은 적이 한 명 남아도 광역으로 취급한다.
+
+개발 가정으로 Derision은 시작에 해석 가능한 적마다 독립 판정하고, 일반 자동 스킬에도 같은 대상 경계를 적용한다. Aggression은 전투 시작 시 발동 가능하며, 성공 후 장착자가 턴을 두 번 소비하면 다시 가능하다. 구조화 자료에는 `startCool=2`와 `cool=2`가 있으며 초기 대기 및 턴 단위의 실게임 의미는 미관측이다. 공격 완료 후 같은 경계의 다른 반응과 제어의 실행 순서는 기존 예약·속도 규칙을 따른다. 랜덤 또는 실행 중에 새로 결정되는 공격 대상, 자동 행동 세부 분류 및 실게임 정산 순서는 미확인이다.

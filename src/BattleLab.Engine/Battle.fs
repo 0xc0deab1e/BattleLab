@@ -380,7 +380,7 @@ module Battle =
                 | _ -> false
             | _ -> false
 
-    let private describeEvent execution (origin: ActionTrace option) (damage: DamageContext option) event =
+    let private describeEvent execution (origin: ActionTrace option) (damage: DamageContext option) actionTargets event =
         let source =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
@@ -412,7 +412,7 @@ module Battle =
 
         let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
         { Event = event; TurnSource = if execution.Number = 0L then None else Some execution.Turn.Source
-          SourceId = Some sourceId; TargetId = target; Origin = origin; Damage = damage }
+          SourceId = Some sourceId; TargetId = target; Origin = origin; ActionTargets = actionTargets; Damage = damage }
 
     let private effectRoles execution owner triggerEvent status =
         { TurnActorId = if execution.Number = 0L then None else Some execution.Turn.ActorId
@@ -544,11 +544,11 @@ module Battle =
                       Outcome = ChanceDecided(TriggerChance, decision) }
                 decision.Succeeded, useRandom updated [ trace ] execution)
 
-    let private observeEvent rules origin damage preventsOtherResponses event execution =
+    let private observeWithTargets rules origin damage preventsOtherResponses actionTargets event execution =
         match execution.Failure with
         | Some _ -> execution
         | None ->
-            let signal = describeEvent execution origin damage event
+            let signal = describeEvent execution origin damage actionTargets event
             let consequence =
                 match event with
                 | HpChanged change -> Some(DamageHpChanged change)
@@ -612,6 +612,9 @@ module Battle =
                                                  QueuedWeakness = []; Trigger = Some(plan, signal); Invocation = None }
                                 { reserved with Reactions = reaction :: reserved.Reactions }
                     | Ok _ -> current) scheduled
+
+    let private observeEvent rules origin damage preventsOtherResponses event execution =
+        observeWithTargets rules origin damage preventsOtherResponses None event execution
 
     let rec private emitWithDamage rules origin damage event execution =
         let observed = observeEvent rules origin damage false event execution
@@ -1589,8 +1592,12 @@ module Battle =
                 { effectRoles execution action.ActorId None None with
                     ActionId = Some trace.Id; Chain = chain; ActionDamagePolicy = policy
                     ParentAction = parent; QueuedWeakness = queuedWeakness }
+        let skillTargets =
+            execution.ActionContract
+            |> Option.filter (fun _ -> PendingAction.usesSkill action)
+            |> Option.map (fun contract -> contract.SkillTargets execution.State action roles)
         let started =
-            emit rules origin (ActionStarted action)
+            observeWithTargets rules origin None false skillTargets (ActionStarted action)
                 { execution with NextActionOrdinal = ordinal
                                  ChainOpener = if trace.IsChainOpener then origin else execution.ChainOpener }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
@@ -1624,7 +1631,7 @@ module Battle =
             | SetCooldown(actor, skill, _) when managesCooldown && actor = action.ActorId && skill = action.Choice.SkillId -> current
             | _ -> apply rules origin current operation
 
-        let runtime current =
+        let runtime roles current =
             { Roles = roles
               IsBasicSkill = trace.IsBasicSkill
               StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
@@ -1642,9 +1649,9 @@ module Battle =
                           else Map.tryFind id current.StatusDefinitions |> Option.bind _.DamageRates)
                   fromStatuses @ (current.ActionContract |> Option.map _.EquipmentDamageRates |> Option.defaultValue [])
               NextApplicationOrdinal = current.NextApplicationOrdinal }
-        let evaluateProgram current (EffectProgram evaluate) =
+        let evaluateProgram effectAction roles current (EffectProgram evaluate) =
             countProgram current
-            evaluate (runtime current) current.State |> Result.mapError (fun error -> EffectFailed(action, error))
+            evaluate (runtime roles current) current.State |> Result.mapError (fun error -> EffectFailed(effectAction, error))
 
         let observeBatch current batch =
             let randomized = useRandom batch.Random batch.Traces current
@@ -1663,22 +1670,25 @@ module Battle =
                 | UseSkill(SetCooldownOnUse turns), None ->
                     updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
                 | _ -> current
-            let afterCharges =
-                if not (PendingAction.usesSkill action) then settled
+            let isSkill = PendingAction.usesSkill action
+            let contacts =
+                if not isSkill then []
                 else
                     let team = settled.State.Units[action.ActorId].Team
                     newEvents execution.Events settled
                     |> List.choose (function
-                        | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _)
-                        | PolicyAttackContact(_, id, _, _, _) -> Some id
+                        | UnquantifiedAttackHit(contact, id, _) | CriticalAttackContact(contact, id, _, _)
+                        | PolicyAttackContact(contact, id, _, _, _) when contact.Id = trace.Id -> Some id
                         | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind
-                                              && info.Result.Context.Transfer.IsNone -> Some info.TargetId
+                                              && info.Result.Context.Transfer.IsNone
+                                              && (info.Result.Context.Origin |> Option.exists (fun contact -> contact.Id = trace.Id)) -> Some info.TargetId
                         | _ -> None)
                     |> List.distinct
-                    |> List.fold (fun current id ->
-                        let target = current.State.Units[id]
-                        if target.Team = team then current
-                        else
+                    |> List.filter (fun id -> settled.State.Units[id].Team <> team)
+            let afterCharges =
+                contacts
+                |> List.fold (fun current id ->
+                            let target = current.State.Units[id]
                             StatusInstance.all target.Statuses
                             |> Seq.filter (fun status -> status.Definition.UsesAttackContactCharges
                                                          && status.InstanceId < execution.State.NextStatusId)
@@ -1693,93 +1703,115 @@ module Battle =
                                         if instance.InstanceId = status.InstanceId then remaining else instance)
                                     setStatusGroup id key updated latest
                                     |> emit rules origin (StatusStacksChanged(id, key, status, remaining))) current) settled
-            emit rules origin (ActionFinished action) afterCharges
+            let finishedTargets =
+                if not isSkill then None
+                elif not contacts.IsEmpty || (skillTargets |> Option.exists _.IsAttack) then
+                    Some { ResolvedIds = contacts; IsAttack = true }
+                else skillTargets
+            observeWithTargets rules origin None false finishedTargets (ActionFinished action) afterCharges
 
-        let rec runOperations current operations =
+        let rec runOperations effectAction roles current operations =
             operations
             |> List.fold (fun result operation ->
                 result |> Result.bind (fun execution ->
                     match execution.Failure, operation with
                     | Some error, _ -> Error error
-                    | None, RunEffectProgram program -> runProgram execution program
+                    | None, RunEffectProgram program -> runProgram effectAction roles execution program
                     | None, operation -> Ok(primitive execution operation))) (Ok current)
 
-        and runProgram current program =
-            evaluateProgram current program
+        and runProgram effectAction roles current program =
+            evaluateProgram effectAction roles current program
             |> Result.bind (fun batch ->
-                runOperations (observeBatch current batch) batch.Operations
+                runOperations effectAction roles (observeBatch current batch) batch.Operations
                 |> Result.bind (fun next ->
                     match batch.Continue (newEvents current.Events next) with
-                    | Some continuation -> runProgram next continuation
+                    | Some continuation -> runProgram effectAction roles next continuation
                     | None -> Ok next))
 
-        let effectSteps = effects action
-        let initial = emit rules origin activation started
-        let runProduct () =
-            effectSteps
+        let runSteps effectAction roles baseline steps initial =
+            steps
             |> List.fold (fun result effect ->
                 result |> Result.bind (fun current ->
-                    runOperations current (effect current.State (newEvents started.Events current)))) (Ok initial)
-            |> Result.map finish
+                    runOperations effectAction roles current (effect current.State (newEvents baseline current)))) initial
+
+        let preEffects, reactions =
+            started.Reactions |> List.partition (fun pending ->
+                pending.Trigger |> Option.exists (fun (plan, _) -> plan.BeforeSkillEffects))
+        let beforeBody =
+            preEffects |> List.rev |> List.fold (fun result pending ->
+                result |> Result.bind (fun current ->
+                    let plan, signal = pending.Trigger.Value
+                    let effectRoles =
+                        { roles with OwnerId = plan.OwnerId; TriggerEvent = Some signal
+                                     ActionDamagePolicy = None; Status = plan.Status; TriggerId = Some plan.Id }
+                    let steps = plan.Effects.Value pending.Action
+                    runSteps pending.Action effectRoles current.Events steps (Ok current)))
+                (Ok { started with Reactions = reactions })
+        let effectSteps = effects action
+        let runProduct baseline initial =
+            runSteps action roles baseline.Events effectSteps (Ok initial) |> Result.map finish
+        beforeBody |> Result.bind (fun baseline ->
+            let initial = emit rules origin activation baseline
 
 #if C05
-        match BattleRandom.c05Cursor execution.State.Random with
-        | Some(_, counter) when counter.Mode <> Replay && action.Kind = Selected ->
-            let transition current work pending =
-                let next current work = Ok(current, work)
-                match work with
-                | EffectSteps [] | Operations [] -> next current pending
-                | EffectSteps(effect :: rest) ->
-                    let operations = effect current.State (newEvents started.Events current)
-                    next current (Operations operations :: EffectSteps rest :: pending)
-                | Operations(operation :: rest) ->
-                    match current.Failure, operation with
-                    | Some error, _ -> Error error
-                    | None, RunEffectProgram program -> next current (Program program :: Operations rest :: pending)
-                    | None, primitiveOperation -> next (primitive current primitiveOperation) (Operations rest :: pending)
-                | Program program ->
-                    evaluateProgram current program
-                    |> Result.map (fun batch ->
-                        observeBatch current batch,
-                        Operations batch.Operations :: AfterBatch(current.Events, batch.Continue) :: pending)
-                | AfterBatch(events, proceed) ->
-                    match proceed (newEvents events current) with
-                    | Some program -> next current (Program program :: pending)
-                    | None -> next current pending
+            match BattleRandom.c05Cursor execution.State.Random with
+            | Some(_, counter) when counter.Mode <> Replay && action.Kind = Selected ->
+                let transition current work pending =
+                    let next current work = Ok(current, work)
+                    match work with
+                    | EffectSteps [] | Operations [] -> next current pending
+                    | EffectSteps(effect :: rest) ->
+                        let operations = effect current.State (newEvents baseline.Events current)
+                        next current (Operations operations :: EffectSteps rest :: pending)
+                    | Operations(operation :: rest) ->
+                        match current.Failure, operation with
+                        | Some error, _ -> Error error
+                        | None, RunEffectProgram program -> next current (Program program :: Operations rest :: pending)
+                        | None, primitiveOperation -> next (primitive current primitiveOperation) (Operations rest :: pending)
+                    | Program program ->
+                        evaluateProgram action roles current program
+                        |> Result.map (fun batch ->
+                            observeBatch current batch,
+                            Operations batch.Operations :: AfterBatch(current.Events, batch.Continue) :: pending)
+                    | AfterBatch(events, proceed) ->
+                        match proceed (newEvents events current) with
+                        | Some program -> next current (Program program :: pending)
+                        | None -> next current pending
 
-            let rec drive current work =
-                match work with
-                | [] -> Ok(finish current)
-                | head :: tail ->
-                    let cursor, _ = (BattleRandom.c05Cursor current.State.Random).Value
-                    let available = cursor.Remaining
-                    let result =
-                        try transition current head tail
-                        with ProbabilityRequired point ->
-                            counter.Captures <- counter.Captures + 1L
-                            counter.MaximumPending <- max counter.MaximumPending work.Length
-                            // A partially executed primitive or batch is retried from its entry.
-                            // Only its already consumed answers are prepended to the new answer.
-                            let attach cursor execution =
-                                { execution with State = { execution.State with Random = BattleRandom.attach cursor execution.State.Random } }
-                            let resume =
-                                match counter.Mode with
-                                | Frame ->
-                                    let frame = { Execution = current; Work = work }
-                                    fun cursor -> drive (attach cursor frame.Execution) frame.Work
-                                | Continuation ->
-                                    let continuation cursor = drive (attach cursor current) work
-                                    continuation
-                                | Replay -> invalidOp "Unexpected research mode."
-                            raise (C05ActionPaused(point, available, resume >> box))
-                    match result with
-                    | Ok(next, rest) -> drive next rest
-                    | Error error -> Error error
-            drive initial [EffectSteps effectSteps]
-        | _ -> runProduct ()
+                let rec drive current work =
+                    match work with
+                    | [] -> Ok(finish current)
+                    | head :: tail ->
+                        let cursor, _ = (BattleRandom.c05Cursor current.State.Random).Value
+                        let available = cursor.Remaining
+                        let result =
+                            try transition current head tail
+                            with ProbabilityRequired point ->
+                                counter.Captures <- counter.Captures + 1L
+                                counter.MaximumPending <- max counter.MaximumPending work.Length
+                                // A partially executed primitive or batch is retried from its entry.
+                                // Only its already consumed answers are prepended to the new answer.
+                                let attach cursor execution =
+                                    { execution with State = { execution.State with Random = BattleRandom.attach cursor execution.State.Random } }
+                                let resume =
+                                    match counter.Mode with
+                                    | Frame ->
+                                        let frame = { Execution = current; Work = work }
+                                        fun cursor -> drive (attach cursor frame.Execution) frame.Work
+                                    | Continuation ->
+                                        let continuation cursor = drive (attach cursor current) work
+                                        continuation
+                                    | Replay -> invalidOp "Unexpected research mode."
+                                raise (C05ActionPaused(point, available, resume >> box))
+                        match result with
+                        | Ok(next, rest) -> drive next rest
+                        | Error error -> Error error
+                drive initial [EffectSteps effectSteps]
+            | _ -> runProduct baseline initial
 #else
-        runProduct ()
+            runProduct baseline initial
 #endif
+        )
 
     let private runAction rules execution action parent queuedWeakness chain trigger =
         let metadata =

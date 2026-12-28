@@ -597,3 +597,11 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 `received_ordinary`는 적이 받는 WG 보정을 선언한다. 버스트·협공·체인 개시와 체인 멤버를 제외한다. 제공자·요청 보정을 포함한 차감량을 기준으로 수신자별 배율 보정을 계산한다. 예를 들어 `(wg_modifier received_ordinary (rate floor -50%))`는 WG 4에서 2를, WG 3에서 1을 차감한다.
 
 특정 요청에 붙는 보정은 기존 `assist`, `invoke`, `follow_up`을 감싼다. `(targets other_allies (with_wg_modifier (flat burst_level) (assist)))`는 요청 시점의 버스트 값을 그 협공에 전달한다. 호출자나 다른 자동 행동의 차감에는 붙지 않는다. 가산·비율과 기존 `wg_bonus`의 합성 순서 및 취소 경계는 [엔진 가이드](ENGINE_GUIDE.md#자동-행동과-wg-정산)를 따른다.
+
+### 행동 경계의 대상
+
+스킬 본체 전에 장착자 효과를 적용하려면 `before_skill_effects`를 사용한다. 장착자 본인의 독립 효과를 `ActionStarted` 발행 후 `SkillUsed`와 본체 평가 전에 실행한다. `when`, `probability`와 기존 발동 한도를 사용할 수 있다. 기존 `action_started` 반응은 기존 예약 순서를 따른다.
+
+`event_action_selected`는 원 행동에 확정되어 전달된 선택 ID에 접근한다. `event_action_targets`는 스킬 시작에는 현재 상태에서 해석 가능한 공격 대상, 완료에는 원 행동의 직접 적 접촉 ID를 제공한다. 다단의 반복 접촉은 하나로 합치며 피해 분담으로 새로 생긴 수신자는 제외한다. 결정론적 자동 선택도 시작 대상에 포함된다. 난수나 앞선 효과의 결과에 의존해 시작에 확정할 수 없는 범위에는 대상을 공급하지 않는다. 공격이 아닌 스킬은 시작과 완료에서 확정 선택을 사용한다. 셀렉터의 수명 필터는 참조하는 시점에 적용된다.
+
+`(event_action_single_target)`는 해당 경계의 ID가 하나이고 스킬이 광역으로 분류되지 않았는지 확인한다. `(event_action_attack)`는 공격 여부를 확인한다. 기존 `event_target` 및 `(event_single_target)`은 기존의 사건 수신자와 원 행동 입력 범위 의미를 유지한다.

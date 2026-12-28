@@ -222,6 +222,7 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
         const weapon=row.assignment.find(x=>x.slot==='weapon').itemId;
         assert.deepEqual(row.goalObservations.map(x=>x.observed),[['No'],[weapon==='301'?'Yes':'No']]);
     }
+    await verifyDerisionAssembly(run, candidateRequest);
     const opponent=await opponentSpecExample();
     const originalOpponentInventory=structuredClone(opponent.teamSpec.inventory);
     opponent.teamSpec.inventory=equipmentInventory(opponent.teamSpec.inventory);
@@ -242,6 +243,53 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
     opponent.teamSpec.inventory=originalOpponentInventory;
     await verifyGaugeGear(run, opponent, candidateRequest);
     console.log('Normal equipment actions: tier probabilities, CT, extra turn, skill gauge, activation limits and Import/reassembly');
+}
+
+async function verifyDerisionAssembly(run, candidateRequest) {
+    const derisionInventory = source => {
+        const inventory = equipmentInventory(source);
+        for (const file of ['equipment.json', 'equipment-passives.json']) {
+            update(inventory, file, data => { data[770] = data[771]; });
+        }
+        update(inventory, 'user_item.json', ({ ItemList }) => {
+            ItemList.find(item => item.ItemUID === 301).ItemID = 770;
+        });
+        return inventory;
+    };
+    const inventory = derisionInventory(fixture.inventory);
+    const wearer = result => result.characters.find(row => row.position === 1);
+    const equipped = wearer(await run({ ...inventory, op: 'import_outerplane' }));
+    assert.equal(equipped.equipmentRanks[gearId(770)].breakthrough, 4);
+    assert(!equipped.unsupported.includes('equipment-passive/770'));
+    const removed = structuredClone(inventory);
+    update(removed, 'user_item.json', ({ ItemList }) => { ItemList.find(item => item.ItemUID === 301).CharUID = 0; });
+    assert(!wearer(await run({ ...removed, op: 'import_outerplane' })).equipment.includes(gearId(770)));
+
+    const candidates = await run({ ...candidateRequest, inventory, slots: [candidateRequest.slots[0]],
+        documents: candidateRequest.documents.map(doc => ({ ...doc,
+            source: doc.source.replace('(fighter foe idle red)', '(fighter foe idle red (ap 20))') })),
+        goals: [goal('foe', 'ap', 'eq', 0)], policy: { kind: 'priorities', actors: [{ actorId: 'santa',
+            choices: [{ skillId: 'basic', burstLevel: 0, targets: ['foe'] }] }] } });
+    for (const row of candidates.candidates) {
+        assert.equal(row.goalObservations[0].observed[0], row.assignment[0].itemId === '301' ? 'Yes' : 'No');
+    }
+
+    const opponent = await opponentSpecExample();
+    opponent.teamSpec.inventory = derisionInventory(opponent.teamSpec.inventory);
+    opponent.documents = [{ file: 'derision-opponent.battle', source:
+        units.replace('(unit probe ', '(unit santa-sweetheart-luna ') +
+        `(scenario (seed 17) (max_turns 1) (fighter a idle blue (ap 20))
+        ${opponent.teamSpec.actors.map(({ actorId }, i) =>
+            `(fighter ${actorId} santa-sweetheart-luna red (gauge ${i === 0 ? 100 : 0}))`).join(' ')})` }];
+    opponent.teamSpec.actors = opponent.teamSpec.actors.map(({ actorId }) => ({ actorId,
+        choices: [{ skillId: 'basic', burstLevel: 0, targets: ['a'] }] }));
+    opponent.goals = [goal('a', 'ap', 'eq', 0)];
+    const outcomes = result => result.evaluation.policies[0].results.map(row => row.goalObservations[0].observed[0]);
+    assert(outcomes(await run(opponent)).every(value => value === 'Yes'));
+    update(opponent.teamSpec.inventory, 'user_item.json', ({ ItemList }) => {
+        ItemList.find(item => item.ItemUID === 301).CharUID = 0;
+    });
+    assert(outcomes(await run(opponent)).every(value => value === 'No'));
 }
 
 async function verifyGaugeGear(run, opponent, candidateRequest) {

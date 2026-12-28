@@ -80,6 +80,7 @@ module TriggerEvaluator =
           Action = action
           Limit = trigger.Limit
           UsesBasicCounter = usesBasic
+          BeforeSkillEffects = trigger.Event = OnBeforeSkillEffects
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus
@@ -90,6 +91,9 @@ module TriggerEvaluator =
               let action = { action with ActorId = owner }
               match roles.TriggerEvent with
               | Some signal when (eventKind signal.Event = Some trigger.Event ||
+                                  (trigger.Event = OnBeforeSkillEffects &&
+                                   effects.IsSome && trigger.Source = Owner && trigger.Performer = EffectOwner &&
+                                   (match signal.Event with ActionStarted source -> PendingAction.usesSkill source | _ -> false)) ||
                                   (trigger.Event = OnDebuffApplied && debuffApplied signal.Event) ||
                                   (trigger.Event = OnCounterSkillFinished && counterSkillFinished signal.Event) ||
                                   (trigger.Event = OnAttackContact && (match signal.Event with AttackHit hit -> hit.Result.Context.Profile.Kind = AttackDamageKind | _ -> false)))
