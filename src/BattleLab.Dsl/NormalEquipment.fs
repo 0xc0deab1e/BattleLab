@@ -145,6 +145,11 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
             | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
+            | NormalEquipmentEffect.Blitz ->
+                [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
+                    let bonus = scaledStat CurrentTarget Attack amount
+                    let cap = number 1000
+                    IfValue(Compare(bonus, Greater, cap), cap, bonus))
             | NormalEquipmentEffect.Infraction -> [], damageFor OwnNonCriticalDamageRate enemy
             | NormalEquipmentEffect.PowerfulStrength ->
                 [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
