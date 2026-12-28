@@ -55,7 +55,10 @@ public enum NormalEquipmentEffect
     WrathDetermination,
     Payoff,
     Daring,
-    Infraction
+    Infraction,
+    PowerfulStrength,
+    VanityPrecision,
+    Militarism
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -86,6 +89,15 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Infraction, "accessory",
             Array.AsReadOnly<int>([1031, 1181, 1331, 1481, 1631, 1781, 93151, 93152, 93153, 93431, 93432]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
+        new(NormalEquipmentEffect.PowerfulStrength, "weapon",
+            Array.AsReadOnly<int>([14, 164, 314, 464, 614, 764, 92101, 92102, 92103, 93371, 93372, 93373]),
+            Array.AsReadOnly<int>([300, 375, 450, 525, 600])),
+        new(NormalEquipmentEffect.VanityPrecision, "accessory",
+            Array.AsReadOnly<int>([1800, 93321, 93322, 93323]),
+            Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
+        new(NormalEquipmentEffect.Militarism, "weapon",
+            Array.AsReadOnly<int>([25, 175, 325, 475, 625, 775, 92211, 92212, 92213]),
+            Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
         new(NormalEquipmentEffect.Reliability, "weapon",
             Array.AsReadOnly<int>([22, 172, 322, 472, 622, 772, 92181, 92182, 92183, 93481, 93482, 93483]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
