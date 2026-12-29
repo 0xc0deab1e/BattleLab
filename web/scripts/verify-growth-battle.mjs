@@ -133,6 +133,8 @@ export async function verifyGrowthBattleUi(browser, url) {
         }));
         const [baseline, six, sixLv5, aer] = await Promise.all(outputs);
         assert(baseline.damage > 0);
+        assert.equal(await results.getByLabel('평가 당시 모델 적용 범위').count(),4);
+        await results.getByLabel('평가 당시 모델 적용 범위').first().getByText(/아군 확인된 미지원 효과 확인 불가/).waitFor();
         assert(six.damage > baseline.damage, JSON.stringify({baseline,six}));
         assert(sixLv5.damage > six.damage, JSON.stringify({six,sixLv5}));
         assert(aer.name.includes('아에르 가상 확보') && aer.name.includes('가상 전투 설정'));
