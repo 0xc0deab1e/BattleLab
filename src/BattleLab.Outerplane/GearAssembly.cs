@@ -161,12 +161,13 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                 value = enhance.ScaleMain(value.Value, identity.Slot, level, breakthrough, step > 0, singularityLevel);
             Apply(option, value, Ordinary, path + "/main/" + id);
         }
-        if (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length > 0)
+        var passive = tables.EquipmentPassives.GetValueOrDefault(identity.Id);
+        if (passive?.Stats is { Length: > 0 } tiers)
         {
             if (breakthrough >= tiers.Length) Issue("missing-equipment-passive-tier", path);
             else foreach (var option in tiers[breakthrough].OfType<Option>()) Apply(option, option.Value, Premium, path);
         }
-        else if (tiers is not null && !NormalEquipmentPassives.Supports(identity.Slot, identity.Id, breakthrough))
+        if (NormalEquipmentPassives.HasUnresolvedPassive(identity, breakthrough, passive))
             deferred.Add(new(path, "equipment-passive/" + identity.Id));
 
         if (identity.Slot == "exclusive")

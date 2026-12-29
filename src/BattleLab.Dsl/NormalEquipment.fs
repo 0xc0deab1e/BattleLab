@@ -88,6 +88,7 @@ module internal NormalEquipment =
             // The common entry hook supplies a passive status; no re-grant on revival.
             Some(definition, { Trigger.create "passive" OnEnteredBattle payload with Source = Owner; Limit = PerBattle 1 })
         | NormalEquipmentEffect.Caution -> lostHp "critical-damage" CriticalDamageStat PercentagePointBasis
+        | NormalEquipmentEffect.Preservation -> lostHp "damage-reduction" DamageReductionStat PercentagePointBasis
         | NormalEquipmentEffect.LostHpSpeed -> lostHp "speed" SpeedStat BaseStat
         | NormalEquipmentEffect.LostHpEffectiveness -> lostHp "effectiveness" EffectivenessStat BaseStat
         | NormalEquipmentEffect.MindsEye ->
@@ -140,6 +141,22 @@ module internal NormalEquipment =
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
+            | NormalEquipmentEffect.Preservation ->
+                let passives =
+                    tiers |> List.collect (fun (gate, amount) ->
+                        let _, entry = statusSpec definition.Effect 0 amount |> Option.get
+                        let lost = Subtract(number 1, HpRatio EffectOwner)
+                        let counter =
+                            { Trigger.equipmentCounter "counter" with
+                                Source = Enemy; Target = Owner; Limit = PerAction 1
+                                Probability = Some(Multiply(lost, ratioPermille amount)) }
+                        [gate, entry; gate, counter])
+                passives, []
+            | NormalEquipmentEffect.Punishment ->
+                recoveryPassive (fun amount ->
+                    { Trigger.equipmentCounter "counter" with
+                        Source = Enemy; Target = OtherAlly; Limit = PerAction 1
+                        Probability = Some(chance amount) })
             | NormalEquipmentEffect.Devotion | NormalEquipmentEffect.Encumbrance -> [], []
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)

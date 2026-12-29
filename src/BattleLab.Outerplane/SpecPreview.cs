@@ -43,11 +43,10 @@ public static class SpecPreview
         var rows = new List<SpecPreviewRow> { Witness("equipped", equipped, original) };
 
         bool HasOpaquePassive(ItemInstance item) =>
-            (tables.FindEquipment(item.DefinitionId) is { } identity &&
-             GearAssembly.UnresolvedMultiTierPassive(tables, actor, identity, tables.EnhancementLevel(item)) is not null) ||
-            (tables.EquipmentPassives.TryGetValue(item.DefinitionId, out var tiers) && tiers.Length == 0 &&
-             !NormalEquipmentPassives.Supports(tables.FindEquipment(item.DefinitionId)?.Slot ?? "",
-                 item.DefinitionId, item.Breakthrough));
+            tables.FindEquipment(item.DefinitionId) is { } identity &&
+            (GearAssembly.UnresolvedMultiTierPassive(tables, actor, identity, tables.EnhancementLevel(item)) is not null ||
+             NormalEquipmentPassives.HasUnresolvedPassive(identity, item.Breakthrough,
+                 tables.EquipmentPassives.GetValueOrDefault(item.DefinitionId)));
 
         ItemInstance? selected = null;
         ItemInstance[]? availableReplacement = null;

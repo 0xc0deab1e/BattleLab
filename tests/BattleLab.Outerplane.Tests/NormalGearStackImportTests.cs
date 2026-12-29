@@ -23,6 +23,58 @@ public sealed class NormalGearStackImportTests
         input["source"] = content.ToJsonString();
     }
 
+    [TestCase("confirmed", false)]
+    [TestCase("static-only", true)]
+    [TestCase("changed-static", true)]
+    public void PreservationImportChecksBothPartsOfTheSource(string source, bool unresolved)
+    {
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "examples", "analysis", "gear-request.json")))
+            root = root.Parent;
+        Assert.That(root, Is.Not.Null);
+        var request = JsonNode.Parse(File.ReadAllText(Path.Combine(root!.FullName,
+            "examples", "analysis", "gear-request.json")))!.AsObject();
+        var inventory = request["inventory"]!.AsObject();
+        var files = inventory["files"]!.AsArray();
+        inventory["op"] = "import_outerplane";
+        Edit(files, "stat-keys.json", data => data["ST_SPEED"]!["OAT_RATE"] = data["ST_SPEED"]!["rate"]!.DeepClone());
+        Edit(files, "user_item.json", data =>
+            data["ItemList"]!.AsArray().Single(row => row!["ItemUID"]!.GetValue<int>() == 301)!["CharUID"] = 0);
+        var baselineSpeed = int.Parse(Send(inventory).GetProperty("characters")[0].GetProperty("stats").GetProperty("speed").GetString()!);
+        Edit(files, "equipment.json", data =>
+        {
+            var weapon = data["201"]!.DeepClone();
+            weapon["armorSetId"] = null;
+            data["24"] = weapon;
+        });
+        Edit(files, "equipment-passives.json", data =>
+        {
+            // The synthetic inventory exercises the pinned GV 1.11.802 tier-zero contract.
+            var rate = source == "changed-static" ? -200 : -300;
+            var passive = new JsonObject
+            {
+                ["statsByTier"] = JsonSerializer.SerializeToNode(new[] { new[] { new { st = "ST_SPEED", ap = "OAT_RATE", v = rate } } })
+            };
+            if (source != "static-only")
+                passive["textByTier"] = new JsonArray("Reduces Speed of the wielder by <color=#28d9ed>30%</color>, and reduces damage taken / increases Counterattack chance proportional to missing Health (Max: <color=#28d9ed>15%</color>/<color=#28d9ed>15%</color>)");
+            data["24"] = passive;
+        });
+        Edit(files, "user_item.json", data =>
+        {
+            var item = data["ItemList"]!.AsArray().Single(row => row!["ItemUID"]!.GetValue<int>() == 301)!;
+            item["ItemID"] = 24;
+            item["CharUID"] = 101;
+            item["OptionList"] = new JsonArray();
+            item["SubOptionList"] = new JsonArray();
+        });
+
+        var wearer = Send(inventory).GetProperty("characters")[0];
+        var expectedSpeed = baselineSpeed * (source == "changed-static" ? 800 : 700) / 1000;
+        Assert.That(wearer.GetProperty("stats").GetProperty("speed").GetString(), Is.EqualTo(expectedSpeed.ToString()));
+        var unsupported = wearer.GetProperty("unsupported").EnumerateArray().Select(row => row.GetString());
+        Assert.That(unsupported.Contains("equipment-passive/24"), Is.EqualTo(unresolved));
+    }
+
     [Test]
     public void GearOptimizationReassemblesNewStackPolicyAndUnequippedBaseline()
     {
