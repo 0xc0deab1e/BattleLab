@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { browserHost } from './execution-hosts.mjs';
+import { createServer } from 'vite';
 import { startServer } from './http-runtime.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { opponentSpecExample } from './verify-opponent-specs.mjs';
@@ -15,6 +15,7 @@ import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
 import { verifyNormalEquipmentShields } from './verify-normal-equipment-shields.mjs';
 import { verifyNormalEquipmentSurvival } from './verify-normal-equipment-survival.mjs';
 import { verifyNormalEquipmentDurationStealth } from './verify-normal-equipment-duration-stealth.mjs';
+import { verifyNormalEquipmentActionGauge } from './verify-normal-equipment-action-gauge.mjs';
 import { verifyLostHpGear } from './verify-normal-gear-lost-hp.mjs';
 import { verifyDynamicGearDamage } from './verify-normal-gear-dynamic-damage.mjs';
 
@@ -473,6 +474,7 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     await verifyNormalEquipmentShields(native, peers);
     await verifyNormalEquipmentSurvival(native, peers);
     await verifyNormalEquipmentDurationStealth(native, peers);
+    await verifyNormalEquipmentActionGauge(native, peers);
     await verifyLostHpGear(run);
     await verifyDynamicGearDamage(run);
     return { account, run };
@@ -502,14 +504,18 @@ export async function verifyNormalEquipmentPersistence(page, account, run) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const native = nativeRuntime();
+    const check = process.argv.includes('--action-gauge-only') ? verifyNormalEquipmentActionGauge
+        : (request, peers) => verifyNormalEquipment(request, peers, process.argv.includes('--healing-only'));
     let http, vite, browser;
     try {
         if (process.argv.includes('--native-only')) {
-            await verifyNormalEquipment(native.request, [], process.argv.includes('--healing-only'));
+            await check(native.request, []);
             console.log('Native normal equipment checks passed');
         } else {
             http = await startServer();
-            vite = await browserHost(fileURLToPath(new URL('../', import.meta.url)), false);
+            vite = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)),
+                publicDir: process.env.BATTLELAB_WEB_PUBLIC,
+                server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
             await vite.listen();
             browser = await chromium.launch();
             const page = await browser.newPage();
@@ -522,7 +528,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             unwrap(initialized.response);
             const wasm = request => page.evaluate(async input =>
                 (await normalEquipmentClient.request(input)).response, request);
-            const { account } = await verifyNormalEquipment(native.request, [http.request, wasm], process.argv.includes('--healing-only'));
+            const { account } = await check(native.request, [http.request, wasm]) ?? {};
             if (account) await verifyNormalEquipmentPersistence(page, account, wasm);
             console.log('Native, HTTP Native and Chromium WASM normal equipment checks passed');
         }

@@ -734,6 +734,12 @@ type ActionBoundaryTargets =
       IsAttack: bool
       IsArea: bool }
 
+type ActionDispel =
+    { ActionId: ActionId
+      SourceId: string
+      TargetId: string
+      Category: StatusCategory }
+
 type TriggerEvent =
     { Event: BattleEvent
       TurnSource: TurnSource option
@@ -741,6 +747,7 @@ type TriggerEvent =
       TargetId: string option
       Origin: ActionTrace option
       ActionTargets: ActionBoundaryTargets option
+      ActionDispels: ActionDispel list
       Damage: DamageContext option }
 
 type WeaknessRounding = RoundDown | RoundUp

@@ -43,3 +43,12 @@
 - Resolution은 `OnDebuffApplied`가 확인한 약화 부여·교체·갱신·스택 변경만 사용한다. 면역과 저항, 강화 부여는 지급 대상에서 빠진다. 소유자와 현재 `TurnActor`가 같아야 하며, 상대 턴의 반격으로 부여한 약화는 지급 대상에서 빠진다.
 - Ambition: Determination은 1662 Warm-Up과 동일한 `OnSkillUsed`의 행동 후 경계와 소유자 2턴 제한을 공유한다. 착용자 자신의 공격, 단일 공격, 체인 개시와 자동 행동은 지급 대상에서 빠진다. 광역 한 행동의 여러 타격과 대상은 한 번의 스킬 사용으로 정산한다.
 - 첫 기회에 바로 발동할 수 있고, 성공 뒤 제한된 턴 수만큼 재충전한다고 가정한다. 원본의 `startCool`과 실게임의 첫 발동, 다단 정산, 자동 행동 귀속은 추가 관측이 필요하다. 합성 Seed/Exact 검증은 단계별 AG, 면역·저항, 중복·재충전, Import 및 장비 후보·상대 가설을 다룬다.
+
+## 행동 종료 조건부 AG (#717)
+
+GV 1.11.802의 `BT_ACTION_GAUGE` 및 `SKILL_FINISH` 조합을 [일반 장비 등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)에 연결했다. 무기 629·998과 장신구 1647의 돌파 T0–T4 계수는 25/31/37/43/50‰이며, 현재 AG에 각각 2.5/3.1/3.7/4.3/5%p를 더한다. [고정 장비 원본](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) · [고정 효과 원본](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json) · [공개 단계 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)
+
+- **629·998 (I'll Finish it Quickly)** — 특수 옵션 그룹 4001의 `BID_EVENTITEM_UO_WEAPON_01`, `TARGET_HAS_BUFF=6`. 공격 종료 시 기존 실제 공격 접촉 목록에 살아 있는 방어력 감소 대상이 하나 이상 있으면 장착자에게 지급한다. `outerplane-defense-down`과 같은 범주의 지속시간 변형 `tamamo-defense-down-short`를 인정한다. 대상의 상태 및 HP는 공격 종료 시점에 확인한다. 캐릭터 고유 방어 감소와 스탯 보정은 각각의 별도 효과 범주에 속한다.
+- **1647 (Aer’s Special Training)** — 특수 옵션 그룹 4018의 `BID_EVENTITEM_UO_ACC_07`, `CASTER_REMOVE_DEBUFF`와 `MY_TEAM_WITHOUT_ME`. 장착자가 직접 실행한 스킬에서 아군의 Debuff가 실제로 해제된 경우, 종료 시 장착자 외 생존 아군 전원에게 지급한다. 공개 설명은 아군 단수 표현을 쓰므로 전원 지급은 구조화 대상 범위를 채택한 잠정 규칙이다.
+
+두 효과의 다단·복수 대상·복수 해제는 장착자 기준 행동당 한 번 지급하는 개발 가설이다. 원본 두 효과의 호출 범위는 `SKT_ALL`이다. 기존 `SKILL_FINISH` 경계를 따라 장착자 소유의 자동 스킬도 각자 행동 ID와 조건으로 판정한다. 반격·협공·연계·추가 스킬별 실게임 포함 범위, 복수 대상 및 해제 지급 단위, 부활이나 접촉 차단이 섞인 경우의 원본 판정은 미관측이다. [#717](https://github.com/0xc0deab1e/BattleLab/issues/717) · [합성 엔진 검증](../tests/BattleLab.Dsl.Tests/NormalEquipmentActionGaugeTests.fs) · [호스트·재조립 검증](../web/scripts/verify-normal-equipment-action-gauge.mjs)

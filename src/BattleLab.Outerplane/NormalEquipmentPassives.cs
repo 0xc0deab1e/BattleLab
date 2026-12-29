@@ -82,7 +82,9 @@ public enum NormalEquipmentEffect
     Punishment = 77,
     IrregularInspection = 80,
     BladeSharpening = 81,
-    ShiningBarrel = 82
+    ShiningBarrel = 82,
+    DefenseDownActionGauge = 83,
+    CleanseActionGauge = 84
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -96,10 +98,13 @@ public static class NormalEquipmentPassives
     private static readonly IReadOnlyList<int> ControlTiers = Array.AsReadOnly<int>([150, 187, 225, 262, 300]);
 
     private static readonly IReadOnlyList<int> EventDamageTiers = Array.AsReadOnly<int>([100, 125, 150, 175, 200]);
+    private static readonly IReadOnlyList<int> ActionFinishGaugeTiers = Array.AsReadOnly<int>([25, 31, 37, 43, 50]);
 
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.DefenseDownActionGauge, "weapon", Array.AsReadOnly<int>([629, 998]), ActionFinishGaugeTiers),
+        new(NormalEquipmentEffect.CleanseActionGauge, "accessory", Array.AsReadOnly<int>([1647]), ActionFinishGaugeTiers),
         new(NormalEquipmentEffect.Preservation, "weapon",
             Array.AsReadOnly<int>([24, 174, 324, 474, 624, 774, 92201, 92202, 92203, 93391, 93392, 93393]),
             Array.AsReadOnly<int>([150, 175, 200, 225, 250])),

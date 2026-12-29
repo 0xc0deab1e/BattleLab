@@ -32,6 +32,10 @@ module Dsl =
         match atom n with
         | "living" -> LivingOnly | "dead" -> DeadOnly | "any" -> AnyLifeState
         | _ -> fail n "Unknown life filter"
+    let private statusCategory n =
+        match atom n with
+        | "buff" -> Buff | "debuff" -> Debuff | "unique" -> Unique
+        | _ -> fail n "Expected buff, debuff or unique"
     let private parts = function Form(_,Atom(_,name)::xs) -> name,xs | n -> fail n "Expected a named form"
     let private integer low high n =
         match Int32.TryParse(atom n, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) with
@@ -182,11 +186,7 @@ module Dsl =
             | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
             | "status_stacks", [who; id] -> StatusStacksOf(readRole statuses scoped who,reference statuses id)
             | "status_count", [who; category] ->
-                let kind =
-                    match atom category with
-                    | "buff" -> Buff | "debuff" -> Debuff | "unique" -> Unique
-                    | _ -> fail category "Expected buff, debuff or unique"
-                StatusCount(readRole statuses scoped who, kind)
+                StatusCount(readRole statuses scoped who, statusCategory category)
             | "dot_count", who :: family :: source when source.Length <= 1 ->
                 DotCount(readRole statuses scoped who, atom family, source |> List.tryHead |> Option.map (readRole statuses scoped))
             | ("target_count" | "death_count") as kind, [selector] ->
@@ -233,6 +233,8 @@ module Dsl =
         | "event_area", [] -> EventWasArea
         | "event_action_single_target", [] -> EventActionHasSingleTarget
         | "event_action_attack", [] -> EventActionIsAttack
+        | "event_action_dispelled", [category; targets] ->
+            EventActionDispelled(statusCategory category, target statuses targets)
         | "event_action_area", [] -> EventActionIsArea
         | "event_single_target", [] -> EventHasSingleTarget
         | "action_area", [] -> ActionIsArea

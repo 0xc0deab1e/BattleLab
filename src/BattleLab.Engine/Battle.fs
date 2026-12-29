@@ -27,6 +27,7 @@ type private TurnExecution =
       StatusDefinitions: Map<string, CompiledStatus>
       ActionContract: ActionContract option
       ActionActivations: Map<string * string * int64 option * ActionId * string option, int>
+      ActionDispels: ActionDispel list
       Failure: BattleError option
       IsSettled: bool
       PendingBreaks: (string * ActionTrace option) list
@@ -421,7 +422,9 @@ module Battle =
 
         let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
         { Event = event; TurnSource = if execution.Number = 0L then None else Some execution.Turn.Source
-          SourceId = Some sourceId; TargetId = target; Origin = origin; ActionTargets = actionTargets; Damage = damage }
+          SourceId = Some sourceId; TargetId = target; Origin = origin; ActionTargets = actionTargets
+          ActionDispels = match event with ActionFinished _ -> execution.ActionDispels | _ -> []
+          Damage = damage }
 
     let private effectRoles execution owner triggerEvent status =
         { TurnActorId = if execution.Number = 0L then None else Some execution.Turn.ActorId
@@ -659,6 +662,18 @@ module Battle =
         | _ -> observed
 
     let private emit rules origin = emitWithDamage rules origin None
+
+    let private emitDispel rules (origin: ActionTrace option) skillSource (status: StatusInstance) (execution: TurnExecution) =
+        let event = StatusRemoved(status.HolderId, status.Definition.Id, status, Dispelled)
+        let attributed =
+            match origin, skillSource with
+            | Some trace, Some source ->
+                let dispel =
+                    { ActionId = trace.Id; SourceId = source; TargetId = status.HolderId
+                      Category = status.Definition.Category }
+                { execution with ActionDispels = dispel :: execution.ActionDispels }
+            | _ -> execution
+        emit rules origin event attributed
 
     let private reconcileTeamStats execution =
         { execution with State = EffectiveStats.reconcileTeamStats execution.State }
@@ -1261,10 +1276,10 @@ module Battle =
     let private changeResource maximum (before: int) (delta: int) =
         int (max 0L (min (int64 (defaultArg maximum System.Int32.MaxValue)) (int64 before + int64 delta)))
 
-    let rec private applyWithWeakness rules (origin: ActionTrace option) execution queuedWeakness operation =
+    let rec private applyWithWeakness rules (origin: ActionTrace option) skillSource execution queuedWeakness operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
-        | WithQueuedWeakness(adjustment, request) -> applyWithWeakness rules origin execution (adjustment :: queuedWeakness) request
+        | WithQueuedWeakness(adjustment, request) -> applyWithWeakness rules origin skillSource execution (adjustment :: queuedWeakness) request
         | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses, policy) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
@@ -1500,7 +1515,7 @@ module Battle =
             |> Seq.fold (fun current status ->
                 current
                 |> deleteStatus status
-                |> emit rules origin (StatusRemoved(id, status.Definition.Id, status, Dispelled))) execution
+                |> emitDispel rules origin skillSource status) execution
         | RemoveStatus(id, statusId) | ForceRemoveStatus(id, statusId) ->
             let reason = match operation with ForceRemoveStatus _ -> Forced | _ -> Dispelled
             let instances =
@@ -1510,7 +1525,9 @@ module Battle =
             instances
             |> List.filter (fun status -> reason = Forced || status.Definition.Dispellable)
             |> List.fold (fun current status ->
-                current |> deleteStatus status |> emit rules origin (StatusRemoved(id, statusId, status, reason))) execution
+                let removed = deleteStatus status current
+                if reason = Dispelled then emitDispel rules origin skillSource status removed
+                else emit rules origin (StatusRemoved(id, statusId, status, reason)) removed) execution
         | SetCooldown(id, skill, turns) -> execution |> updateUnit id (setCooldown skill turns)
         | ReduceCooldown(id, skill, turns) when turns > 0 ->
             execution
@@ -1581,8 +1598,6 @@ module Battle =
             | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
-    let private apply rules origin execution operation = applyWithWeakness rules origin execution [] operation
-
     let private executeAction (rules: BattleRules) execution action (parent: ActionTrace option) queuedWeakness chain (trigger: (TriggerPlan * TriggerEvent) option) (area, classification, policy) =
         let ordinal = execution.NextActionOrdinal + 1
         let trace: ActionTrace =
@@ -1616,7 +1631,7 @@ module Battle =
                 { targets with IsArea = area || targets.IsArea })
         let started =
             observeWithTargets rules origin None false skillTargets (ActionStarted action)
-                { execution with NextActionOrdinal = ordinal
+                { execution with NextActionOrdinal = ordinal; ActionDispels = []
                                  ChainOpener = if trace.IsChainOpener then origin else execution.ChainOpener }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
@@ -1640,14 +1655,18 @@ module Battle =
             ()
 #endif
 
-        let primitive (current: TurnExecution) operation =
+        let primitive (effectAction: PendingAction) (current: TurnExecution) operation =
 #if C05
             BattleRandom.c05Cursor current.State.Random |> Option.iter (fun (_, counter) ->
                 counter.Operations <- counter.Operations + 1L)
 #endif
             match operation with
             | SetCooldown(actor, skill, _) when managesCooldown && actor = action.ActorId && skill = action.Choice.SkillId -> current
-            | _ -> apply rules origin current operation
+            | _ ->
+                // Inline before-skill triggers share the trace, but have their own effect action.
+                let skillSource =
+                    if PendingAction.usesSkill effectAction then Some effectAction.ActorId else None
+                applyWithWeakness rules origin skillSource current [] operation
 
         let runtime roles current =
             { Roles = roles
@@ -1729,7 +1748,8 @@ module Battle =
                     Some { ResolvedIds = contacts; IsAttack = true
                            IsArea = List.exists snd contactRows || area || (skillTargets |> Option.exists _.IsArea) }
                 else skillTargets
-            observeWithTargets rules origin None false finishedTargets (ActionFinished action) afterCharges
+            let finished = observeWithTargets rules origin None false finishedTargets (ActionFinished action) afterCharges
+            { finished with ActionDispels = [] }
 
         let rec runOperations effectAction roles current operations =
             operations
@@ -1738,7 +1758,7 @@ module Battle =
                     match execution.Failure, operation with
                     | Some error, _ -> Error error
                     | None, RunEffectProgram program -> runProgram effectAction roles execution program
-                    | None, operation -> Ok(primitive execution operation))) (Ok current)
+                    | None, operation -> Ok(primitive effectAction execution operation))) (Ok current)
 
         and runProgram effectAction roles current program =
             evaluateProgram effectAction roles current program
@@ -1788,7 +1808,7 @@ module Battle =
                         match current.Failure, operation with
                         | Some error, _ -> Error error
                         | None, RunEffectProgram program -> next current (Program program :: Operations rest :: pending)
-                        | None, primitiveOperation -> next (primitive current primitiveOperation) (Operations rest :: pending)
+                        | None, primitiveOperation -> next (primitive action current primitiveOperation) (Operations rest :: pending)
                     | Program program ->
                         evaluateProgram action roles current program
                         |> Result.map (fun batch ->
@@ -2210,6 +2230,7 @@ module Battle =
           DamageBudgetUsed = Map.empty
           Number = number
           NextActionOrdinal = 0
+          ActionDispels = []
           NextDamageOrdinal = 0L
           NextContactOrdinal = 0L
           NextApplicationOrdinal = 1L
@@ -2450,7 +2471,7 @@ module Battle =
             let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
             let execution = { decision.Execution with Observe = observe }
             let execution = if cost = 0 then execution
-                            else apply decision.Rules None execution (ModifyActionPoints(actor, -cost))
+                            else applyWithWeakness decision.Rules None None execution [] (ModifyActionPoints(actor, -cost))
             let settle result = result |> Result.bind (drain decision.Rules) |> Result.bind (consumeTurn decision.Rules)
 #if C05
             let rec complete run =

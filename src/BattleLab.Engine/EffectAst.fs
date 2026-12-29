@@ -113,6 +113,7 @@ module EffectAst =
         | BattleModeIs of BattleMode
         | EventActionHasSingleTarget
         | EventActionIsAttack
+        | EventActionDispelled of StatusCategory * Target
         | EventActionIsArea
         | EventHasSingleTarget
         | EventSkillClassifiedAs of SkillClassification

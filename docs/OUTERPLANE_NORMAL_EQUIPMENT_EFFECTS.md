@@ -35,6 +35,7 @@
 | [#656](https://github.com/0xc0deab1e/BattleLab/issues/656) | Protection·Solidity·Uplift | #652 |
 | [#657](https://github.com/0xc0deab1e/BattleLab/issues/657) | 광역·반격·PvP·타 아군 대 보스 피해율 | #652 |
 | [#658](https://github.com/0xc0deab1e/BattleLab/issues/658) | 처치·피격·약화 성공·치명 게이지 | #652 |
+| [#717](https://github.com/0xc0deab1e/BattleLab/issues/717) | [행동 종료 시 방어력 감소 대상·약화 해제 AG](OUTERPLANE_NORMAL_EQUIPMENT_ACTIONS.md#행동-종료-조건부-ag-717) | #652 |
 | [#659](https://github.com/0xc0deab1e/BattleLab/issues/659) | 행동·턴 시작·치명·피격 누적 스탯 | #652 |
 | [#665](https://github.com/0xc0deab1e/BattleLab/issues/665) | 회복·약화 해제 | #652 |
 | [#666](https://github.com/0xc0deab1e/BattleLab/issues/666) | 행동·피격·처치·턴 조건 강화 | #652 |
