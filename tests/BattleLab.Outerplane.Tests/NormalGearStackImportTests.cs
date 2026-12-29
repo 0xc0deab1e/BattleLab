@@ -23,8 +23,14 @@ public sealed class NormalGearStackImportTests
         input["source"] = content.ToJsonString();
     }
 
-    [Test]
-    public void GearOptimizationReassemblesNewStackPolicyAndUnequippedBaseline()
+    [TestCase(759, "weapon", 6, "minds-eye-60")]
+    [TestCase(479, "weapon", 4, "minds-eye-20")]
+    [TestCase(645, "weapon", 5, "minds-eye-20")]
+    [TestCase(1651, "accessory", 5, "shining-barrel-20")]
+    [TestCase(1641, "accessory", 5, "irregular-inspection-40")]
+    [TestCase(1644, "accessory", 5, "blade-sharpening-50")]
+    public void GearOptimizationReassemblesNewStackPolicyAndUnequippedBaseline(
+        int definitionId, string slot, int stars, string stackId)
     {
         var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "examples", "analysis", "gear-request.json")))
@@ -35,25 +41,25 @@ public sealed class NormalGearStackImportTests
         var inventory = request["inventory"]!.AsObject();
         var files = inventory["files"]!.AsArray();
 
-        // The account and stat tables are synthetic. ID 759's passive and tier
-        // values come from the pinned GV 1.11.802 equipment data.
+        // The account and stat tables are synthetic. Passive IDs, slots, stars
+        // and tier values come from the pinned GV 1.11.802 equipment data.
         Edit(files, "equipment.json", data =>
         {
-            var weapon = data["201"]!.DeepClone();
+            var weapon = data[slot == "weapon" ? "201" : "207"]!.DeepClone();
             weapon["grade"] = "unique";
-            weapon["star"] = 6;
+            weapon["star"] = stars;
             weapon["armorSetId"] = null;
             weapon["enchantCostRate"] = 0;
-            data["759"] = weapon;
+            data[definitionId.ToString()] = weapon;
         });
         Edit(files, "enhance.json", data =>
         {
-            data["expCurves"]!["weapon|unique|6"] =
+            data["expCurves"]![$"{slot}|unique|{stars}"] =
                 JsonSerializer.SerializeToNode(Enumerable.Range(0, 11).Select(x => x*100));
             data["reforge"] = JsonNode.Parse("""{"countByStar":{"6":6},"ascendedBonus":3,"maxTicksPerSub":6}""");
         });
         Edit(files, "equipment-passives.json", data =>
-            data["759"] = JsonNode.Parse("""{"textByTier":["opaque to the runtime"]}"""));
+            data[definitionId.ToString()] = JsonNode.Parse("""{"textByTier":["opaque to the runtime"]}"""));
         Edit(files, "options.json", data =>
         {
             data["19"] = JsonNode.Parse("""{"st":"ST_HP","ap":"add","v":1}""");
@@ -71,7 +77,7 @@ public sealed class NormalGearStackImportTests
             var items = data["ItemList"]!.AsArray();
             var source = items.Single(row => row!["ItemUID"]!.GetValue<int>() == 301)!;
             var weapon = source.DeepClone();
-            weapon["ItemID"] = 759;
+            weapon["ItemID"] = definitionId;
             weapon["ItemUID"] = 307;
             weapon["CharUID"] = 0;
             weapon["BreakLimitLevel"] = 4;
@@ -102,11 +108,11 @@ public sealed class NormalGearStackImportTests
                 """ }
         });
         request["actors"] = JsonNode.Parse("""[{"actorId":"santa","characterId":"101"}]""");
-        request["slots"] = JsonNode.Parse("""[{"actorId":"santa","slot":"weapon","candidates":["307",null]}]""");
-        request["goals"] = JsonNode.Parse("""
-            [{"name":"Mind's Eye granted exactly one +6%p stack",
+        request["slots"] = JsonNode.Parse($$"""[{"actorId":"santa","slot":"{{slot}}","candidates":["307",null]}]""");
+        request["goals"] = JsonNode.Parse($$$"""
+            [{"name":"Equipment stack granted exactly once",
               "condition":{"kind":"compare","metric":{"kind":"state","actorId":"santa",
-                "field":"status_stacks","statusId":"outerplane-normal-stack-minds-eye-60"},
+                "field":"status_stacks","statusId":"outerplane-normal-stack-{{{stackId}}}"},
                 "operator":"gte","value":1}}]
             """);
         request["policy"] = JsonNode.Parse("""
@@ -123,7 +129,7 @@ public sealed class NormalGearStackImportTests
         Assert.That(equipped.GetProperty("assignment")[0].GetProperty("itemId").GetString(), Is.EqualTo("307"));
         Assert.That(Observed(equipped), Is.EqualTo("Yes"), equipped.GetRawText());
         Assert.That(equipped.GetProperty("deferred").GetProperty("santa").EnumerateArray().Select(x=>x.GetString()),
-            Does.Not.Contain("equipment-passive/759"));
+            Does.Not.Contain($"equipment-passive/{definitionId}"));
         Assert.That(Observed(candidates.Single(row => row.GetProperty("assignment")[0].GetProperty("itemId").ValueKind == JsonValueKind.Null)),
             Is.EqualTo("No"));
     }

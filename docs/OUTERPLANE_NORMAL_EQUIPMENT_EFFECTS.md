@@ -110,6 +110,27 @@ GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원�
 - `NormalGearStackTests`는 각 돌파, 반복 치명 피해, 피격 및 자기 턴 스탯·행동 시점, Seed 재현·Exact 확률, 재조립 경계의 합성 회귀를 다룬다.
 
 
+## 이벤트 누적 장신구 (#713)
+
+GV 1.11.802의 [장비 ID와 고유 옵션 그룹](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json), [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json), [단계별 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)을 대조했다.
+
+| 장비 (ID → 고유 옵션 → 버프) | 돌파 T0–T4 | 효과·상한 |
+| --- | --- | --- |
+| Operating System / Irregular Inspection (1641 → 4007 → BID_EVENTITEM_UO_ACC_01) | 20/25/30/35/40‰ | 치확 가산(2/2.5/3/3.5/4%p), 최대 5스택 |
+| Innocent Play / Blade Sharpening (1644 → 4012 → BID_EVENTITEM_UO_ACC_04) | 25/31/37/43/50‰ | 공격력 비율(2.5/3.1/3.7/4.3/5%), 최대 8스택 |
+
+두 구조화 효과는 BT_STAT/ME, 발동률 1000‰, ON_TURN, 영구(-1)이며, 각각 OAT_ADD / OAT_RATE를 사용한다. #659의 AddStacks 계약과 자기 턴 시작 이벤트를 재사용하되 Organization/Maturation과 독립된 상태 ID 및 상한을 가진다. 자기 턴 시작 스택은 현재 공격에 반영하며 행동 불능으로 턴을 소모해도 부여된다. 기존 장비 영구·해제 불가·사망 제거 정책을 그대로 사용한다. 실제 실게임 턴 경계/해제·사망 처리와 양자화는 미관측 개발 가정이다.
+
+
+## 이벤트 행동 후 누적 장비 (#740)
+
+동일 GV802 원본에서 Guide Cane-Sword 479 → 1026 → BID_EVENTITEM_UO_WEAPON_12, Fierce Frost Sword 645 → 1038 → BID_FESTIVAL_UO_WEAPON_1을 확인했다. 두 ID는 모두 BT_STAT/ME, ST_CRITICAL_RATE OAT_ADD, SKILL_FINISH, 발동률 1000‰ 및 영구(-1)다. 돌파 T0–T4 치확은 10/12/15/17/20‰(1/1.2/1.5/1.7/2%p)로 기존 Mind's Eye 계열보다 작다. GV802 및 GV904 구조화 버프의 stackCount는 10이지만 사용자가 확인한 인게임 설명은 최대 5스택이다. 인게임 설명 기준 5스택을 채택한다. 이는 설명 확인이며 실제 전투 정산 관측은 아니다.
+
+현재 Mind's Eye의 실제 스킬 사용 후 부여 계약과 5스택 상한을 재사용한다. 다른 장신구의 누적 상태와 독립이며 다타격의 접촉 수로 중복 증가하지 않는다. 장비 효과 자체는 스킬 사용으로 재귀 집계하지 않는다. 사망·새 전투 재조립에 따른 초기화는 기존 누적 상태 정책을 따른다.
+
+Ikazuchi / Shining Barrel (1651 → 4026 → BID_EVENTITEM_UO_ACC_12)은 같은 발동률·SKILL_FINISH·영구·5스택이며, 돌파별 10/12/15/17/20‰다. GV802와 GV904 구조화 데이터의 ST_BUFF_CHANCE(효과 적중) OAT_RATE와 달리 사용자가 확인한 인게임 설명은 행동 후 효과 저항 증가다. 인게임 설명의 효과 저항을 채택하되, 수치는 OAT_RATE로 해석해 기준 효과 저항에 스택별 1/1.2/1.5/1.7/2%를 가산 비율로 적용한다(실제 정산 방식은 미관측 가정). 효과 적중은 변경하지 않는다. 예: 기준 저항 120, T4 1스택 122.4, 5스택 132, 기준 적중 150 유지. 두 효과는 각자의 스택과 한도를 유지하며 다단 공격은 스킬당 한 번, 행동 불능·적의 스킬에는 증가하지 않는다.
+
+
 ## 추가 지원 범위 (#654–656, #659, #665–667, #681)
 
 기존 33 ID에 255개의 동등 원본 ID를 추가하여 총 288개 ID를 지원했다. #681에서 Devotion 9 ID, #675에서 입장 강화/약화 19 ID를 추가하여 당시 총 316개 ID를 지원하며 기존 1652 원본 효과를 수정했다. 아래는 그 추가분의 책임 문서와 실행 증거이며, 647개 전체 패시브를 지원한다는 뜻이 아니다. 각 계열의 공개 설명과 돌파 단계를 일치하는 슬롯의 원본 ID에만 연결했다.

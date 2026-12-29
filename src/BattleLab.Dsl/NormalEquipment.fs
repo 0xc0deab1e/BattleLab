@@ -43,7 +43,7 @@ module internal NormalEquipment =
     let private statusSpec effect tier permille =
         let stack slug maximum stat amount event source target condition probability =
             let statusId = stackPrefix + slug + "-" + string amount
-            let modifierAmount = if stat = AttackStat then Rate(fraction amount) else Flat(fraction amount)
+            let modifierAmount = if stat = AttackStat || stat = ResilienceStat then Rate(fraction amount) else Flat(fraction amount)
             let definition =
                 { Policy =
                     { StatusPolicy.create statusId with
@@ -101,6 +101,12 @@ module internal NormalEquipment =
             stack "organization" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None (Some probability)
         | NormalEquipmentEffect.Maturation ->
             stack "maturation" 5 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.IrregularInspection ->
+            stack "irregular-inspection" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.BladeSharpening ->
+            stack "blade-sharpening" 8 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.ShiningBarrel ->
+            stack "shining-barrel" 5 ResilienceStat permille OnSkillUsed Owner AnySubject None None
         | _ -> None
 
     // Supply inactive definitions even before a candidate equips them:
