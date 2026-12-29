@@ -212,6 +212,7 @@ type StatusPolicy =
       SelectBasicSkillOnly: bool
       ProvokeToSource: bool
       BlocksHealing: bool
+      BlocksSurvivalEffects: bool
       BlockedBuffChanges: Set<BuffChange>
       TurnStartDamage: int
       PeriodicDamage: StatusDotPolicy option
@@ -244,6 +245,7 @@ module StatusPolicy =
           SelectBasicSkillOnly = false
           ProvokeToSource = false
           BlocksHealing = false
+          BlocksSurvivalEffects = false
           BlockedBuffChanges = Set.empty
           TurnStartDamage = 0
           PeriodicDamage = None
@@ -363,6 +365,26 @@ type BattleUnit =
         |> Seq.sortByDescending _.InstanceId
         |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
         |> Option.defaultValue unit.DamageStats.Element
+
+[<RequireQualifiedAccess>]
+module internal SurvivalReception =
+    let private hasBlock predicate (target: BattleUnit) =
+        target.Statuses |> StatusInstance.all |> Seq.exists (fun status -> predicate status.Definition)
+
+    let blocked target = hasBlock _.BlocksSurvivalEffects target
+
+    let healingBlocked target =
+        hasBlock (fun definition -> definition.BlocksHealing || definition.BlocksSurvivalEffects) target
+
+    let protectsHp = function
+        | AbsorbWithStatusValue | BlockDamage -> true
+        | RetainHp minimum -> minimum > 0
+        | _ -> false
+
+    let rejectsStatus target (definition: StatusPolicy) =
+        let protectsHolder rule = rule.Scope = Incoming && protectsHp rule.Intervention
+        (definition.LethalRecovery.IsSome || List.exists protectsHolder definition.Interceptors)
+        && blocked target
 
 [<RequireQualifiedAccess>]
 module internal BuffApplication =
@@ -603,6 +625,12 @@ type ApplicationId =
       AttemptOrdinal: int64 }
 
 type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement | BuffApplicationBlocked of BuffChange
+
+[<RequireQualifiedAccess>]
+module internal StatusApplication =
+    let restriction target definition =
+        if SurvivalReception.rejectsStatus target definition then Some TargetRestriction
+        else BuffApplication.application target definition |> Option.map BuffApplicationBlocked
 
 type ApplicationResult =
     | PassedApplication

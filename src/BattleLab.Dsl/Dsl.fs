@@ -968,7 +968,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"semantic_group";"dispellable";"blocks_action";"blocks_reaction_skills";"stealthed";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"semantic_group";"dispellable";"blocks_action";"blocks_reaction_skills";"stealthed";"basic_skill_only";"provoke_to_source";"blocks_healing";"blocks_survival_effects";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -1126,6 +1126,7 @@ module Dsl =
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
                 ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
+                BlocksSurvivalEffects = arg n "blocks_survival_effects" opts |> Option.map boolean |> Option.defaultValue false
                 BlockedBuffChanges =
                     Map.tryFind "block_buffs" opts
                     |> Option.defaultValue []

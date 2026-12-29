@@ -87,10 +87,10 @@
           "observation": "observations/demiurge-saeran.md"
         },
         {
-          "subject": "status-family-mitigation",
-          "specification": "죄업의 실드·부활·소생 등 전부 금지와 강화 촉진",
-          "missing": "효과 가족 차단 및 강화 강도 변경",
-          "required": "효과 가족 차단 및 강화 강도 변경",
+          "subject": "buff-potency",
+          "specification": "강화촉진에 의한 강화 강도 변경",
+          "missing": "강화 강도 변경",
+          "required": "강화 강도 변경",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/demiurge-saeran.md"
         }
@@ -163,10 +163,7 @@
       "kind": "status",
       "name": "demiurge saeran sin",
       "file": "statuses/demiurge-saeran-sin.battle",
-      "dependencies": [
-        "outerplane/outerplane-immortality",
-        "outerplane/outerplane-invincibility"
-      ],
+      "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
@@ -182,14 +179,14 @@
       "observations": [
         "observations/demiurge-saeran.md"
       ],
-      "scope": "죄업의 회복 제한·최종 피격 피해 반감 및 공용 불사/무적 면역",
+      "scope": "죄업의 여섯 생존 효과 수신 차단 및 일반 공격 최종 피해 감소 500‰ 후보",
       "evidence": [
         {
-          "rule": "죄업의 회복 제한·최종 피격 피해 반감 및 공용 불사/무적 면역",
+          "rule": "죄업 유지 중 회복·실드·불사·무적·소생·부활 차단 및 최종 피격 피해 50% 감소",
           "level": "SourceDerived"
         }
       ],
-      "limitations": [],
+      "limitations": ["소생·부활의 세부 정산과 특수 피해·실드 경계는 개발 가정이며 실게임 미관측"],
       "omissions": []
     },
     {

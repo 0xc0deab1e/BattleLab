@@ -55,7 +55,7 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 WG가 있는 유닛은 `weaknessGauge.current`와 `isBreakActive`를 함께 제공한다. 턴 중 WG는 0이어도 Break가 대기 중이면 `isBreakActive`는 `false`다. `break_entered` 관측의 상태와 다음 턴에는 `true`가 되며 `break_recovered` 관측에서는 `false`다. [자원 수급과 Break 대조](C19_RESOURCE_SETTLEMENT.md)
 
-유닛의 `revivalProhibited`는 현재 사망에 연결된 부활 차단 여부다. `revival_prohibited`는 원인 피해 문맥을, `revival_attempt_blocked`는 대상과 시도한 행동을 기록한다. 피해 문맥의 `isArea`는 선언된 공격 범위이며 `preventsRevival`은 해당 피해가 사망을 확정할 때 사용할 정책이다.
+유닛의 `revivalProhibited`는 현재 사망에 연결된 부활 차단 여부다. `revival_prohibited`는 원인 피해 문맥을, `revival_attempt_blocked`는 대상과 시도한 행동을 기록한다. 활성 상태의 생존 효과 수신 제한이 부활을 막을 때도 같은 시도 차단 사건을 발행한다. 피해 문맥의 `isArea`는 선언된 공격 범위이며 `preventsRevival`은 해당 피해가 사망을 확정할 때 사용할 정책이다.
 
 `catalog`와 `analyze_turn_order`는 핸들을 생성하지 않는다. `catalog`는 정의 ID, 출처의 파일·행·열, 기본 스탯, 스킬의 기본 쿨타임과 대상 정책·강화 범위, 성장 및 장비 조건과 상태 정의를 제공한다. 생성 시나리오와 합쳐 사용할 수 있도록 기존 시나리오 선언의 위치를 공백으로 보존한 콘텐츠 문서를 함께 반환한다.
 

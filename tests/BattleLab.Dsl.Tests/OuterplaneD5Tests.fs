@@ -779,3 +779,143 @@ let deltaGleipnirDoesNotIncreaseDamageFromOtherActions kind =
     let hits, wg = deltaCounterEquipment -1 action
     eq true (not (List.isEmpty hits))
     eq (hits, wg) (deltaCounterEquipment 10 action)
+
+[<TestCase(0, 0, 500)>]
+[<TestCase(75, 30, 250)>]
+[<TestCase(30, 75, 250)>]
+[<TestCase(30, 30, 500)>]
+let saeranSinUsesLargestFinalReductionAndLeavesSpecialDamageAtExistingStages baseRate statusRate expected =
+    let result = run ["demiurge-saeran"] [] $"""
+      (status reduction (modifier final_damage_reduction flat {statusRate}/100 always dynamic))
+      (status cap (interceptor incoming 0 (request_cap 200)))
+      (unit probe (stats (speed 100) (attack 1000) (max_hp 10000))
+        (skill hit (input_targets enemies 1)
+          (effect hit (each chosen
+            (apply reduction)
+            (integer_damage 1000 normal)
+            (additional_damage 1000)
+            (dot_damage 1000 1000)
+            (apply cap)
+            (integer_damage 1000 normal)))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter e probe red (gauge 100))
+        (fighter a demiurge-saeran blue (max_hp 10000) (defense 0) (final_damage_reduction {baseRate}%%))
+        (act e hit a))"""
+    let damage = result.Events |> List.choose (function
+        | DamageResolved row when row.Context.TargetId = "a" -> Some(row.Context.Requested, row.HpLost)
+        | _ -> None)
+    eq [(expected, expected); (1000, 1000); (1000, 1000); (expected, 200)] damage
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let saeranSinRejectsSurvivalEffectsUntilFormChange transformed =
+    let phase = if transformed then "(act e lethal a)" else ""
+    let gauge = if transformed then 100 else 0
+    let turns = if transformed then 2 else 1
+    let result = run ["demiurge-saeran"] [] $"""
+      (status alias-wall (category buff) (interceptor incoming 0 (block) (attack_hit true)))
+      (status alias-floor (interceptor incoming 0 (retain_hp 1)))
+      (status alias-shield (category buff) (interceptor incoming 0 (shield)))
+      (status alias-recovery (lethal_recovery 40%%))
+      (unit support (stats (speed 500) (max_hp 20000))
+        (skill bless (input_targets allies 1)
+          (effect bless (each chosen
+            (force_remove outerplane-immortality)
+            (additional_damage 100)
+            (heal 40)
+            (apply alias-shield 50)
+            (attempt alias-wall skip ignore ignore (apply alias-wall))
+            (apply alias-floor)
+            (apply alias-recovery)
+            (apply outerplane-immortality)
+            (apply outerplane-invincibility)
+            (apply outerplane-revival)
+            (apply outerplane-attack-up)
+            (ap 12) (cp 3)))))
+      (unit enemy (stats (speed 1000) (max_hp 100000))
+        (skill lethal (input_targets enemies 1) (effect hit (targets chosen (damage 2000)))))
+      (scenario (seed 7) (max_turns {turns}) (team_cp blue 0 20)
+        (fighter a demiurge-saeran blue (speed 1) (max_hp 1000))
+        (fighter s support blue (gauge 99))
+        (fighter e enemy red (gauge {gauge}))
+        {phase} (act s bless a))"""
+    let target = result.State.Units["a"]
+    eq (if transformed then 940 else 900) target.Hp
+    for id in ["alias-wall"; "alias-floor"; "alias-shield"; "alias-recovery";
+               "outerplane-immortality"; "outerplane-invincibility"; "outerplane-revival"] do
+        eq transformed (target.Statuses.ContainsKey id)
+    eq (not transformed) (target.Statuses.ContainsKey "demiurge-saeran-sin")
+    eq true (target.Statuses.ContainsKey "outerplane-attack-up")
+    eq 12 (ap "a" result.State)
+    eq 3 (cp "blue" result.State)
+    let healing = result.Events |> List.choose (function Healed row -> Some row.TargetId | _ -> None)
+    eq (if transformed then ["a"] else []) healing
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let saeranSinBlocksDirectRevivalWhileStillInNormalForm transformed =
+    let phase = if transformed then "(act e lethal a)" else ""
+    let turns = if transformed then 2 else 1
+    let result = run ["demiurge-saeran"] [] $"""
+      (unit enemy (stats (speed 1000) (max_hp 100000))
+        (skill lethal (input_targets enemies 1) (effect hit (targets chosen (damage 2000))))
+        (skill probe (input_targets enemies 1) (effect probe (sequence
+          (targets chosen (defeat fixture))
+          (targets (life chosen dead) (revive 100))))))
+      (scenario (seed 7) (max_turns {turns})
+        (fighter e enemy red (gauge 100))
+        (fighter a demiurge-saeran blue (speed 1) (max_hp 1000))
+        {phase} (act e probe a))"""
+    let target = result.State.Units["a"]
+    eq (not transformed) target.IsDead
+    eq (if transformed then 100 else 0) target.Hp
+    let results = result.Events |> List.choose (function
+        | Revived "a" -> Some "revived"
+        | RevivalAttemptBlocked("a", _) -> Some "blocked"
+        | _ -> None)
+    eq [if transformed then "revived" else "blocked"] results
+
+[<TestCase("carve-the-scar", " e", 20, 21)>]
+[<TestCase("authority-of-pain", "", 990, 991)>]
+let saeranRecoilKeepsSinThroughNonlethalDamageAndRemovesItOnFormChange skill target recoil startHp =
+    let runWith hp =
+        saeran 1 $"""
+          (fighter a demiurge-saeran blue (gauge 100) (max_hp 1000) (hp {hp}))
+          (fighter e boss red)""" $"(act a {skill}{target})"
+    for isLethal in [false; true] do
+        let result = runWith (if isLethal then startHp - 1 else startHp)
+        let shooter = result.State.Units["a"]
+        eq (if isLethal then Some "demon-god" else None) shooter.Form
+        eq (if isLethal then 1000 else 1) shooter.Hp
+        eq 0L shooter.DeathCount
+        eq (not isLethal) (shooter.Statuses.ContainsKey "demiurge-saeran-sin")
+        eq [recoil] (result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "a" && row.Context.SourceId = "a" -> Some row.HpLost
+            | _ -> None))
+        eq (if isLethal then 1 else 0) (result.Events |> List.filter (function
+            | StatusRemoved("a", "demiurge-saeran-sin", _, _) -> true
+            | _ -> false) |> List.length)
+
+[<TestCase(false, 400, false)>]
+[<TestCase(true, 0, true)>]
+let survivalReceptionChecksAlreadyActiveStatusEffectsAtSettlement blocked expectedHp expectedDead =
+    let restriction = if blocked then "(apply restriction)" else ""
+    let result = run [] [] $"""
+      (status restriction (blocks_survival_effects true))
+      (status existing-shield (category buff) (interceptor incoming 0 (shield)))
+      (status existing-floor (interceptor incoming 0 (retain_hp 1)))
+      (status existing-recovery (lethal_recovery 40%%))
+      (unit target (stats (speed 1) (max_hp 1000))
+        (skill wait (input_targets none))
+        (passive (trigger entry entered_battle owner 1 (each self
+          (apply existing-shield 300) (apply existing-floor) (apply existing-recovery) {restriction}))))
+      (unit probe (stats (speed 100) (max_hp 1000))
+        (skill hit (input_targets enemies 1) (effect hit (each chosen
+          (damage 1500) (force_remove existing-floor) (damage 1500)))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter e probe red (gauge 100)) (fighter a target blue)
+        (act e hit a))"""
+    let target = result.State.Units["a"]
+    eq (expectedHp, expectedDead) (target.Hp, target.IsDead)
+    let absorbed = result.Events |> List.choose (function ShieldAbsorbed(_, shield) -> Some shield.Amount | _ -> None)
+    eq (if blocked then [] else [300]) absorbed

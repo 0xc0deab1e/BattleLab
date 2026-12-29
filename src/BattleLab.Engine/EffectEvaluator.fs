@@ -957,9 +957,9 @@ module EffectEvaluator =
                         if passes then resist activated updated [ item ]
                         else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
 
-        let blockedBuff =
+        let statusRestriction =
             match policy.Kind with
-            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (BuffApplication.application target)
+            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (StatusApplication.restriction target)
             | _ -> None
 
         if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
@@ -974,8 +974,8 @@ module EffectEvaluator =
                 if not allowed then stop (RestrictedApplication FailedRequirement)
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
                 else
-                    match blockedBuff with
-                    | Some change -> stop (RestrictedApplication(BuffApplicationBlocked change))
+                    match statusRestriction with
+                    | Some restriction -> stop (RestrictedApplication restriction)
                     | None -> activate ())
 
     /// Inspect possible effects against the current decision without consuming random draws.

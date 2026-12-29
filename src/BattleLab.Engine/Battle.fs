@@ -708,19 +708,19 @@ module Battle =
           Penetration = if policy.UsePierce then sourceValue (fun unit -> EffectiveStats.value state unit PenetrationStat |> unitsOfPermille) else 0I
           Reduction = if policy.UseReduction then EffectiveStats.value state holder DamageReductionStat |> unitsOfPermille else 0I }
 
-    let private logBuffRestriction (origin: ActionTrace option) holder source id change execution =
+    let private logStatusRestriction (origin: ActionTrace option) holder source id restriction execution =
         let trace =
             { Id = { CauseAction = origin |> Option.map _.Id; AttemptOrdinal = execution.NextApplicationOrdinal }
               Kind = StatusEffect id; SourceId = source; TargetId = holder
               TriggerId = origin |> Option.bind _.TriggerId
               ChecksActivation = false; ChecksResistance = false; IgnoresImmunity = false
               ActivationRate = None; Effectiveness = None; Resilience = None; ResistancePassRate = None
-              Result = RestrictedApplication(BuffApplicationBlocked change) }
+              Result = RestrictedApplication restriction }
         { execution with NextApplicationOrdinal = execution.NextApplicationOrdinal + 1L }
         |> logEvent (EffectApplicationChecked trace)
 
     let private prepareStatus holder source (definition: StatusPolicy) value durationOverride execution =
-        let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
+        let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, StatusApplication.restriction unit definition)
         let validLifetime = definition.Duration <> UntilEvent ChainEnded || execution.ChainOpener.IsSome
         match target, Damage.normalizeStatusValue definition value with
         | Some (unit, None), Some value when validLifetime ->
@@ -778,8 +778,8 @@ module Battle =
     let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
         | Some unit, Some _ ->
-            match BuffApplication.application unit definition with
-            | Some change -> logBuffRestriction origin holder source definition.Id change execution
+            match StatusApplication.restriction unit definition with
+            | Some change -> logStatusRestriction origin holder source definition.Id change execution
             | None ->
                 match prepareStatus holder source definition value durationOverride execution with
                 | Some (updated, event) -> emit rules origin event updated
@@ -816,8 +816,8 @@ module Battle =
             match selected with
             | None -> execution
             | Some status ->
-                match BuffApplication.application target status.Definition with
-                | Some blocked -> logBuffRestriction origin recipient recipient id blocked execution
+                match StatusApplication.restriction target status.Definition with
+                | Some blocked -> logStatusRestriction origin recipient recipient id blocked execution
                 | None ->
                     let moved = { status with HolderId = recipient }
                     execution
@@ -875,11 +875,11 @@ module Battle =
         match recipient with
         | None -> emit rules origin removed withoutSource
         | Some target ->
-            match BuffApplication.application target status.Definition with
+            match StatusApplication.restriction target status.Definition with
             | Some blocked ->
                 withoutSource
                 |> emit rules origin removed
-                |> logBuffRestriction origin target.Id status.SourceId id blocked
+                |> logStatusRestriction origin target.Id status.SourceId id blocked
             | None ->
                 let duration (instance: StatusInstance) =
                     match instance.RemainingTurns with
@@ -974,8 +974,8 @@ module Battle =
             let compatibleDuration = duration |> Option.forall (fun turns -> turns > 0 && status.RemainingTurns.IsSome)
             if not compatibleDuration || (not existing.IsEmpty && status.Definition.StackPolicy <> Independent) then current
             else
-                match BuffApplication.application target status.Definition with
-                | Some change -> logBuffRestriction origin recipient holder id change current
+                match StatusApplication.restriction target status.Definition with
+                | Some change -> logStatusRestriction origin recipient holder id change current
                 | None ->
                     let next = current.State.NextStatusId
                     let cloned =
@@ -1036,7 +1036,7 @@ module Battle =
                         match BuffApplication.blocked current.State.Units[holder] prior.Definition.Category (Set.singleton ExtendBuffDuration) with
                         | Some change ->
                             let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue current.Turn.ActorId
-                            logBuffRestriction origin holder source id change current
+                            logStatusRestriction origin holder source id (BuffApplicationBlocked change) current
                         | None ->
                             current
                             |> setStatusGroup holder id group
@@ -1344,7 +1344,7 @@ module Battle =
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp
-                             && not (unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksHealing)) ->
+                             && not (SurvivalReception.healingBlocked unit) ->
                 let bonus =
                     execution.State.Units
                     |> Map.fold (fun total _ source ->
@@ -1374,7 +1374,7 @@ module Battle =
         | SpendHp _ -> execution
         | Revive(id, hp) ->
             match Map.tryFind id execution.State.Units with
-            | Some unit when unit.IsDead && unit.RevivalProhibited && hp > 0 ->
+            | Some unit when unit.IsDead && hp > 0 && (unit.RevivalProhibited || SurvivalReception.blocked unit) ->
                 emit rules origin (RevivalAttemptBlocked(id, origin |> Option.map _.Action)) execution
             | Some unit when not (alive unit) && hp > 0 ->
                 let restored = min hp unit.MaxHp
@@ -1890,7 +1890,7 @@ module Battle =
                 let target = current.State.Units[context.TargetId]
                 let prohibited = context.Profile.Policy.PreventsRevival
                 let recovery =
-                    if prohibited then None
+                    if prohibited || SurvivalReception.blocked target then None
                     else
                         target.Statuses
                         |> StatusInstance.all
@@ -1980,7 +1980,8 @@ module Battle =
             && (not (PendingAction.usesSkill action && eligibility.RequiresCooldown) || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
-        | Some unit when ownerEligible && canExecute unit && action.Eligibility.RequiresRevivalAllowed && unit.RevivalProhibited ->
+        | Some unit when ownerEligible && canExecute unit && action.Eligibility.RequiresRevivalAllowed &&
+                         (unit.RevivalProhibited || SurvivalReception.blocked unit) ->
             let cause = pending.Trigger |> Option.bind (fun (_, signal) -> signal.Origin)
             Ok(None, emit rules cause (RevivalAttemptBlocked(unit.Id, Some action)) execution)
         | Some unit when action.Choice.BurstLevel = 0 && ownerEligible && canExecute unit ->
