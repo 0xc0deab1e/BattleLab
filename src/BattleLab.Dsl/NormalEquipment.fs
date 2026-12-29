@@ -451,6 +451,8 @@ module internal NormalEquipment =
                         Source = Owner
                         Condition = Some(And(EventHasSingleTarget, EventSkillClassifiedAs AttackSkill))
                         Limit = PerAction 1 })
+            | NormalEquipmentEffect.VeronicaSpecialTraining ->
+                recoveryPassive (gaugeTrigger OnCounterSkillFinished Owner AnySubject None (Activation.perTurns 1 1))
             | NormalEquipmentEffect.Vanguard ->
                 recoveryPassive (fun amount ->
                     let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-vanguard", scaledStat Actor Attack amount))

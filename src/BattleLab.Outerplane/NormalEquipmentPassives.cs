@@ -82,7 +82,8 @@ public enum NormalEquipmentEffect
     Punishment = 77,
     IrregularInspection = 80,
     BladeSharpening = 81,
-    ShiningBarrel = 82
+    ShiningBarrel = 82,
+    VeronicaSpecialTraining = 95
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -194,6 +195,9 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.AmbitionDetermination, "accessory",
             Array.AsReadOnly<int>([1794, 93261, 93262, 93263]),
             Array.AsReadOnly<int>([75, 90, 115, 130, 150])),
+        new(NormalEquipmentEffect.VeronicaSpecialTraining, "accessory",
+            Array.AsReadOnly<int>([1646]),
+            Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
         new(NormalEquipmentEffect.WarmUp, "accessory",
             Array.AsReadOnly<int>([1662]),
             Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
