@@ -48,6 +48,111 @@ let private ap id (state: BattleState) = state.Units[id].ActionPoints
 let private wg id (state: BattleState) = state.Units[id].WeaknessGauge.Value.Current
 let private cp (state: BattleState) = Map.tryFind "blue" state.TeamChainPoints |> Option.defaultValue 0
 
+let private apChanges id events =
+    events |> List.choose (function ActionPointsChanged(actor, before, after) when actor = id -> Some(before, after) | _ -> None)
+
+[<TestCase("single", "x", 1, 0, 0, 1)>]
+[<TestCase("area", "x y", 20, 0, 0, 40)>]
+[<TestCase("area", "x y", 20, 95, 0, 100)>]
+[<TestCase("area", "x y", 20, 0, 5, 45)>]
+[<TestCase("single", "ally", 20, 0, 0, 0)>]
+[<TestCase("single", "protected", 20, 0, 0, 0)>]
+[<TestCase("single", "shared", 20, 0, 0, 0)>]
+[<TestCase("finish", "guard", 20, 0, 0, 20)>]
+[<TestCase("finish", "last", 20, 0, 0, 20)>]
+let exclusiveKillApPaysTheDamageOwnerPerConfirmedEnemyDeath skill targets reward initial extra expected =
+    let guard = if targets = "shared" then "(fighter guard guard red (hp 1))" else "(fighter guard dummy red (hp 1))"
+    let opponents =
+        if targets = "last" then "(fighter last guard red)"
+        else $"(fighter x dummy red) (fighter y dummy red) (fighter protected protector red) (fighter shared dummy red) {guard}"
+    let source = $"""
+      (status floor (interceptor incoming 0 (retain_hp 1)))
+      (status share (interceptor other_ally_incoming 0 (share 1/2)))
+      (unit attacker (stats (speed 100) (max_hp 1000) (attack 100))
+        (passive (trigger other-bonus death owner (per_action 1) (target enemy) (targets self (ap {extra}))))
+        (skill single (effect strike (targets chosen (damage 100))))
+        (skill area (input_targets enemies 2) (damage_policy area allow_revival)
+          (effect strike (each chosen (damage 100) (damage 100))))
+        (skill finish (effect strike (targets chosen (additional_damage 300)))))
+      (unit dummy (stats (speed 1) (max_hp 100))
+        (passive (trigger rise death any 1 (target owner) (kind death_reaction) (eligibility dead false false true)
+          (targets (life self dead) (revive 20))))
+        (skill wait))
+      (unit protector (stats (speed 1) (max_hp 100))
+        (passive (trigger protection entered_battle owner 1 (targets self (apply floor)))) (skill wait))
+      (unit guard (stats (speed 1) (max_hp 100))
+        (passive (trigger defense entered_battle owner 1 (targets self (apply share)))) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a attacker blue (gauge 100) (ap {initial}) (max_ap 100) (exclusive_kill_ap {reward}))
+        (fighter ally dummy blue)
+        {opponents}
+        (act a {skill} {targets}))"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq expected (ap "a" result.State)
+
+[<TestCase("single", "owner", 1, 1)>]
+[<TestCase("multi", "owner", 10, 10)>]
+[<TestCase("area", "", 10, 10)>]
+[<TestCase("fixed", "owner", 10, 0)>]
+[<TestCase("evade", "owner", 10, 0)>]
+[<TestCase("assist", "owner", 10, 10)>]
+let exclusiveHitApBelongsToTheShieldedReceiverOncePerAttack skill targets reward expected =
+    let source = $"""
+      (status shell (interceptor incoming 0 (shield)))
+      (unit attacker (stats (speed 100) (max_hp 1000) (attack 100))
+        (skill single (slot 1) (input_targets enemies 1) (effect strike (targets chosen (damage 10))))
+        (skill multi (input_targets enemies 1) (effect strike (each chosen (damage 10) (damage 10))))
+        (skill area (input_targets none) (damage_policy area allow_revival) (effect strike (targets enemies (damage 10))))
+        (skill fixed (input_targets enemies 1) (effect strike (targets chosen (additional_damage 10))))
+        (skill evade (input_targets enemies 1) (effect strike (targets chosen (integer_damage 1000 missed))))
+        (skill assist (input_targets enemies 1) (effect call (targets other_allies (assist)))))
+      (unit receiver (stats (speed 1) (max_hp 1000))
+        (passive (trigger shell entered_battle owner 1 (targets self (apply shell 100)))) (skill wait))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a attacker blue (gauge 100) (exclusive_hit_ap 10))
+        (fighter helper attacker blue)
+        (fighter owner receiver red (ap 95) (max_ap 100) (exclusive_hit_ap {reward}))
+        (fighter other receiver red)
+        (act a {skill} {targets}))"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let capped = min (95 + expected) 100
+    eq capped (ap "owner" result.State)
+    eq (if capped = 95 then [] else [95, capped]) (apChanges "owner" result.Events)
+    eq [] (apChanges "a" result.Events)
+    eq 1000 result.State.Units["owner"].Hp
+
+[<Test>]
+let exclusiveHitApAcceptsACounterAndKeepsTheTwoOwnersSeparate () =
+    let source = """
+      (unit probe (stats (speed 100) (max_hp 100))
+        (passive (trigger retaliation attack_contact enemy 1 (target owner) (counter_basic)))
+        (skill hit (slot 1) (input_targets enemies 1) (effect strike (targets chosen (damage 10)))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a probe blue (gauge 100) (exclusive_hit_ap 10))
+        (fighter b probe red (exclusive_hit_ap 1))
+        (act a hit b))"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq [0, 10] (apChanges "a" result.Events)
+    eq [0, 1] (apChanges "b" result.Events)
+
+[<Test>]
+let exclusiveKillApUsesThePeriodicDamageSourceRatherThanTheTurnActor () =
+    let source = """
+      (status poison (duration owner_turn_end 2)
+        (periodic_damage poison owner_turn_end (fixed 150) 1000 dynamic once))
+      (unit caster (stats (speed 100) (max_hp 100))
+        (skill poison (input_targets enemies 1) (effect apply-poison (targets chosen (apply poison)))))
+      (unit dummy (stats (speed 90) (max_hp 100))
+        (skill wait (input_targets none)))
+      (scenario (seed 2) (max_turns 2)
+        (fighter a caster blue (gauge 101) (exclusive_kill_ap 2))
+        (fighter x dummy red (gauge 100) (exclusive_hit_ap 10) (exclusive_kill_ap 20))
+        (act a poison x) (act x wait))"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq [0, 2] (apChanges "a" result.Events)
+    eq [] (apChanges "x" result.Events)
+    eq true result.State.Units["x"].IsDead
+
 let private familyFixture () =
     System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c85-equipment-families.battle"))
 

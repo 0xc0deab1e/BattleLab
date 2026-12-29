@@ -248,10 +248,15 @@ public sealed class ImportTests
         Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
     }
 
+    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 6, 0)]
+    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 6, 1)]
+    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 6, 10)]
     [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5, 10)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 0)]
+    [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 1)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 10)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 0)]
+    [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 1)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 10)]
     public void ExclusivePreservesCombatOnlyDamageForTheBattleDefinition(
         int characterId, int optionId, string equipmentId, string uniqueStat, int stars, int enhancement)
@@ -261,16 +266,20 @@ public sealed class ImportTests
         characters[characterId.ToString()] = characters["1"]!.DeepClone();
         files["characters.json"] = characters.ToJsonString();
         var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
-        gear[characterId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = stars });
+        gear[characterId.ToString()] = JsonSerializer.SerializeToNode(new
+        {
+            slot = "exclusive", grade = "test", star = stars, mainGroup = characterId.ToString()
+        });
         files["equipment.json"] = gear.ToJsonString();
         var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
         var curves = enhance["expCurves"]!.AsObject();
         curves[$"exclusive|test|{stars}"] = curves["talisman|test|6"]!.DeepClone();
         files["enhance.json"] = enhance.ToJsonString();
         var options = JsonNode.Parse(files["options.json"])!.AsObject();
+        var factor = uniqueStat == "ST_KILL_AP" ? 2 : 1;
         options[optionId.ToString()] = JsonSerializer.SerializeToNode(new
         {
-            st = uniqueStat, ap = "OAT_ADD", f = 1, max = 10, buffId = "BID_CEQUIP_MAIN_DMG_LIGHT"
+            st = uniqueStat, ap = "OAT_ADD", f = factor, max = factor * 10, buffId = "BID_CEQUIP_MAIN_DMG_LIGHT"
         });
         files["options.json"] = options.ToJsonString();
         var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
@@ -292,7 +301,7 @@ public sealed class ImportTests
         var equipped = ImportRows(files)[characterId];
 
         var unsupported = equipped.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()).ToArray();
-        Assert.That(unsupported.Contains(uniqueStat), Is.EqualTo(enhancement > 0));
+        Assert.That(unsupported.Contains(uniqueStat), Is.EqualTo(stars != 6));
         if (characterId is 2000110 or 2000119)
         {
             Assert.That(unsupported.Contains("ST_DMG_BOOST"), Is.EqualTo(characterId == 2000110));
@@ -301,7 +310,12 @@ public sealed class ImportTests
 
         Assert.That(Equipment(equipped), Is.EqualTo(enhancement == 10 ? new[] { equipmentId, equipmentId + "-plus10" } : new[] { equipmentId }));
         Assert.That(equipped.GetProperty("equipmentRanks").GetProperty(equipmentId).GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
-        Assert.That(equipped.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
+        var stats = JsonNode.Parse(equipped.GetProperty("stats").GetRawText())!.AsObject();
+        var apStat = uniqueStat == "ST_KILL_AP" ? "exclusive_kill_ap" : "exclusive_hit_ap";
+        Assert.That(stats[apStat]?.GetValue<string>(), Is.EqualTo(stars == 6 && enhancement > 0
+            ? (factor * enhancement).ToString() : null));
+        stats.Remove(apStat);
+        Assert.That(stats.ToJsonString(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
             "the target-specific rate must not also be included in assembled flat combat stats");
     }
 

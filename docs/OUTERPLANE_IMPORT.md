@@ -45,6 +45,16 @@ GV 1.11.802 / 스키마 2 / `9e04e03d6be5`의 14번 세트는 기본 4부위 `ST
 
 조립은 두 번째와 네 번째로 높은 부위 티어에서 효과를 한 번씩 읽는다. Import, 조립 카드, 장비·성장 재조립과 상대 가설은 같은 전투 투영을 쓴다. 수동 DSL의 `(armor_entry_ap N)`, `(armor_entry_immunity 1)`, `(armor_damage_reduction 300)`은 이 투영에 해당한다. 새 후보에서 빠진 효과는 재조립 시 제거한다.
 
+### 전용장비 AP 주옵션
+
+GV 1.11.802 주옵션에는 `ST_KILL_AP` 91행과 `ST_HIT_AP` 41행이 있다. 처치 계열은 강화당 2 AP와 최대 20 AP가 90행이며, Hand Ballista(20011)는 강화당 1 AP와 최대 10 AP다. 피격 계열은 강화당 1 AP와 최대 10 AP다. 삼장(20110)과 데미 루나(20119)는 처치 계열이며 다이안(20074)과 델타(20099)는 피격 계열이다. 공개 장비 설명은 다이안과 델타의 AP 수신자를 피격자로 표시한다. 다이안의 별도 행동 게이지 패시브는 공격을 맞힌 쪽의 효과다. 공개 처치 옵션의 설명은 적 사망을 조건으로 표시한다. [GV802 주옵션](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json) · [GV802 장비](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json) · [다이안](https://outerpedia.com/equipment/innocent-love) · [델타](https://outerpedia.com/equipment/gleipnir) · [처치 계열 공개 설명](https://outerpedia.com/equipment/gifts-for-the-naughty)
+
+조립은 장착한 소유자의 GV802 전용장비 주옵션과 강화 수준에서 AP를 산출한다. `exclusive_kill_ap`와 `exclusive_hit_ap`는 Import, 조립 카드, 후보 재조립 및 상대 가설에 같은 값으로 투영된다. +0이나 장비 제거 시 보정이 없다. 주옵션에 함께 연결된 조건부 전투 효과와 별도 패시브는 각자의 지원 판정을 사용한다.
+
+전투 모델은 적의 확정 사망마다 기록된 피해 원인 또는 직접 처치 행동의 소유자에게 처치 AP를 정산한다. 불사·치명 피해 회복으로 사망이 확정되지 않으면 지급하지 않는다. 부활한 적을 다시 처치하면 새로운 사망으로 센다. 피격 AP는 적 공격에서 장비 소유자에게 발생한 정량 `AttackHit`의 명중을 행동당 한 번 정산한다. 실드에 흡수된 명중을 포함하며 빗나감, 비공격 고정 피해, DoT, 분담 수신 및 정량 피해 이벤트가 없는 접촉은 피격 AP에서 제외한다. 공격에 해당하는 반격·협공도 같은 정산을 거친다. 양쪽 모두 정산 시 살아 있는 소유자에게 기존 AP 상한까지 지급한다.
+
+실게임의 처치자 제한, DoT·폭발·추가 공격의 귀속, 피격 횟수 단위, 실드·분담·자동 행동 및 전투 종료 시점의 지급은 미관측이다. 위 전투 계약은 합성 검증이 가능한 잠정 모델이다.
+
 ### 반격 세트
 
 7번 반격 세트의 `ST_COUNTER_RATE` / `OAT_ADD`는 유효 두 번째 부위에서 기본 120‰, T4 150‰를 제공한다. 유효 네 번째 부위에서 기본 80‰, T4 100‰를 더한다. 기존 장비 조립의 돌파 내림차순 임계값을 사용하므로 기본 네 부위는 200‰, T4 두 부위와 기본 두 부위는 230‰, T4 네 부위는 250‰다. 장비 Import와 후보·상대 재조립은 확인된 세트 값만 `counter_rate` 전투 입력에 전달한다. 장비를 제거해 유효 두 부위가 없으면 이 입력을 생략한다. [GV802 세트 원본](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json) · [공개 세트 설명](https://outerpedia.com/equipment/counterattack-set) · [반격 예약 규칙](game/GAME_RULES.md#반격-방어구-세트)

@@ -14,6 +14,8 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     public int WeaknessDamageBonusPermille { get; init; }
     public int AugmentationDamageBonusPermille { get; init; }
     public int ArmorEntryAp { get; init; }
+    public int ExclusiveKillAp { get; init; }
+    public int ExclusiveHitAp { get; init; }
     public bool ArmorEntryImmunity { get; init; }
     public int LifestealPermille { get; init; }
     public int CounterRatePermille { get; init; }
@@ -42,6 +44,7 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             AugmentationDamageBonusPermille = result.AugmentationDamageBonusPermille,
             BreakDamageBonusPermille = result.BreakDamageBonusPermille, TeamTalismanOptions = teamOptions,
             ArmorEntryAp = result.ArmorEntryAp, ArmorEntryImmunity = result.ArmorEntryImmunity,
+            ExclusiveKillAp = result.ExclusiveKillAp, ExclusiveHitAp = result.ExclusiveHitAp,
             LifestealPermille = result.LifestealPermille,
             CounterRatePermille = result.CounterRatePermille,
             ArmorDamageReductionPermille = result.ArmorDamageReductionPermille
@@ -71,6 +74,10 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             result.Add("augmentation_damage_bonus", AugmentationDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
         if (BreakDamageBonusPermille != 0)
             result.Add("break_damage_bonus", BreakDamageBonusPermille.ToString(CultureInfo.InvariantCulture));
+        if (ExclusiveKillAp != 0)
+            result.Add("exclusive_kill_ap", ExclusiveKillAp.ToString(CultureInfo.InvariantCulture));
+        if (ExclusiveHitAp != 0)
+            result.Add("exclusive_hit_ap", ExclusiveHitAp.ToString(CultureInfo.InvariantCulture));
         if (ArmorEntryAp != 0)
             result.Add("armor_entry_ap", ArmorEntryAp.ToString(CultureInfo.InvariantCulture));
         if (ArmorEntryImmunity)

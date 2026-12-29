@@ -30,6 +30,8 @@ const statsSchema = z.strictObject({
     fortification_charges: z.enum(['0', '1', '2']).optional(),
     weakness_damage_bonus: whole.optional(),
     augmentation_damage_bonus: whole.optional(),
+    exclusive_kill_ap: whole.refine(value => Number(value) <= 20).optional(),
+    exclusive_hit_ap: whole.refine(value => Number(value) <= 10).optional(),
     armor_entry_ap: whole.refine(value => Number(value) <= 25).optional(),
     armor_entry_immunity: z.enum(['0', '1']).optional(),
     lifesteal: whole.refine(value => Number(value) <= 1000).optional(),
@@ -70,7 +72,7 @@ export const assembledCardSchema = z.strictObject({
 export type AssembledCard = z.infer<typeof assembledCardSchema>;
 
 const allowedStats = [...statFields.map(([key]) => key), 'final_damage_increase', 'final_damage_reduction', 'team_talisman',
-    'armor_entry_ap', 'armor_entry_immunity', 'lifesteal', 'counter_rate', 'armor_damage_reduction', 'revenge_set_tier', 'patience_set_tier', 'swiftness_set_tier', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus'] as const;
+    'exclusive_kill_ap', 'exclusive_hit_ap', 'armor_entry_ap', 'armor_entry_immunity', 'lifesteal', 'counter_rate', 'armor_damage_reduction', 'revenge_set_tier', 'patience_set_tier', 'swiftness_set_tier', 'fortification_charges', 'weakness_damage_bonus', 'augmentation_damage_bonus'] as const;
 
 export function assembleCard(row: OwnedCharacter, version: OuterplaneImport['version'], contentVersion: string): AssembledCard {
     const answer = assembledCardSchema.safeParse({
