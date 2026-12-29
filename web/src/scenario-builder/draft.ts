@@ -15,7 +15,7 @@ export const statFields = [
     ['swiftness_set_tier', '신속 세트 단계'],
     ['fortification_charges', '개전 방벽 보호 횟수'],
     ['weakness_damage_bonus', '약화 대상 피해 증가(‰)'], ['augmentation_damage_bonus', '강화 보유 시 피해 증가(‰)'],
-    ['exclusive_kill_ap', '???? ?? AP'], ['exclusive_hit_ap', '???? ?? AP'],
+    ['exclusive_kill_ap', '전용장비 처치 AP'], ['exclusive_hit_ap', '전용장비 피격 AP'],
     ['armor_entry_ap', '방어구 세트 입장 AP'], ['armor_entry_immunity', '방어구 세트 입장 면역'],
     ['lifesteal', '흡혈(‰)'],
     ['counter_rate', '반격 확률(‰)'],
