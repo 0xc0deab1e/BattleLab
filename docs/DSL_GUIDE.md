@@ -607,3 +607,5 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 `event_action_selected`는 원 행동에 확정되어 전달된 선택 ID에 접근한다. `event_action_targets`는 스킬 시작에는 현재 상태에서 해석 가능한 공격 대상, 완료에는 원 행동의 직접 적 접촉 ID를 제공한다. 다단의 반복 접촉은 하나로 합치며 피해 분담으로 새로 생긴 수신자는 제외한다. 결정론적 자동 선택도 시작 대상에 포함된다. 난수나 앞선 효과의 결과에 의존해 시작에 확정할 수 없는 범위에는 대상을 공급하지 않는다. 공격이 아닌 스킬은 확정 선택 또는 시작에 해석한 대상 목록을 사용한다. 셀렉터의 수명 필터는 참조하는 시점에 적용된다.
 
 `(event_action_single_target)`는 해당 경계의 ID가 하나이고 스킬이 광역으로 분류되지 않았는지 확인한다. `(event_action_attack)`과 `(event_action_area)`는 공격과 광역 여부를 확인한다. 광역 선언과 전원 대상 선택 방식은 생존 대상이 한 명이어도 광역으로 취급한다. 기존 `event_target` 및 `(event_single_target)`은 기존의 사건 수신자와 원 행동 입력 범위 의미를 유지한다.
+
+`(event_action_dispelled CATEGORY TARGET)`는 `action_finished`에서 효과 소유자가 해당 행동의 스킬을 직접 실행해 `TARGET`에 속한 유닛의 상태를 실제 해제했는지 확인한다. `CATEGORY`는 `buff`, `debuff`, `unique`를 받는다. 제거 이벤트의 사유는 `Dispelled`여야 하며 제거 수행자와 행동 ID가 일치해야 한다. 같은 스킬의 시작 경계를 쓰는 독립 `before_skill_effects`는 별도 효과다. 대상 선택기는 행동 종료 상태에서 평가한다. 생사를 불문하고 제거 실적을 보려면 `(life allies any)`처럼 생명 필터를 명시한다.

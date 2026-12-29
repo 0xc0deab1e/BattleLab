@@ -435,6 +435,16 @@ module EffectEvaluator =
             |> Option.exists (fun targets -> not targets.IsArea && targets.ResolvedIds.Length = 1) |> Ok
         | EventActionIsAttack ->
             context.Roles.TriggerEvent |> Option.bind _.ActionTargets |> Option.exists _.IsAttack |> Ok
+        | EventActionDispelled(category, target) ->
+            match context.Roles.TriggerEvent with
+            | Some { Event = ActionFinished action; Origin = Some trace; ActionDispels = dispels }
+                when PendingAction.usesSkill action && not dispels.IsEmpty ->
+                select context target
+                |> Result.map (fun units ->
+                    dispels |> List.exists (fun dispel ->
+                        dispel.ActionId = trace.Id && dispel.SourceId = context.Roles.OwnerId &&
+                        dispel.Category = category && List.exists (fun (unit: BattleUnit) -> unit.Id = dispel.TargetId) units))
+            | _ -> Ok false
         | EventActionIsArea ->
             context.Roles.TriggerEvent |> Option.bind _.ActionTargets |> Option.exists _.IsArea |> Ok
         | EventHasSingleTarget ->

@@ -54,3 +54,12 @@ GV1.11.802 [장비 파생 설명](https://github.com/Sevih/gear-solver/blob/abbd
 - 공통 AG 가산과 다음 행동 후보 선정은 변경하지 않는다. 동일 행동이나 턴의 여러 반격이 중복 지급하지 않음을 검증하고, 각 실제 공격·WG·반격 사건은 기존 계약을 유지한다.
 
 `CounterGaugeEquipmentTests` 및 [Runtime 검증](../web/scripts/verify-normal-equipment-counter-gauge.mjs)은 합성 단계별 지급, 고유·세트·Preservation 반격, 완료/취소·행동 종류 및 재충전, AG에 따른 다음 후보, Import·제거·후보 재조립·상대 가설에 대해 공통 Seed/Exact Native/HTTP/WASM 비교를 수행한다. 실제 게임 관측 또는 동치 주장이 아니다.
+
+## 행동 종료 조건부 AG (#717)
+
+GV 1.11.802의 `BT_ACTION_GAUGE` 및 `SKILL_FINISH` 조합을 [일반 장비 등록표](../src/BattleLab.Outerplane/NormalEquipmentPassives.cs)에 연결했다. 무기 629·998과 장신구 1647의 돌파 T0–T4 계수는 25/31/37/43/50‰이며, 현재 AG에 각각 2.5/3.1/3.7/4.3/5%p를 더한다. [고정 장비 원본](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) · [고정 효과 원본](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json) · [공개 단계 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)
+
+- **629·998 (I'll Finish it Quickly)** — 특수 옵션 그룹 4001의 `BID_EVENTITEM_UO_WEAPON_01`, `TARGET_HAS_BUFF=6`. 공격 종료 시 기존 실제 공격 접촉 목록에 살아 있는 방어력 감소 대상이 하나 이상 있으면 장착자에게 지급한다. `outerplane-defense-down`과 같은 범주의 지속시간 변형 `tamamo-defense-down-short`를 인정한다. 대상의 상태 및 HP는 공격 종료 시점에 확인한다. 캐릭터 고유 방어 감소와 스탯 보정은 각각의 별도 효과 범주에 속한다.
+- **1647 (Aer’s Special Training)** — 특수 옵션 그룹 4018의 `BID_EVENTITEM_UO_ACC_07`, `CASTER_REMOVE_DEBUFF`와 `MY_TEAM_WITHOUT_ME`. 장착자가 직접 실행한 스킬에서 아군의 Debuff가 실제로 해제된 경우, 종료 시 장착자 외 생존 아군 전원에게 지급한다. 공개 설명은 아군 단수 표현을 쓰므로 전원 지급은 구조화 대상 범위를 채택한 잠정 규칙이다.
+
+두 효과의 다단·복수 대상·복수 해제는 장착자 기준 행동당 한 번 지급하는 개발 가설이다. 원본 두 효과의 호출 범위는 `SKT_ALL`이다. 기존 `SKILL_FINISH` 경계를 따라 장착자 소유의 자동 스킬도 각자 행동 ID와 조건으로 판정한다. 반격·협공·연계·추가 스킬별 실게임 포함 범위, 복수 대상 및 해제 지급 단위, 부활이나 접촉 차단이 섞인 경우의 원본 판정은 미관측이다. [#717](https://github.com/0xc0deab1e/BattleLab/issues/717) · [합성 엔진 검증](../tests/BattleLab.Dsl.Tests/NormalEquipmentActionGaugeTests.fs) · [호스트·재조립 검증](../web/scripts/verify-normal-equipment-action-gauge.mjs)

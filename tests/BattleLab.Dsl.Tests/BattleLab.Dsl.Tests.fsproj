@@ -144,6 +144,7 @@
   <Compile Include="CounterGaugeEquipmentTests.fs" />
   <Compile Include="NormalEquipmentSurvivalTests.fs" />
   <Compile Include="NormalEquipmentDurationStealthTests.fs" />
+  <Compile Include="NormalEquipmentActionGaugeTests.fs" />
   <Compile Include="NormalGearStackTests.fs" />
   <Compile Include="NormalGearLostHpTests.fs" />
   <ProjectReference Include="../../src/BattleLab.Dsl/BattleLab.Dsl.fsproj" />

@@ -138,12 +138,18 @@ module internal NormalEquipment =
         // A scaled clip may publish AttackHit even when no HP/shield damage is settled.
         // Count positive HP loss or shield absorption (including glancing damage).
         let self = Target.create Self
-        let gauge amount = ForTargets(self, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+        let gaugeTo targets amount =
+            ForTargets(targets, ChangeGauge(Number(Rational.ofDecimal (decimal amount / 10m))))
+        let gauge = gaugeTo self
         let gaugeTrigger event source target condition limit amount =
             { Trigger.create "passive" event (gauge amount) with
                 Source = source; Target = target; Condition = condition; Limit = limit
                 Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } }
         let onceEachTurn = PerTurns(AllTurns, 1, 1)
+        let finishGauge targets condition amount =
+            { Trigger.create "passive" OnActionFinished (gaugeTo targets amount) with
+                Source = Owner; Condition = Some condition; Limit = PerAction 1
+                Eligibility = { ReactionEligibility.standard with RequiresAction = false; RequiresCooldown = false } }
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
@@ -310,6 +316,17 @@ module internal NormalEquipment =
                         Probability = Some(chance probability) })
             | NormalEquipmentEffect.Resolution ->
                 recoveryPassive (gaugeTrigger OnDebuffApplied Owner Enemy (Some OwnerIsTurnActor) (Activation.perTurns 2 1))
+            | NormalEquipmentEffect.DefenseDownActionGauge ->
+                let defenseDown =
+                    Or(HasStatus(CurrentTarget, "outerplane-defense-down"),
+                       HasStatus(CurrentTarget, "tamamo-defense-down-short"))
+                // Lethal damage has committed HP, but death settlement follows this boundary.
+                let positiveHp = Compare(StatOf(CurrentTarget, Hp), Greater, number 0)
+                let targets = { Target.create EventActionTargets with Filters = [enemy; positiveHp; defenseDown] }
+                recoveryPassive (finishGauge self (And(EventActionIsAttack, Not(IsEmpty targets))))
+            | NormalEquipmentEffect.CleanseActionGauge ->
+                let dispelled = EventActionDispelled(Debuff, { Target.create Allies with Life = AnyLifeState })
+                recoveryPassive (finishGauge (Target.create OtherAllies) dispelled)
             | NormalEquipmentEffect.AmbitionMystery ->
                 recoveryPassive (gaugeTrigger OnAttackContact Owner Enemy (Some EventWasCritical) onceEachTurn)
             | NormalEquipmentEffect.AmbitionDetermination
