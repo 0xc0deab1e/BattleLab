@@ -47,10 +47,11 @@
         "https://games.mtlv.tech/outerplane/",
         "https://kr.outerpedia.com/guides/general-guides/premium-limited",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/characters.json"
       ],
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "백야·극야, S1·S3 정량 타격, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p·백야 S3 공격 한정 관통 및 선행 무적; 체인 Companion (백야 정량·극야 비정량, 원본 역할 효과 2개)",
+      "scope": "백야·극야, S1·S3 정량 타격, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p·백야 S3 공격 한정 관통 및 선행 무적; 체인 Companion (백야 2타·극야 4타 정량, 원본 역할 효과 2개)",
       "observations": [
         "observations/demiurge-luna.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -132,7 +133,7 @@
         {
           "subject": "CP·WG·체인",
           "specification": "S2 CP, 피해 스킬 WG, 체인 AP 및 WG, 보스 브레이크",
-          "missing": "S2 CP 지급, 형태별 원본의 자원·클립 차이 및 실게임 브레이크 경계는 미확인. 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. 미확인 체인 타격 클립은 비정량 유지. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
+          "missing": "실게임 S2 CP·형태별 자원 정산 및 브레이크 경계는 미확인. 선언된 WG·CP와 PvE 체인 참가(chain-strike)·등록 역할 효과는 실행한다. GV903 백야/극야 체인 및 S1 클립을 정량 적용; 실제 판정·자원 정산은 미확인. 남은 개별 효과·자동기 자원 및 실게임 모드/정산 경계는 D7 장부를 따른다.",
           "required": "자원·체인 경계 및 미산정 값 대조; 등록된 D1/D5/D6 실행 범위 참조",
           "impact": "이미 선언된 WG/체인과 역할 범위는 실행한다. 위 별도 미확인 효과 및 미산정 경계는 예측하지 않는다.",
           "observation": "실제 체인·WG·CP 정산 확인"

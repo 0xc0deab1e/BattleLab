@@ -102,7 +102,7 @@ C5에서 팩 공통 Trigger의 시나리오 활성화, 참가자·팀별 발동 
 
 ### 공통 체인 개시와 전체 종료
 
-C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결합한다. 실행 기록은 예약 순서, 실행·취소 결과, 전체 완료 사건과 체인 전용 상태 수명을 제공한다. [D6](../content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md)는 실제 PvE 공통 개시 문서와 리샤·로나·베스·브린·카논의 전체 종료 상태를 반영했다. 데미우르고스 루나 백야의 체인 타격은 정량, 극야는 비정량이다. 다음 참가자 효과의 실제 대상, 모드별 개시 자격·CP, 일반 PvP 지원, 치명·빗나감·공중/지상 클립과 미확인 계수는 추가 관측이 필요하다. [C6 DSL](DSL_GUIDE.md#공통-개시기) · [D2 감사 기록](../content/packs/outerplane/observations/chain-audit-gv1-11-801.md)
+C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결합한다. 실행 기록은 예약 순서, 실행·취소 결과, 전체 완료 사건과 체인 전용 상태 수명을 제공한다. [D6](../content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md)는 실제 PvE 공통 개시 문서와 리샤·로나·베스·브린·카논의 전체 종료 상태를 반영했다. 데미우르고스 루나 백야 2타·극야 4타의 체인 타격은 GV903 원본을 반영해 모두 정량화했다(#751). 다음 참가자 효과의 실제 대상, 모드별 개시 자격·CP, 일반 PvP 지원, 치명·빗나감·공중/지상 클립과 미확인 계수는 추가 관측이 필요하다. [C6 DSL](DSL_GUIDE.md#공통-개시기) · [D2 감사 기록](../content/packs/outerplane/observations/chain-audit-gv1-11-801.md)
 
 ## 필요가 생겼을 때 도입할 기능
 
