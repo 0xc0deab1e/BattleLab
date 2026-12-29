@@ -225,13 +225,7 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.EventFrozenDamage ->
                 [], damage (HasStatus(CurrentTarget, "outerplane-freeze"))
             | NormalEquipmentEffect.EventPoisonedDamage ->
-                // GV802 TARGET_HAS_BUFF=4 means ordinary poison, not the acid-poison
-                // variant even though both use the same periodic-damage family.
-                let ordinaryPoison =
-                    [ "laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison" ]
-                    |> List.map (fun id -> HasStatus(CurrentTarget, id))
-                    |> List.reduce (fun a b -> Or(a, b))
-                [], damage ordinaryPoison
+                [], damage (HasStatusGroup(CurrentTarget, "ordinary-poison"))
             | NormalEquipmentEffect.EventBreakDamage ->
                 [], damage (IsBreakActive CurrentTarget)
             | NormalEquipmentEffect.Devotion | NormalEquipmentEffect.Encumbrance -> [], []

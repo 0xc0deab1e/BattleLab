@@ -138,6 +138,14 @@ module Dsl =
         if not (Set.contains id known) then fail n $"Unknown reference {id}"
         id
 
+    let private statusImmunity known n =
+        match n with
+        | Atom _ -> ImmuneToEffect(StatusEffect(reference known n))
+        | _ ->
+            match parts n with
+            | "group", [group] -> ImmuneToStatusGroup(atom group)
+            | _ -> fail n "Expected a status ID or (group GROUP)"
+
     let private modifierStat n =
         match atom n with
         | "gauge_gain_rate" -> GaugeGainRateStat
@@ -262,6 +270,8 @@ module Dsl =
             if selected.RandomOrder then fail selector "Random selection is not available in conditions"
             IsEmpty selected
         | "has_status", [ who; id ] -> HasStatus(readRole statuses scoped who, reference statuses id)
+        | "has_status_group", [who; group] -> HasStatusGroup(readRole statuses scoped who, atom group)
+        | "form_is", [who; form] -> FormIs(readRole statuses scoped who, atom form)
         | "not", [ x ] -> Not(condition statuses scoped x)
         | ("and" | "or") as op, [ a;b ] ->
             let a,b = condition statuses scoped a, condition statuses scoped b
@@ -958,7 +968,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"stealthed";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"attack_contact_charges";"lethal_recovery";"stacking";"modifier_refresh";"category";"semantic_group";"dispellable";"blocks_action";"blocks_reaction_skills";"stealthed";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction";"received_attack_multiplier"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -1070,14 +1080,14 @@ module Dsl =
         let immunity =
             Map.tryFind "immunity" opts |> Option.defaultValue []
             |> List.map (fun node ->
-                match atom node with
-                | "debuff" -> DebuffImmunity
-                | "gauge_reduction" -> ImmuneToEffect GaugeReduction
-                | "cooldown_increase" -> ImmuneToEffect CooldownIncrease
-                | "buff_dispel" -> ImmuneToEffect BuffDispel
-                | "buff_steal" -> ImmuneToEffect BuffSteal
-                | "ap_reduction" -> ImmuneToEffect ActionPointReduction
-                | _ -> ImmuneToEffect(StatusEffect(reference statuses node)))
+                match node with
+                | Atom(_, "debuff") -> DebuffImmunity
+                | Atom(_, "gauge_reduction") -> ImmuneToEffect GaugeReduction
+                | Atom(_, "cooldown_increase") -> ImmuneToEffect CooldownIncrease
+                | Atom(_, "buff_dispel") -> ImmuneToEffect BuffDispel
+                | Atom(_, "buff_steal") -> ImmuneToEffect BuffSteal
+                | Atom(_, "ap_reduction") -> ImmuneToEffect ActionPointReduction
+                | _ -> statusImmunity statuses node)
             |> Set.ofList
         let elementOverride = arg n "element" opts |> Option.map element
         let attackAdvantage =
@@ -1097,6 +1107,7 @@ module Dsl =
             { StatusPolicy.create id with
                 Duration = duration; StackPolicy = stacking; ModifierRefresh = refresh
                 Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
+                SemanticGroup = arg n "semantic_group" opts |> Option.map atom
                 DurationTick = tick; Immunities = immunity; ElementOverride = elementOverride
                 AttackAdvantageAgainst = attackAdvantage
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
@@ -1168,6 +1179,7 @@ module Dsl =
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
                 | "assist_skill", [_] | "wg_bonus", [_;_] | "wg_modifier", ([_;_] | [_;_;_])
                 | "equipment_family", _ :: _
+                | "lethal_form", _ :: _ :: _
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1412,7 +1424,7 @@ module Dsl =
             |> Option.filter selectable
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
-            |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
+            |> List.map (statusImmunity statuses) |> Set.ofList
         let battleType =
             children |> List.tryPick (fun item ->
                 match parts item with
@@ -1440,6 +1452,32 @@ module Dsl =
                 | "wg_modifier", [scope; amount] -> Some(None, weaknessModifier statuses scope amount)
                 | "wg_modifier", [gate; scope; amount] -> Some(Some(unlockCondition gate), weaknessModifier statuses scope amount)
                 | _ -> None)
+        let lethalForm =
+            children |> List.choose (fun item ->
+                match parts item with
+                | "lethal_form", id :: entry :: fields ->
+                    let entry = reference skills entry
+                    let replacements, removals =
+                        fields |> List.fold (fun (replacements, removals) field ->
+                            match parts field with
+                            | "replace", [source; variant] ->
+                                let source, variant = reference skills source, reference skills variant
+                                if source = variant || Map.containsKey source replacements || definitions[variant].Base.Selectable
+                                    || definitions[source].Levels.Length <> definitions[variant].Levels.Length then
+                                    fail field "Form replacements require distinct hidden variants with matching levels"
+                                Map.add source variant replacements, removals
+                            | "remove_status", [status] -> replacements, Set.add (reference statuses status) removals
+                            | _ -> fail field "Expected (replace SKILL VARIANT) or (remove_status STATUS)") (Map.empty, Set.empty)
+                    let variants = replacements |> Map.values |> Seq.toList
+                    if definitions[entry].Base.Selectable || List.distinct variants <> variants
+                       || List.exists (fun variant -> Map.containsKey variant replacements) variants then
+                        fail item "Form entry must be hidden and variants must be independent"
+                    Some({ Id = atom id; EntrySkill = entry; RemovedStatuses = removals }, replacements)
+                | _ -> None)
+            |> function
+                | [] -> None
+                | [form] -> Some form
+                | _ -> fail n "Duplicate lethal_form"
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentMaxHp; WeaknessBonuses = weaknessBonuses
           WeaknessModifiers = weaknessModifiers
           EquipmentDefense = equipmentDefense; EquipmentFamilies = equipmentFamilies; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
@@ -1449,7 +1487,7 @@ module Dsl =
           BattleType = battleType
           CombatTags = combatTags
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
-          InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
+          InnateImmunities = immunities; LethalForm = lethalForm; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
         let attackStartRewards key fields =
@@ -1696,8 +1734,9 @@ module Dsl =
                                 | _ -> fail level "Expected (SKILL LEVEL)") |> unique "level"
                         let immunity =
                             args "immunity" |> List.map (fun key ->
-                                if atom key = "debuff" then DebuffImmunity
-                                else ImmuneToEffect(StatusEffect(reference knownStatuses key))) |> Set.ofList
+                                match key with
+                                | Atom(_, "debuff") -> DebuffImmunity
+                                | _ -> statusImmunity knownStatuses key) |> Set.ofList
                         let element = stat "element" element (content.Element |> Option.defaultValue Neutral)
                         let defaultDamage = content.Defaults |> Option.map _.Damage |> Option.defaultValue DamageStats.defaults
                         let damage =

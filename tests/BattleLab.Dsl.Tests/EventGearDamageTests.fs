@@ -15,8 +15,10 @@ let private sequence effects = "(sequence " + String.concat " " effects + ")"
 
 let private definitions effects =
     let extra =
-        [ "laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison"; "gnosis-viella-acid-poison" ]
-        |> List.map (fun id -> $"(status {id} (category debuff) (duration owner_turn_end 3) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))")
+        [ "laine-poison", "(semantic_group ordinary-poison)"; "core-fusion-notia-poison", "(semantic_group ordinary-poison)"
+          "shichifuja-poison", "(semantic_group ordinary-poison)"; "gnosis-viella-acid-poison", "(semantic_group acid-poison)"
+          "synthetic-untagged-poison", "" ]
+        |> List.map (fun (id, semantic) -> $"(status {id} {semantic} (category debuff) (duration owner_turn_end 3) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))")
         |> String.concat "\n"
     extra + $"""
     (status effectiveness-up (category buff) (modifier effectiveness flat 231 always dynamic))
@@ -108,7 +110,7 @@ let targetUnbuffedUsesEachRecipientAndUpdatesAfterRemoval () =
     eq [1400;1400;1400] (requests "f" result.Events)
 
 [<Test>]
-let frozenAndOrdinaryPoisonUseSpecificStatusIdentity () =
+let frozenAndOrdinaryPoisonUseExplicitStatusSemantics () =
     let freezeEffects = sequence [area; apply "chosen" "outerplane-stun"; area
                                   apply "chosen" "outerplane-freeze"; area
                                   remove "chosen" "outerplane-freeze"; area]
@@ -117,14 +119,14 @@ let frozenAndOrdinaryPoisonUseSpecificStatusIdentity () =
     eq [1000;1000;1000;1000] (requests "f" frozen.Events)
     let poisonEffects =
         [ yield area
-          for id in ["laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison"; "gnosis-viella-acid-poison"] do
+          for id in ["laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison"; "gnosis-viella-acid-poison"; "synthetic-untagged-poison"] do
               yield apply "chosen" id
               yield area
               yield remove "chosen" id
               yield area ]
     let poisoned = run (gear "accessory" 1645 4) (sequence poisonEffects) 0
-    eq [1000;1200;1000;1200;1000;1200;1000;1000;1000] (requests "e" poisoned.Events)
-    eq (List.replicate 9 1000) (requests "f" poisoned.Events)
+    eq [1000;1200;1000;1200;1000;1200;1000;1000;1000;1000;1000] (requests "e" poisoned.Events)
+    eq (List.replicate 11 1000) (requests "f" poisoned.Events)
 
 [<Test>]
 let conditionalRatesLeaveFixedDamageAndDotRequestsUnchanged () =

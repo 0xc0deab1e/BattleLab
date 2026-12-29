@@ -98,6 +98,7 @@ type UnitDefinition =
       BasicSkill: string option
       AssistSkill: string option
       InnateImmunities: Set<ImmunityRule>
+      LethalForm: (LethalForm * Map<string, string>) option
       Skills: Map<string, SkillDefinition>
       Passive: (Unlock option * Trigger) list
       Unlocks: (Unlock * string * SkillChange list) list }
@@ -281,7 +282,11 @@ module Content =
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst
-                    let level = Map.tryFind id input.Levels |> Option.defaultValue 1
+                    let sourceSkill =
+                        definition.LethalForm
+                        |> Option.bind (fun (_, replacements) -> replacements |> Map.tryPick (fun source variant -> if variant = id then Some source else None))
+                        |> Option.defaultValue id
+                    let level = Map.tryFind sourceSkill input.Levels |> Option.defaultValue 1
                     let unlocked =
                         definition.Unlocks |> List.collect (fun (gate, target, changes) ->
                             if target = id && enabled gate then changes else [])
@@ -612,6 +617,14 @@ module Scenario =
             |> Map.ofList
         let getSkill actor id =
             intrinsicSkill actor id |> Option.orElseWith (fun () -> Map.tryFind (actor, id) openers |> Option.map snd)
+        let activeSkill (state: BattleState) actor id =
+            let replacement =
+                units[actor].Definition.LethalForm
+                |> Option.filter (fun (form, _) -> state.Units[actor].Form = Some form.Id)
+                |> Option.bind (fun (_, replacements) -> Map.tryFind id replacements)
+            match replacement with
+            | Some variant -> intrinsicSkill actor variant |> Option.map (fun skill -> { skill with Id = id })
+            | None -> getSkill actor id
         let selectableSkills actor =
             let common =
                 openers |> Map.toList |> List.choose (fun ((owner, id), (_, skill)) ->
@@ -621,7 +634,7 @@ module Scenario =
             if level = 0 then Some 0
             elif level < 0 then None
             else
-                getSkill actor id |> Option.bind (fun skill ->
+                activeSkill state actor id |> Option.bind (fun skill ->
                     skill.Burst |> List.tryItem (level - 1)
                     |> Option.filter (fun tier -> units[actor].Input.Growth >= tier.MinimumGrowth)
                     |> Option.map (fun tier ->
@@ -637,6 +650,8 @@ module Scenario =
         let selectionAction actor choice = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
         let variant actor (choice: ActionChoice) =
             getSkill actor choice.SkillId |> Option.get |> Content.burstVariant choice.BurstLevel
+        let activeVariant state actor (choice: ActionChoice) =
+            activeSkill state actor choice.SkillId |> Option.get |> Content.burstVariant choice.BurstLevel
         let rec resolvePolicy state action = function
             | IfTargets(test, yes, no) ->
                 EffectEvaluator.matchesInput state action test
@@ -666,7 +681,7 @@ module Scenario =
                         && (Map.tryFind id enabled.Members |> Option.exists (fun skillId -> (intrinsicSkill id skillId).IsSome)))
                 Ok(Some enabled.Definition.MemberCount, eligible)
             | None ->
-              let skill = variant actor choice
+              let skill = activeVariant state actor choice
               let direct = directCandidates state actor skill.Classification
               resolvePolicy state action skill.InputTargets |> Result.bind (function
                 | NoInput -> Ok(Some 0, [])
@@ -679,7 +694,7 @@ module Scenario =
             cost <= (Map.tryFind team state.TeamChainPoints |> Option.defaultValue 0)
         let selectionAllowed state (turn: BattleTurn) (choice: ActionChoice) =
             let actor = turn.ActorId
-            let skill = variant actor choice
+            let skill = activeVariant state actor choice
             let normalOnly = Map.tryFind (actor, choice.SkillId) openers |> Option.exists (fst >> _.Definition.NormalTurnOnly)
             if not (canAffordChain state actor skill.ChainCost) || (normalOnly && turn.Source <> Normal) then Ok false
             else
@@ -710,14 +725,7 @@ module Scenario =
             Map.containsKey (actor, choice.SkillId) openers
             || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
                 |> List.exists (function UseChainMember _ -> true | _ -> false))
-        let rules =
-            { Choices = fun _ actor ->
-                selectableSkills actor |> List.collect (fun (id,skill) ->
-                    [0..skill.Burst.Length] |> List.map (fun level ->
-                        { SkillId = id; BurstLevel = level; Targets = [] }))
-              ResolveTargets = fun _ action -> Some action.Choice.Targets
-              Effects = fun action ->
-                let skill = variant action.ActorId action.Choice
+        let skillEffects (action: PendingAction) (skill: Skill) =
                 let cooldown = ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown))
                 let body = skill.Effects |> List.map snd
                 let ordered = if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown]
@@ -742,6 +750,14 @@ module Scenario =
                 match Map.tryFind (action.ActorId, action.Choice.SkillId) openers with
                 | Some(enabled, _) -> steps @ [reserveCommonMembers enabled action]
                 | None -> steps
+        let rules =
+            { Choices = fun state actor ->
+                selectableSkills actor |> List.collect (fun (id,_) ->
+                    let skill = activeSkill state actor id |> Option.get
+                    [0..skill.Burst.Length] |> List.map (fun level ->
+                        { SkillId = id; BurstLevel = level; Targets = [] }))
+              ResolveTargets = fun _ action -> Some action.Choice.Targets
+              Effects = fun action -> skillEffects action (variant action.ActorId action.Choice)
               OnEvent = fun _ _ _ -> [] }
         let initial =
             (match configured |> List.tryPick (function Error error -> Some error | Ok _ -> None) with
@@ -799,6 +815,8 @@ module Scenario =
                             state.Units |> Map.map (fun id unit ->
                                 { unit with
                                     Hp = hp[id]; ActionPoints = ap[id]; MaxActionPoints = maxAp[id]
+                                    EntryActionPoints = ap[id]
+                                    LethalForm = units[id].Definition.LethalForm |> Option.map fst
                                     CharacterBaseSpeed = characterBaseSpeed id unit
                                     WeaknessGauge = units[id].Input.InitialWeaknessGauge
                                     UltimateSkill = units[id].UltimateSkill
@@ -819,7 +837,7 @@ module Scenario =
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)
               SkillMetadata = fun state action ->
-                let skill = variant action.ActorId action.Choice
+                let skill = activeVariant state action.ActorId action.Choice
                 let rules = skill.DamagePolicyRules @ units[action.ActorId].DamagePolicyRules
                 let resolve current (rule: DamagePolicyRule) =
                     let matches = rule.Condition |> Option.map (EffectEvaluator.matchesInput state action) |> Option.defaultValue (Ok true)
@@ -827,8 +845,9 @@ module Scenario =
                         if active then Some(DamagePolicy.apply (defaultArg current skill.DamagePolicy) rule.Patches) else current)
                 rules |> List.fold (fun result rule -> Result.bind (fun current -> resolve current rule) result) (Ok None)
                 |> Result.map (fun policy -> (defaultArg policy skill.DamagePolicy).IsArea, skill.Classification, policy)
+              SkillEffects = Some(fun state action -> skillEffects action (activeVariant state action.ActorId action.Choice))
               SkillTargets = fun state action roles ->
-                let skill = variant action.ActorId action.Choice
+                let skill = activeVariant state action.ActorId action.Choice
                 EffectEvaluator.resolveSkillTargets state action roles skill.Classification (Sequence(List.map snd skill.Effects))
               SkillInSlot = fun actor slot -> Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind slot unit.Definition.SkillSlots)
               EquipmentDamageRates =
@@ -862,12 +881,12 @@ module Scenario =
                 if presentation then selectableSkills actor |> List.map fst
                 else decision.SkillIds
             skills |> List.collect (fun id ->
-                let skill = getSkill actor id |> Option.get
+                let skill = activeSkill state actor id |> Option.get
                 (0 :: (skill.Burst |> List.map _.Cost)) |> List.mapi (fun level cost ->
                     let candidates = decision.TargetCandidates(id, level)
                     let choice = { SkillId = id; BurstLevel = level; Targets = [] }
                     let policy =
-                        match resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets, candidates with
+                        match resolvePolicy decision.State (selectionAction actor choice) (activeVariant state actor choice).InputTargets, candidates with
                         | Ok Unrestricted, Some(Some count, _) -> SelectTargets(Target.create Enemies, count)
                         | Ok policy, _ -> policy
                         | Error _, _ -> NoInput
@@ -885,7 +904,7 @@ module Scenario =
                         elif not (canAffordChain state actor skill.ChainCost) then Some "cp"
                         elif Battle.selectionAllowed contract state decision.Turn choice = Ok false then Some "condition"
                         else Some "targets"
-                    let effects = if presentation then (variant actor choice).Effects |> List.map snd else []
+                    let effects = if presentation then (activeVariant state actor choice).Effects |> List.map snd else []
                     let operations = List.collect EffectEvaluator.allOperations effects
                     let pureHeal =
                         not operations.IsEmpty && operations |> List.forall (function RestoreHp _ -> true | _ -> false)

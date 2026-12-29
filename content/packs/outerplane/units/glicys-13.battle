@@ -5,7 +5,7 @@
     (critical_rate 10%) (critical_damage 150%) (damage_increase 19.5%) (damage_reduction 13%)
     (effectiveness 105) (resilience 202))
   (innate_immunity outerplane-stun outerplane-freeze outerplane-petrify outerplane-silence
-    monad-iota-golden-curse core-fusion-notia-poison laine-poison gnosis-viella-acid-poison)
+    monad-iota-golden-curse (group ordinary-poison) (group acid-poison))
   (passive (trigger queen-single-hit-wg attack_contact enemy (per_action_target 1)
     (target owner)
     (when (and (not (event_area))

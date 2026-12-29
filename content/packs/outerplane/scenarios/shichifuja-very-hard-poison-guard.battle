@@ -1,5 +1,5 @@
 ; Synthetic target state for the published S2 rule, isolates the S2 conditional debuff.
-(status d171-poison-probe (category debuff) (duration owner_turn_end 3)
+(status d171-poison-probe (category debuff) (semantic_group ordinary-poison) (duration owner_turn_end 3)
   (stacking independent) (periodic_damage poison owner_turn_start source_attack 100 dynamic once))
 (unit d171-probe (stats (speed 1) (max_hp 100000) (resilience 1000))
   (innate_immunity outerplane-defense-down outerplane-speed-down)

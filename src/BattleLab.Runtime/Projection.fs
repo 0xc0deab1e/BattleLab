@@ -296,6 +296,7 @@ module internal Projection =
             | Healed x -> "healed",hp x
             | HpCostPaid x -> "hp_cost_paid",hp x
             | HpChanged x -> "hp_changed",hp x
+            | FormChanged(id, form) -> "form_changed",obj ["unitId",str id; "form",str form]
             | StatusApplied(id,key,x) -> "status_applied",statusEvent id key x None None
             | StatusReplaced(id,key,before,x) -> "status_replaced",statusEvent id key x (Some before) None
             | StatusRefreshed(id,key,before,x) -> "status_refreshed",statusEvent id key x (Some before) None
@@ -383,6 +384,7 @@ module internal Projection =
                  "combatTags",array label item.CombatTags
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
                  "deathCount",str (string item.DeathCount)
+                 yield! item.Form |> Option.map (fun form -> "form",str form) |> Option.toList
                  "revivalProhibited",flag item.RevivalProhibited
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
                  yield! item.MaxActionPoints |> Option.map (fun limit -> "maxActionPoints",intNode limit) |> Option.toList

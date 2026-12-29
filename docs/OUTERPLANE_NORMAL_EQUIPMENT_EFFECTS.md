@@ -209,7 +209,7 @@ GV 1.11.802의 장비 11 ID를 [공개 장비 패시브 설명](https://github.c
 | 1645 (장신구) | BID_EVENTITEM_UO_ACC_05 | 100/125/150/175/200‰; `TARGET_HAS_BUFF=4`, 일반 중독 상태 |
 | 635 (무기) | BID_EVENTITEM_UO_WEAPON_07 | 75/90/115/130/150‰; `BT_DMG_TARGET_BREAK`, 해당 수신자의 Break 활성 |
 
-일반 강화는 현재 엔진의 `Buff` 상태 범주이며 Unique·Debuff를 포함하지 않는다. 강화 두 개여도 보정 한 번이며 독립 장착 슬롯의 보정은 가산한다. 일반 중독은 `laine-poison`, `core-fusion-notia-poison`, `shichifuja-poison` ID를 확인한다. 산성독은 같은 DoT family를 쓰지만 일반 중독 원본 범주와 구분하므로 포함하지 않는다([D19](OUTERPLANE_D19_CONTENT_CONTRACT_HANDOFF.md)). 추후 새로운 일반 중독 정의 추가 시 이 조건을 근거와 함께 확장한다. Break와 강화/상태의 부여·해제는 현재 수신자 상태를 평가하며 실제 게임에서 다단/광역의 정산 순서와 정확한 범주 동치는 미관측이다.
+일반 강화는 현재 엔진의 `Buff` 상태 범주이며 Unique·Debuff를 포함하지 않는다. 강화 두 개여도 보정 한 번이며 독립 장착 슬롯의 보정은 가산한다. 1645는 일반 중독 의미군 `ordinary-poison`을 현재 수신자에서 확인한다. `laine-poison`, `core-fusion-notia-poison`, `shichifuja-poison`과 같은 의미군의 신규 상태에 공통 적용한다. 산성독의 의미군은 별도다. Break와 강화/상태의 부여·해제는 현재 수신자 상태를 평가하며 실제 게임에서 다단/광역의 정산 순서는 미관측이다. [#750](https://github.com/0xc0deab1e/BattleLab/issues/750)
 
 ## Ambition: Precision 장신구 (#741)
 

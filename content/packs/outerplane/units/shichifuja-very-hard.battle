@@ -35,11 +35,11 @@
   ; Public aggregate factors; clip partition is not published.
   (skill higashiyama-master (slot 2) (display_name 히가시야마의 주인) (input_targets none) (cooldown 2) (damage_policy area allow_revival)
     (effect attack (targets enemies (scaled_damage 1200 roll)))
-    (effect poisoned-debuffs (each (where (contacts action) (or (has_status target shichifuja-poison) (> (dot_count target poison) 0)))
+    (effect poisoned-debuffs (each (where (contacts action) (has_status_group target ordinary-poison))
       (attempt outerplane-defense-down skip ignore ignore (apply_for outerplane-defense-down 5))
       (attempt outerplane-speed-down skip ignore ignore (apply_for outerplane-speed-down 5)))))
   (skill miasmic-restriction (slot 3) (display_name 독안개의 결계) (input_targets none) (cooldown 5) (damage_policy area allow_revival)
     (effect attack (targets enemies (scaled_damage 1500 roll
-      (damage_rate (if (> (dot_count target poison) 0) 1000 0))
+      (damage_rate (if (has_status_group target ordinary-poison) 1000 0))
       (damage_rate (* (status_stacks actor shichifuja-ultimate-growth) 200)))))
     (effect growth (targets self (apply shichifuja-ultimate-growth)))))
