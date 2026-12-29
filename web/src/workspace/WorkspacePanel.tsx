@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { analyzeConditionsSchema, type Document, type Request, type OpponentWitness } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { LobbyResults } from '../scenario-builder/PvpLobbyAnalysis';
-import { actualResult, outcomes, recordRuns, comparisonRecords, isPvpComparison, type LobbyRun, type PvpRecord, type PvpArchive } from '../scenario-builder/pvpRecord';
+import { actualResult, emptyActual, matchConditions, actorLabel, observedSkill, outcomes, recordRuns, comparisonRecords, isPvpComparison, type LobbyRun, type PvpRecord, type PvpArchive } from '../scenario-builder/pvpRecord';
 import type { Run } from '../simulator/compare';
 import { comparableRun, exportEntry, imported, infoSchema, labels, maxBytes, safePayload, versionInfo,
     type Comparison, type Entry, type Payload } from './model';
@@ -42,6 +42,27 @@ function download(entry: Entry) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function ActualMatchFields({actual,change,disabled}:{actual:NonNullable<PvpRecord['actual']>;change:(value:NonNullable<PvpRecord['actual']>)=>void;disabled:boolean}){
+    const actors=(['ally','opponent'] as const).flatMap(side=>[1,2,3,4].map(position=>({side,position})));
+    return <>
+        <label>실제 경기 비교 조건<select aria-label="실제 경기 비교 조건" value={actual.matchCondition} disabled={disabled}
+            onChange={e=>change({...actual,matchCondition:e.target.value as typeof actual.matchCondition})}>
+            {Object.entries(matchConditions).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <p>평가 당시의 상대와 아군 출전 멤버·자리·장비·성장 조건을 직접 확인한 경우만 동일로 기록하세요. 확인할 수 없는 경우 미확인으로 남깁니다.</p>
+        <label>실제 첫 행동자<select aria-label="실제 첫 행동자" disabled={disabled}
+            value={actual.firstActor?actual.firstActor.side+':'+actual.firstActor.position:''}
+            onChange={e=>change({...actual,firstActor:actors.find(actor=>actor.side+':'+actor.position===e.target.value)})}>
+            <option value="">미확인</option>
+            {actors.map(actor=><option key={actor.side+':'+actor.position} value={actor.side+':'+actor.position}>{actorLabel(actor)}</option>)}
+        </select></label>
+        <label>실제 첫 선택 스킬<select aria-label="실제 첫 선택 스킬" disabled={disabled} value={actual.firstSkill??''}
+            onChange={e=>change({...actual,firstSkill:e.target.value?observedSkill.parse(Number(e.target.value)):undefined})}>
+            <option value="">미확인</option><option value="1">S1</option><option value="2">S2</option><option value="3">S3</option>
+        </select></label>
+        <p>첫 자동 효과·반응이 아닌 첫 선택 행동의 자리와 스킬 슬롯을 관측한 경우만 입력하세요.</p>
+    </>;
+}
 function describe(value: Payload) {
     if (value.kind === 'pvp') {
         return isPvpComparison(value.record)
@@ -83,7 +104,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     const [pending, setPending] = useState(false);
     const inFlight = useRef(false);
     const [rerun, setRerun] = useState<Payload>();
-    const [actual, setActual] = useState<NonNullable<PvpRecord['actual']>>({ outcome: 'unknown', note: '' });
+    const [actual, setActual] = useState<NonNullable<PvpRecord['actual']>>(emptyActual());
     const [pvpRerun, setPvpRerun] = useState<LobbyRun[]>();
     const [comparisonRerun,setComparisonRerun]=useState<{lineupIndex:number;slot:number;runs:LobbyRun[];error?:string}[]>();
     const [actualCell,setActualCell]=useState('');
@@ -112,7 +133,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     }
     function show(value: StoredEntry) {
         setOpened(value); setEdited({ name: value.info.name, description: value.info.description }); setRerun(undefined); setGoalText(undefined);
-        setActual(value.payload.kind === 'pvp' && value.payload.record.actual ? value.payload.record.actual : { outcome: 'unknown', note: '' });
+        setActual(value.payload.kind === 'pvp' && value.payload.record.actual ? value.payload.record.actual : emptyActual());
         const saved=value.payload.kind==='pvp'?value.payload.record:undefined;
         setActualCell(saved&&isPvpComparison(saved)&&saved.actual?saved.actual.lineupIndex+':'+saved.actual.slot:'');
         setPvpRerun(undefined);setComparisonRerun(undefined);
@@ -304,6 +325,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                         onChange={e => setActual({ ...actual, outcome: e.target.value as typeof actual.outcome })}>
                         {Object.entries(outcomes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select></label>
+                    <ActualMatchFields actual={actual} change={setActual} disabled={locked||conflict}/>
                     <label>실제 결과 메모<textarea aria-label="실제 결과 메모" disabled={locked || conflict} maxLength={500}
                         value={actual.note} onChange={e => setActual({ ...actual, note: e.target.value })} /></label>
                     <Button size="compact" disabled={locked || conflict} onClick={() => void operation(async () => {
@@ -344,13 +366,14 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                     </section>)}
                     <div className="builder-fields">
                         <label>실제 경기 조합<select aria-label="실제 경기 조합" value={actualCell} disabled={locked||conflict} onChange={e=>{
-                            setActualCell(e.target.value);setActual({outcome:'unknown',note:''});
+                            setActualCell(e.target.value);setActual(emptyActual());
                         }}><option value="">선택</option>{cells.map(c=><option key={c.lineupIndex+':'+c.slot} value={c.lineupIndex+':'+c.slot}>
                             {record.lineups[c.lineupIndex]} · 상대 {c.slot}</option>)}</select></label>
                         <label>실제 경기 결과<select aria-label="실제 경기 결과" value={actual.outcome} disabled={locked||conflict||!actualCell}
                             onChange={e=>setActual({...actual,outcome:e.target.value as typeof actual.outcome})}>
                             {Object.entries(outcomes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
                         </select></label>
+                        <ActualMatchFields actual={actual} change={setActual} disabled={locked||conflict||!actualCell}/>
                         <label>실제 결과 메모<textarea aria-label="실제 결과 메모" value={actual.note} maxLength={500} disabled={locked||conflict||!actualCell}
                             onChange={e=>setActual({...actual,note:e.target.value})}/></label>
                         <Button size="compact" disabled={locked||conflict||!actualCell} onClick={()=>void operation(async()=>{

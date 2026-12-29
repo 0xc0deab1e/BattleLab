@@ -6,9 +6,19 @@ import { allyCoverageSchema, type AllyCoverage } from './pvpCoverage';
 
 type Request = OpponentTeamSpecRequest;
 export const outcomes = { unknown: '미확인', not_played: '미실행', win: '승리', loss: '패배' } as const;
+export const matchConditions = { unknown:'비교 조건 미확인', same:'평가와 동일 (직접 확인)', different:'비교 조건 상이' } as const;
+export const observedActor = z.object({side:z.enum(['ally','opponent']),position:z.int().min(1).max(4)});
+export const observedSkill = z.union([z.literal(1),z.literal(2),z.literal(3)]);
 export const actualResult = z.object({
-    outcome: z.enum(['unknown', 'not_played', 'win', 'loss']), note: z.string().trim().max(500)
+    outcome: z.enum(['unknown', 'not_played', 'win', 'loss']), note: z.string().trim().max(500),
+    matchCondition:z.enum(['unknown','same','different']).default('unknown'),
+    firstActor:observedActor.optional(), firstSkill:observedSkill.optional()
 });
+export type ActualResult = z.infer<typeof actualResult>;
+export type ObservedActor = z.infer<typeof observedActor>;
+export type ObservedSkill = z.infer<typeof observedSkill>;
+export const emptyActual = ():ActualResult=>({outcome:'unknown',note:'',matchCondition:'unknown'});
+export const actorLabel = (actor:ObservedActor)=> (actor.side==='ally'?'아군':'상대')+' '+actor.position+'번';
 const inventoryShape = z.object({
     version: importVersionSchema, tables: z.array(documentSchema).min(1).max(outerplaneImportLimits.maxFiles - 2),
     characters: z.array(z.looseObject({ CharUID: z.string() })).length(4),

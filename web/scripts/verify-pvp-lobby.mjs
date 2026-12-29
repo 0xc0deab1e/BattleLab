@@ -233,7 +233,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         for(const secret of ['synthetic-private-name','9007199254741000','not a combat field','user_character.json',
             'user_item.json','PVPMatchInfo']) assert(!bytes.includes(secret),secret);
         const record=JSON.parse(bytes).payload.record;
-        assert.deepEqual(record.actual,{outcome:'win',note:'synthetic actual outcome'});
+        assert.deepEqual(record.actual,{outcome:'win',note:'synthetic actual outcome',matchCondition:'unknown'});
         assert.equal(record.runs.length,2);
         assert.equal(record.slot,2);
 
@@ -384,7 +384,7 @@ export async function verifyPvpLobbyUi(browser,url,native,loc='wasm'){
         const comparison=JSON.parse(comparisonBytes).payload.record;
         assert.equal(comparison.cells.length,6);
         assert.equal(comparison.inventories.length,3);
-        assert.deepEqual(comparison.actual,{outcome:'win',note:'chosen only',lineupIndex:1,slot:2});
+        assert.deepEqual(comparison.actual,{outcome:'win',note:'chosen only',matchCondition:'unknown',lineupIndex:1,slot:2});
         assert.equal(comparison.documents.filter(doc=>doc.file==='version.json').length,1);
         await button('시나리오 빌더').click();
         await field('초안 파일').setInputFiles(file('changed.json',JSON.stringify(changed)));

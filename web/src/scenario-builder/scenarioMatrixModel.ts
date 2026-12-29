@@ -5,7 +5,7 @@ import { generateFighter, type Draft } from './draft';
 type Form = { start: number; end: number; words: string[]; children: Form[] };
 
 /** Locate forms without normalizing the DSL. The Runtime remains the semantic validator. */
-function forms(source: string) {
+export function forms(source: string) {
     const root: Form = { start: 0, end: source.length, words: [], children: [] };
     const stack = [root];
     for (const match of source.matchAll(/;[^\r\n]*|[()]|[^\s();]+/gu)) {
