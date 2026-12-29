@@ -75,13 +75,13 @@ export async function verifyDynamicGearDamage(run) {
         [[1800,93321,93322,93323],[100,125,150,175,200],'accessory',
             (id,tier)=>batch(actor(gear(id,tier,'accessory'))+foe+attack,hit,buffSetup),
             rate=>rate*2],
-        [[25,175,325,475,625,775,92211,92212,92213],[25,31,37,43,50],'weapon',
+        [[25,175,325,475,625,646,775,92211,92212,92213],[25,31,37,43,50],'weapon',
             (id,tier)=>batch(actor()+foe+`(fighter p provider blue ${gear(id,tier,'weapon')})`+attack),
             rate=>rate]
     ];
     for (const [ids,tiers,slot,runTier,expected] of aliases) {
         for (const [tier,rate] of tiers.entries()) {
-            for (const id of tier===4 ? ids : ids.slice(0,1)) {
+            for (const id of tier===4 ? ids : ids.includes(646) ? [ids[0],646] : ids.slice(0,1)) {
                 assert.deepEqual(damage(await runTier(id,tier)),[1000+expected(rate)],JSON.stringify({id,slot,tier}));
             }
         }
@@ -162,34 +162,37 @@ export async function verifyDynamicGearDamage(run) {
         remove(opponent.teamSpec.inventory);
         assert(observations(await run(opponent)).every(x=>x==='No'));
     }
-    const defensePrep='(passive (trigger prep entered_battle owner 1 (targets self (apply defense-flat))))';
-    const inventory=structuredClone(fixture.inventory);
-    const itemId=account(inventory,775,'weapon');
-    const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
-    assert.equal(imported.equipmentRanks['outerplane-weapon-775'].breakthrough,4);
-    assert(!imported.unsupported.includes('equipment-passive/775'));
-    const candidate=await run({...fixture,inventory,actors:[fixture.actors[0]],
-        slots:[{actorId:'santa',slot:'weapon',candidates:[itemId,null]}],
-        documents:docs(actor()+'(fighter santa santa-sweetheart-luna blue)'+foe,hit,defensePrep),
-        goals:[goal('foe',18950)],
-        policy:{kind:'priorities',actors:[{actorId:'a',choices:[action()]}]}});
-    assert.equal(candidate.candidates.length,2);
-    for(const row of candidate.candidates)
-        assert.equal(row.goalObservations[0]?.observed[0],row.assignment.some(x=>x.itemId===itemId)?'Yes':'No',JSON.stringify(row));
-    const opponent=await opponentSpecExample();
-    account(opponent.teamSpec.inventory,775,'weapon');
-    opponent.documents=docs('(fighter a target blue)'+opponent.teamSpec.actors.map(({actorId},i)=>
-        `(fighter ${actorId} santa-sweetheart-luna red ${i===1?'(gauge 100)':''})`).join(' '),hit,defensePrep);
-    opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('a')]}));
-    opponent.goals=[goal('a',18950)];
-    for(const expect of ['Yes','No']) {
-        if(expect==='No') edit(opponent.teamSpec.inventory,'user_item.json',({ItemList})=>{ItemList.find(x=>x.ItemUID===301).CharUID=0;});
-        const results=(await run(opponent)).evaluation.policies[0].results;
-        assert(results.length && results.every(row=>row.goalObservations[0].observed[0]===expect),JSON.stringify(results));
+    for (const militarismId of [646,775]) {
+        const defensePrep='(passive (trigger prep entered_battle owner 1 (targets self (apply defense-flat))))';
+        const inventory=structuredClone(fixture.inventory);
+        const itemId=account(inventory,militarismId,'weapon');
+        const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
+        assert.equal(imported.equipmentRanks[`outerplane-weapon-${militarismId}`].breakthrough,4);
+        assert(!imported.unsupported.includes(`equipment-passive/${militarismId}`));
+        const candidate=await run({...fixture,inventory,actors:[fixture.actors[0]],
+            slots:[{actorId:'santa',slot:'weapon',candidates:[itemId,null]}],
+            documents:docs(actor()+'(fighter santa santa-sweetheart-luna blue)'+foe,hit,defensePrep),
+            goals:[goal('foe',18950)],
+            policy:{kind:'priorities',actors:[{actorId:'a',choices:[action()]}]}});
+        assert.equal(candidate.candidates.length,2);
+        for(const row of candidate.candidates)
+            assert.equal(row.goalObservations[0]?.observed[0],row.assignment.some(x=>x.itemId===itemId)?'Yes':'No',JSON.stringify(row));
+        const opponent=await opponentSpecExample();
+        account(opponent.teamSpec.inventory,militarismId,'weapon');
+        opponent.documents=docs('(fighter a target blue)'+opponent.teamSpec.actors.map(({actorId},i)=>
+            `(fighter ${actorId} santa-sweetheart-luna red ${i===1?'(gauge 100)':''})`).join(' '),hit,defensePrep);
+        opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('a')]}));
+        opponent.goals=[goal('a',18950)];
+        for(const expect of ['Yes','No']) {
+            if(expect==='No') edit(opponent.teamSpec.inventory,'user_item.json',({ItemList})=>{ItemList.find(x=>x.ItemUID===301).CharUID=0;});
+            const results=(await run(opponent)).evaluation.policies[0].results;
+            assert(results.length && results.every(row=>row.goalObservations[0].observed[0]===expect),JSON.stringify(results));
+        }
     }
     console.log('Dynamic gear damage: aliases, stages, live loss/buff/defense, source lifetime, Import and reassembly');
     await verifyEventGearDamage(run);
     await verifyAmbitionPrecision(run);
+    await verifyVanityAggression(run);
 }
 
 // Focused cross-host checks for #712. Synthetic stat tables; item IDs and
@@ -320,4 +323,56 @@ export async function verifyAmbitionPrecision(run) {
     remove(opponent.teamSpec.inventory);
     assert(observations(await run(opponent)).every(x=>x==='No'));
     console.log('Ambition Precision: wearer stat, cap, Seed/Exact, Import and reassembly');
+}
+
+export async function verifyVanityAggression(run) {
+    const id=1798;
+    const tagged=(body,effects=hit,mode='pve')=>docs(body,effects).map(doc=>({...doc,source:doc.source
+        .replace('(unit target (stats', '(unit target (combat_tags boss irregular) (stats')
+        .replace('(scenario (seed 7)',`(scenario (battle_mode ${mode}) (seed 7)`)}));
+    for(const [tier,bonus] of [200,250,300,350,400].entries())
+        for(const alias of [1798,93301,93302,93303])
+            assert.deepEqual(damage(await run({op:'batch',documents:tagged(actor(gear(alias,tier,'accessory'))+foe+attack)})),[1000+bonus]);
+    assert.deepEqual(damage(await run({op:'batch',documents:docs(actor(gear(id,4,'accessory'))+foe+attack)})),[1000]);
+    assert.deepEqual(damage(await run({op:'batch',documents:tagged(actor()+foe+attack)})),[1000]);
+    const stochastic=actor('(critical_rate 50%) '+gear(id,4,'accessory'))+foe;
+    const rolled=hit.replace(' normal ',' roll ');
+    const exact=await run({op:'analyze_conditions',mode:'exact',documents:tagged(stochastic,rolled),
+        horizon:{maxDepth:1},policy:{kind:'priorities',actors:[{actorId:'a',choices:[action()]}]},
+        goals:[goal('foe',18600)]});
+    assert.deepEqual(exact.statistics.success,{numerator:'1',denominator:'2'});
+
+    const inventory=structuredClone(fixture.inventory);
+    const itemId=account(inventory,id,'accessory');
+    const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
+    const gearId=`outerplane-accessory-${id}`;
+    assert.equal(imported.equipmentRanks[gearId].breakthrough,4);
+    assert(!imported.unsupported.includes(`equipment-passive/${id}`));
+    const candidate=await run({...fixture,inventory,actors:[fixture.actors[0]],
+        slots:[{actorId:'santa',slot:'accessory',candidates:[itemId,null]}],
+        documents:tagged('(fighter santa santa-sweetheart-luna blue (gauge 100))'+foe),
+        goals:[goal('foe',18600,'lte')],policy:{kind:'priorities',actors:[{actorId:'santa',choices:[action()]}]}});
+    assert.equal(candidate.candidates.length,2);
+    for(const row of candidate.candidates)
+        assert.equal(row.goalObservations[0].observed[0],row.assignment.some(x=>x.itemId===itemId)?'Yes':'No',JSON.stringify(row));
+    const remove=inventory => edit(inventory,'user_item.json',({ItemList})=>{
+        ItemList.find(x=>String(x.ItemUID)===itemId).CharUID=0;
+    });
+    const removed=structuredClone(inventory); remove(removed);
+    assert(!(await run({...removed,op:'import_outerplane'})).characters.find(r=>r.position===1).equipment.includes(gearId));
+    const opponent=await opponentSpecExample();
+    account(opponent.teamSpec.inventory,id,'accessory');
+    opponent.documents=tagged('(fighter a target blue)'+opponent.teamSpec.actors.map(({actorId},i)=>
+        `(fighter ${actorId} santa-sweetheart-luna red ${i===0?'(gauge 100)':''})`).join(' '));
+    opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('a')]}));
+    opponent.goals=[goal('a',18600,'lte')];
+    const observations=result => {
+        assert(result.evaluation,JSON.stringify(result));
+        return result.evaluation.policies[0].results.map(r=>r.goalObservations[0].observed[0]);
+    };
+    const equipped=observations(await run(opponent));
+    assert(equipped.length && equipped.every(x=>x==='Yes'));
+    remove(opponent.teamSpec.inventory);
+    assert(observations(await run(opponent)).every(x=>x==='No'));
+    console.log('Vanity Aggression: tagged recipient, stages, Exact and reassembly');
 }
