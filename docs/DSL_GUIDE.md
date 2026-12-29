@@ -162,7 +162,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(lethal_recovery 30%)`는 피해로 HP가 0인 보유자를 사망 정산에서 최대 HP의 30%로 복귀시키는 상태 옵션이다. 비율은 0% 초과 100% 이하이며 내림 후 최소 1 HP를 적용한다. 복귀 시 가장 오래된 유효 인스턴스 하나를 `depleted`로 소비하며 `HpChanged`에 0에서 복귀 HP로의 변화를 기록한다. 확정 사망 횟수와 `death`·`revival` 트리거는 이 복귀로 발생하지 않는다. `block_revival` 피해에서는 상태를 소비하지 않고 사망을 확정한다. 직접 `(defeat CAUSE)`는 기존 확정 사망 경계를 따른다.
 
-(blocks_survival_effects true)는 보유자가 HP 회복, 실드, 불사, 무적, 소생, 부활을 받지 못하도록 한다. 실드(shield), 불사(양수 etain_hp), 무적(lock), 소생(lethal_recovery)을 제공하는 상태는 ID와 범주에 관계없이 적용·복제·이전 시 제한된다. 보유 중 이미 존재하는 해당 피해 개입과 소생도 효력을 내지 않는다. 효과 적용 시도에서는 면역 무시와 별도로 대상 제한을 판정한다. 부활 효과와 부활 허용을 요구하는 예약 행동은 기존 부활 시도 차단 사건을 사용한다. 일반 강화, AP·CP 회복 및 일회 형태 전환의 HP 복원은 각각의 정산을 따른다.
+`(blocks_survival_effects true)`는 보유자가 HP 회복, 실드, 불사, 무적, 소생, 부활을 받지 못하도록 한다. 실드(`shield`), 불사(양수 `retain_hp`), 무적(`block`), 소생(`lethal_recovery`)을 제공하는 상태는 ID와 범주에 관계없이 적용·복제·이전 시 제한된다. 보유 중 이미 존재하는 해당 피해 개입과 소생도 효력을 내지 않는다. 제한된 보유자의 `shield_remaining`은 0이며 `has_shield`는 거짓이다. 효과 적용 시도에서는 면역 무시와 별도로 대상 제한을 판정한다. 부활 효과와 부활 허용을 요구하는 예약 행동은 기존 부활 시도 차단 사건을 사용한다. 일반 강화, AP·CP 회복 및 일회 형태 전환의 HP 복원은 각각의 정산을 따른다.
 
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
 

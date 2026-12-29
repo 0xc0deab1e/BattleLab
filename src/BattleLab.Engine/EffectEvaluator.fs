@@ -335,12 +335,14 @@ module EffectEvaluator =
         | EndedStatus field -> endedStatus field
         | ShieldRemaining role ->
             resolveUnit context role |> Result.map (fun unit ->
-                unit.Statuses |> StatusInstance.all
-                |> Seq.filter (fun status ->
-                    status.Value.Numerator > 0I &&
-                    (status.Definition.Interceptors |> List.exists (fun rule ->
-                        rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
-                |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
+                if SurvivalReception.blocked unit then Rational.ofInt 0
+                else
+                    unit.Statuses |> StatusInstance.all
+                    |> Seq.filter (fun status ->
+                        status.Value.Numerator > 0I &&
+                        (status.Definition.Interceptors |> List.exists (fun rule ->
+                            rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
+                    |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
         | EventAbsorbedDamage ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(ShieldAbsorbed(_, shield)) -> Ok(Rational.ofInt shield.Amount)

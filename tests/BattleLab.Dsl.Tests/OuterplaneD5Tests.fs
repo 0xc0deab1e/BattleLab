@@ -911,11 +911,13 @@ let survivalReceptionChecksAlreadyActiveStatusEffectsAtSettlement blocked expect
           (apply existing-shield 300) (apply existing-floor) (apply existing-recovery) {restriction}))))
       (unit probe (stats (speed 100) (max_hp 1000))
         (skill hit (input_targets enemies 1) (effect hit (each chosen
+          (when (has_shield target) (ap (shield_remaining target)))
           (damage 1500) (force_remove existing-floor) (damage 1500)))))
       (scenario (seed 7) (max_turns 1)
-        (fighter e probe red (gauge 100)) (fighter a target blue)
+        (fighter e probe red (gauge 100)) (fighter a target blue (max_ap 1000))
         (act e hit a))"""
     let target = result.State.Units["a"]
     eq (expectedHp, expectedDead) (target.Hp, target.IsDead)
+    eq (if blocked then 0 else 300) (ap "a" result.State)
     let absorbed = result.Events |> List.choose (function ShieldAbsorbed(_, shield) -> Some shield.Amount | _ -> None)
     eq (if blocked then [] else [300]) absorbed
