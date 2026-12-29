@@ -69,14 +69,15 @@ let private exactValue inputs id skill targets metric success =
 [<TestCase(3,875)>]
 [<TestCase(4,1000)>]
 let splendorExactAllTierChances tier chance =
-    let source = $"(fighter a dummy blue {gear 1782 tier}) (fighter e attacker red (gauge 100))"
-    let inputs = scenario 7 1 source ""
-    let hasShield (v: EvaluationContext) = Map.containsKey shield v.State.Units["a"].Statuses
-    let actual = exactValue inputs "e" "wait" [] (fun v -> if hasShield v then 2500m else 0m) hasShield
-    let p = decimal chance / 1000m
-    let expected = [ if p < 1m then yield 0m,Rational.ofDecimal(1m-p)
-                     yield 2500m,Rational.ofDecimal p ]
-    eq expected actual
+    for id in [1654; 1782] do
+        let source = $"(fighter a dummy blue {gear id tier}) (fighter e attacker red (gauge 100))"
+        let inputs = scenario 7 1 source ""
+        let hasShield (v: EvaluationContext) = Map.containsKey shield v.State.Units["a"].Statuses
+        let actual = exactValue inputs "e" "wait" [] (fun v -> if hasShield v then 2500m else 0m) hasShield
+        let p = decimal chance / 1000m
+        let expected = [ if p < 1m then yield 0m,Rational.ofDecimal(1m-p)
+                         yield 2500m,Rational.ofDecimal p ]
+        eq expected actual
 
 [<Test>]
 let splendorAbsorbsFirstNormalHitAndExpiresAfterHolderTurn () =
@@ -204,7 +205,7 @@ let solidarityKeepsExistingShieldCapAndAreaOrder () =
 let gearSurvivalRegistersEveryAliasAndOnlyItsOwnSlot () =
     let rows = NormalEquipmentPassives.Definitions |> Seq.filter(fun r ->
         r.Effect=NormalEquipmentEffect.Splendor || r.Effect=NormalEquipmentEffect.Reincarnation || r.Effect=NormalEquipmentEffect.Solidarity)
-    eq 27 (rows |> Seq.sumBy(fun r -> r.DefinitionIds.Count))
+    eq 28 (rows |> Seq.sumBy(fun r -> r.DefinitionIds.Count))
     for row in rows do
         for id in row.DefinitionIds do
             for tier in 0..4 do eq true (NormalEquipmentPassives.Supports("accessory",id,System.Nullable tier))

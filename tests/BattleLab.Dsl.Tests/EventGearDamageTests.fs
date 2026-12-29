@@ -184,3 +184,48 @@ let ambitionPrecisionSharesFractionalStatTruncation () =
     let result = runPrecision (gear "accessory" 1795 4) 71 500 effects
     // Engine retains 106.5 rating until shared general damage rate truncation.
     eq [1236;1354] (requests "e" result.Events)
+
+[<TestCase(0, 200)>]
+[<TestCase(1, 250)>]
+[<TestCase(2, 300)>]
+[<TestCase(3, 350)>]
+[<TestCase(4, 400)>]
+let vanityAggressionUsesActualIrregularReceiverOnly tier bonus =
+    let tags spec id = $"(unit {id} (combat_tags {spec}) (stats (speed 1) (max_hp 50000) (defense 0)) (skill wait (input_targets none)))"
+    let source mode equipment =
+        definitions (sequence [area; "(targets chosen (damage 1000))"; "(targets chosen (dot_damage 1000 1000))"]) +
+        tags "boss irregular" "irregular" + tags "boss" "ordinary-boss" + $"""
+        (scenario (seed 7) (max_turns 1) (battle_mode {mode})
+          (fighter a owner blue (gauge 100) (equipment {equipment}))
+          (fighter e irregular red) (fighter f ordinary-boss red) (fighter g target red)
+          (act a cast e))"""
+    for id in [1798; 93301; 93302; 93303] do
+        eq true (NormalEquipmentPassives.Supports("accessory", id, System.Nullable tier))
+        eq false (NormalEquipmentPassives.Supports("weapon", id, System.Nullable tier))
+        eq false (NormalEquipmentPassives.Supports("accessory", id, System.Nullable 5))
+        for mode in ["pve"; "pvp"] do
+            let result = source mode (gear "accessory" id tier) |> load |> ok |> Scenario.run |> ok
+            eq [1000+bonus;1000;1000] (requests "e" result.Events)
+            eq [1000] (requests "f" result.Events)
+            eq [1000] (requests "g" result.Events)
+    let off = source "pve" "" |> load |> ok |> Scenario.run |> ok
+    eq [1000;1000;1000] (requests "e" off.Events)
+
+[<TestCase(0,25)>]
+[<TestCase(1,31)>]
+[<TestCase(2,37)>]
+[<TestCase(3,43)>]
+[<TestCase(4,50)>]
+let militarismFestivalUsesSameOtherAllyDefenseScaling tier bonus =
+    let source id =
+        let equipped = gear "weapon" id tier
+        definitions hit + $"""
+        (scenario (seed 7) (max_turns 1)
+          (fighter a owner blue (gauge 100))
+          (fighter p owner blue (speed 1) (defense 1000) (equipment {equipped}))
+          (fighter e target red)
+          (act a cast e))"""
+    for id in [646;775] do
+        eq true (NormalEquipmentPassives.Supports("weapon",id,System.Nullable tier))
+        eq false (NormalEquipmentPassives.Supports("accessory",id,System.Nullable tier))
+        eq [1000+bonus] (requests "e" (source id |> load |> ok |> Scenario.run |> ok).Events)
