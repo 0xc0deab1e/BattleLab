@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boundedGrowthCandidates } from '../src/scenario-builder/gearGrowthCandidates.ts';
+// Run the comparison-model regressions with the existing web-tools CI entry point.
+import './pve-coverage.test.mjs';
 
 const item = (itemId, slot) => ({
     itemId, slot, enhancement: 9,

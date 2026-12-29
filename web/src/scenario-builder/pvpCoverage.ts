@@ -11,14 +11,14 @@ const codes=z.array(publicCode).max(256);
 export const allyCoverageSchema=z.array(z.discriminatedUnion('source',[
     z.object({position:z.int().min(1).max(4),source:z.literal('manual')}),
     z.object({position:z.int().min(1).max(4),source:z.literal('imported'),
-        unsupported:codes, diagnostics:codes, incomplete:z.boolean(), metadataIncomplete:z.boolean()})
+        unsupported:codes, diagnostics:codes, incomplete:z.boolean(), metadataIncomplete:z.boolean(), virtualEquipment:z.boolean().optional()})
 ])).min(1).max(4).refine(rows=>rows.every((row,i)=>row.position===i+1));
 export type AllyCoverage=z.infer<typeof allyCoverageSchema>;
 function clean(values:string[]|undefined){
     const valid=[...new Set((values??[]).filter(value=>publicCode.safeParse(value).success))];
     return {values:valid.slice(0,256),missing:!values||valid.length!==new Set(values).size||valid.length>256};
 }
-export function captureAllyCoverage(allies:readonly Participant[],mode?:'pvp'):AllyCoverage|undefined{
+export function captureAllyCoverage(allies:readonly Participant[],mode?:'pvp'|'nonpvp',trackVirtual=false):AllyCoverage|undefined{
     if(!allies.length||allies.length>4)return undefined;
     return allies.map((ally,index)=>{
         const position=index+1;
@@ -32,8 +32,11 @@ export function captureAllyCoverage(allies:readonly Participant[],mode?:'pvp'):A
         // A model may be partial despite no listed unsupported effect (e.g.
         // unknown growth / skill inputs). A deferred key isn't a guessed effect.
         return {position,source:'imported',unsupported:applicable,diagnostics:diagnostics.values,
-            incomplete:!ally.imported.complete||!!ally.missingImportedSkillSlots?.length,
-            metadataIncomplete:unsupported.missing||diagnostics.missing};
+            incomplete:!ally.imported.complete||!!ally.missingImportedSkillSlots?.length||
+                (trackVirtual&&(!!ally.assembledBaseline||!!ally.assembledSkillBaseline||
+                    Number(ally.stats.growth)!==ally.imported.progress.displayStars)),
+            metadataIncomplete:unsupported.missing||diagnostics.missing,
+            ...(trackVirtual&&ally.equipmentBaseline?{virtualEquipment:true,metadataIncomplete:true}:{})};
     });
 }
 type Candidate=OpponentTeamSpecResult['candidates'][number];
@@ -60,4 +63,12 @@ export function modelCoverageSummary(allies:AllyCoverage|undefined,runs:readonly
     const opponentUnsupported=hypotheses.filter(h=>h?.slots.some(slot=>slot.unsupported?.length)).length;
     const opponentUnknown=hypotheses.filter(h=>!h||h.unknown).length;
     return {allyImported,allyUnsupported,allyUnknown,opponentUnsupported,opponentUnknown,evaluatedHypotheses:hypotheses.length};
+}
+
+export const comparisonSideCoverageSchema=z.object({allies:allyCoverageSchema.optional(),opponents:allyCoverageSchema.optional(),publicOpponent:z.boolean().optional()});
+export type ComparisonSideCoverage=z.infer<typeof comparisonSideCoverageSchema>;
+export function captureComparisonCoverage(participants:readonly Participant[],team:string,publicOpponent=false,mode?:'pvp'|'custom'|'pve-observed'):ComparisonSideCoverage{
+    const evaluatedMode=mode==='pvp'&&!publicOpponent?'pvp':'nonpvp';
+    return {allies:captureAllyCoverage(participants.filter(p=>p.team===team),evaluatedMode,true),
+        ...(publicOpponent?{publicOpponent:true}:{opponents:captureAllyCoverage(participants.filter(p=>p.team!==team),evaluatedMode,true)})};
 }

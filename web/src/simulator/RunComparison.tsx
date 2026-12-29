@@ -8,6 +8,7 @@ import { summarizeContributions } from './contributions';
 import { combatNames, combatTeamName } from './presentation';
 import './run-comparison.css';
 import type { Comparison } from '../workspace/model';
+import { ComparisonModelCoverage } from '../scenario-builder/ModelCoveragePanel';
 
 type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
@@ -118,6 +119,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
     const [show, setShow] = useState(false);
     const [problem, setProblem] = useState('');
     const [pending, setPending] = useState(false);
+    const [modelCoverage, setModelCoverage] = useState<Comparison['modelCoverage']>();
     const [basis, setBasis] = useState<Comparison['basis']>();
     const [goal, setGoal] = useState<GoalRequest>();
     const [verdicts, setVerdicts] = useState<[GoalResult | undefined, GoalResult | undefined]>();
@@ -128,12 +130,13 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
         setRuns(savedComparison.runs);
         setGoal(savedComparison.goal);
         setBasis(savedComparison.basis);
+        setModelCoverage(savedComparison.modelCoverage);
         setVerdicts(savedComparison.verdicts?.map(item => item ?? undefined) as typeof verdicts);
         setGroup(undefined); setLimit(20); setShow(true); setProblem('');
     }, [savedComparison]);
     useEffect(() => {
-        captureComparison?.(left && right ? { kind: 'comparison', runs: [left, right], basis, goal, verdicts } : undefined);
-    }, [left, right, basis, goal, verdicts, captureComparison]);
+        captureComparison?.(left && right ? { kind: 'comparison', runs: [left, right], basis, goal, verdicts, modelCoverage } : undefined);
+    }, [left, right, basis, goal, verdicts, modelCoverage, captureComparison]);
     const active = group !== undefined ? result?.groups[group] : undefined;
     const boundary = active?.events.find(row => row.changed) ?? active?.events[0];
     const aBoundary = left && near(left, boundary?.left?.index);
@@ -159,6 +162,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
             }
             setRuns(previous => slot === 0 ? [run, previous[1]] : [previous[0], run]);
             setGroup(undefined); setLimit(20); setBasis(undefined); setVerdicts(undefined);
+            setModelCoverage(previous => previous && (slot === 0 ? [null,previous[1]] : [previous[0],null]));
         } finally { setPending(false); }
     }
     async function importGoal(event: ChangeEvent<HTMLInputElement>) {
@@ -186,7 +190,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
     }
     function save() {
         if (!result) return;
-        const blob = new Blob([JSON.stringify({ format: 'battlelab-run-comparison', version: 1, runs, comparison: result, basis,
+        const blob = new Blob([JSON.stringify({ format: 'battlelab-run-comparison', version: 1, runs, comparison: result, basis, modelCoverage,
             goal: goal ? { goals: goal.goals, constraints: goal.constraints, verdicts } : undefined }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -234,6 +238,10 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
                 {result.firstState ? <StateComparison title="입장 이후 최초 대응 상태 차이" points={result.firstState}/> :
                     <p className="muted">입장 이후 같은 사건 경계에서 확인한 상태 차이 없음 (관측 없는 지점은 판정하지 않음)</p>}
                 <DamageTotals left={left} right={right}/>
+                {modelCoverage ? <section aria-label="저장된 비교 모델 적용 범위">
+                    <h4>실행 A</h4><ComparisonModelCoverage coverage={modelCoverage[0] ?? undefined}/>
+                    <h4>실행 B</h4><ComparisonModelCoverage coverage={modelCoverage[1] ?? undefined}/>
+                </section> : <p className="muted">평가 당시 모델 메타데이터 없음 · 확인 불가</p>}
                 <StateComparison title="마지막으로 관측된 상태 비교" points={result.final}/>
                 <p>전투 결과: A {format(result.outcomes.left)} / B {format(result.outcomes.right)}</p>
                 <div className="kifu-controls">
