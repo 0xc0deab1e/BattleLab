@@ -335,12 +335,14 @@ module EffectEvaluator =
         | EndedStatus field -> endedStatus field
         | ShieldRemaining role ->
             resolveUnit context role |> Result.map (fun unit ->
-                unit.Statuses |> StatusInstance.all
-                |> Seq.filter (fun status ->
-                    status.Value.Numerator > 0I &&
-                    (status.Definition.Interceptors |> List.exists (fun rule ->
-                        rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
-                |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
+                if SurvivalReception.blocked unit then Rational.ofInt 0
+                else
+                    unit.Statuses |> StatusInstance.all
+                    |> Seq.filter (fun status ->
+                        status.Value.Numerator > 0I &&
+                        (status.Definition.Interceptors |> List.exists (fun rule ->
+                            rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
+                    |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
         | EventAbsorbedDamage ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(ShieldAbsorbed(_, shield)) -> Ok(Rational.ofInt shield.Amount)
@@ -957,9 +959,9 @@ module EffectEvaluator =
                         if passes then resist activated updated [ item ]
                         else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
 
-        let blockedBuff =
+        let statusRestriction =
             match policy.Kind with
-            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (BuffApplication.application target)
+            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (StatusApplication.restriction target)
             | _ -> None
 
         if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
@@ -974,8 +976,8 @@ module EffectEvaluator =
                 if not allowed then stop (RestrictedApplication FailedRequirement)
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
                 else
-                    match blockedBuff with
-                    | Some change -> stop (RestrictedApplication(BuffApplicationBlocked change))
+                    match statusRestriction with
+                    | Some restriction -> stop (RestrictedApplication restriction)
                     | None -> activate ())
 
     /// Inspect possible effects against the current decision without consuming random draws.

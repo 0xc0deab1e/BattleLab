@@ -60,6 +60,7 @@ module internal Damage =
         matches
 
     let private rulesFor (state: BattleState) (target: BattleUnit) =
+        let survivalBlocked = SurvivalReception.blocked target
         state.Order
         |> List.mapi (fun order id ->
             let owner = state.Units[id]
@@ -76,7 +77,9 @@ module internal Damage =
                             | Incoming -> id = target.Id
                             | OtherAllyIncoming -> id <> target.Id && owner.Team = target.Team
                             | EnemyIncoming -> owner.Team <> target.Team
-                        if inScope then Some(order, instance, index, rule) else None))
+                        if inScope && not (survivalBlocked && SurvivalReception.protectsHp rule.Intervention) then
+                            Some(order, instance, index, rule)
+                        else None))
                 |> Seq.toList)
         |> List.concat
         |> List.sortBy (fun (order, instance, index, rule) -> -(int64 rule.Priority), order, instance.InstanceId, index)
