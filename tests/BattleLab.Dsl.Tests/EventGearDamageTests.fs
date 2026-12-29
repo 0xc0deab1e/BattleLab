@@ -19,6 +19,8 @@ let private definitions effects =
         |> List.map (fun id -> $"(status {id} (category debuff) (duration owner_turn_end 3) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))")
         |> String.concat "\n"
     extra + $"""
+    (status effectiveness-up (category buff) (modifier effectiveness flat 231 always dynamic))
+    (status effectiveness-half (category buff) (modifier effectiveness rate 50%% always dynamic))
     (status buff1 (category buff))
     (status buff2 (category buff))
     (status unique1 (category unique))
@@ -132,3 +134,53 @@ let conditionalRatesLeaveFixedDamageAndDotRequestsUnchanged () =
     eq [1200;1000;1000] (requests "e" equipped.Events)
     eq [1200] (requests "f" equipped.Events)
     eq [1000;1000;1000] (requests "e" (run "" effects 0).Events)
+
+let private runPrecision equipment effectiveness targetEffectiveness effects =
+    let source = definitions effects + $"""
+    (scenario (seed 7) (max_turns 1)
+      (fighter a owner blue (gauge 100) (effectiveness {effectiveness}) (equipment {equipment}))
+      (fighter e target red (effectiveness {targetEffectiveness}))
+      (fighter f target red (effectiveness 500))
+      (act a cast e))"""
+    source |> load |> ok |> Scenario.run |> ok
+
+[<TestCase(0, 99)>]
+[<TestCase(1, 116)>]
+[<TestCase(2, 140)>]
+[<TestCase(3, 175)>]
+[<TestCase(4, 233)>]
+let ambitionPrecisionUsesEveryAliasAndBreakthrough tier bonus =
+    for id in [1795; 93271; 93272; 93273; 9921795; 9931795; 9941795; 9951795; 9961795; 9971795] do
+        eq true (NormalEquipmentPassives.Supports("accessory", id, System.Nullable tier))
+        eq false (NormalEquipmentPassives.Supports("weapon", id, System.Nullable tier))
+        eq false (NormalEquipmentPassives.Supports("accessory", id, System.Nullable 5))
+        let result = runPrecision (gear "accessory" id tier) 70 300 area
+        eq [1000 + bonus] (requests "e" result.Events)
+        eq [1000 + bonus] (requests "f" result.Events)
+
+[<TestCase(0, 1000)>]
+[<TestCase(70, 1233)>]
+[<TestCase(300, 1999)>]
+[<TestCase(301, 2000)>]
+[<TestCase(500, 2000)>]
+let ambitionPrecisionOwnRatingAndCap effectiveness expected =
+    let result = runPrecision (gear "accessory" 1795 4) effectiveness 300 area
+    eq [expected] (requests "e" result.Events)
+    eq [expected] (requests "f" result.Events)
+    eq [1000] (requests "e" (runPrecision "" effectiveness 300 area).Events)
+
+[<Test>]
+let ambitionPrecisionReadsLiveOwnerStatAndLeavesOtherDamageKindsUnchanged () =
+    let effects = sequence [area; apply "chosen" "effectiveness-up"; area
+                            apply "self" "effectiveness-up"; area; remove "self" "effectiveness-up"; area
+                            "(targets chosen (damage 1000))"; "(targets chosen (dot_damage 1000 1000))"]
+    let result = runPrecision (gear "accessory" 1795 4) 70 1 effects
+    eq [1233;1233;2000;1233;1000;1000] (requests "e" result.Events)
+    eq [1233;1233;2000;1233] (requests "f" result.Events)
+
+[<Test>]
+let ambitionPrecisionSharesFractionalStatTruncation () =
+    let effects = sequence [hit; apply "self" "effectiveness-half"; hit]
+    let result = runPrecision (gear "accessory" 1795 4) 71 500 effects
+    // Engine retains 106.5 rating until shared general damage rate truncation.
+    eq [1236;1354] (requests "e" result.Events)

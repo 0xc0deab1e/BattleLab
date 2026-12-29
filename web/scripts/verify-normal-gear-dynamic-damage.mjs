@@ -17,6 +17,7 @@ const definitions = (effects = hit, prep = '') => `
     (status debuff-a (category debuff) (duration permanent))
     (status laine-poison (category debuff) (duration owner_turn_end 2) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))
     (status gnosis-viella-acid-poison (category debuff) (duration owner_turn_end 2) (periodic_damage poison owner_turn_start source_max_hp 360 dynamic once))
+    (status effectiveness-up (category buff) (duration permanent) (modifier effectiveness flat 231 always dynamic))
     (status defense-up (category buff) (duration permanent) (modifier defense rate 50% always dynamic))
     (status defense-flat (category buff) (duration permanent) (modifier defense flat 1000 always dynamic))
     (unit santa-sweetheart-luna (stats (speed 100) (max_hp 10000) (attack 1000))
@@ -188,6 +189,7 @@ export async function verifyDynamicGearDamage(run) {
     }
     console.log('Dynamic gear damage: aliases, stages, live loss/buff/defense, source lifetime, Import and reassembly');
     await verifyEventGearDamage(run);
+    await verifyAmbitionPrecision(run);
 }
 
 // Focused cross-host checks for #712. Synthetic stat tables; item IDs and
@@ -253,4 +255,69 @@ export async function verifyEventGearDamage(run) {
         assert(observations(await run(opponent)).every(x=>x==='No'));
     }
     console.log('Event gear damage: Seed/Exact, ordinary poison identity, Import and reassembly');
+}
+
+// #741: user-adopted wearer effectiveness, not target effectiveness.
+export async function verifyAmbitionPrecision(run) {
+    const id=1795, equip=gear(id,4,'accessory');
+    const batch=(rating,gearOptions=equip,effects=hit)=>run({op:'batch',
+        documents:docs(actor(`(effectiveness ${rating}) ${gearOptions}`)+
+            '(fighter foe target red (effectiveness 500))'+attack,effects)});
+    for (const [rating,expected] of [[0,1000],[70,1233],[300,1999],[301,2000]]) {
+        assert.deepEqual(damage(await batch(rating)),[expected]);
+        assert.deepEqual(damage(await batch(rating,'')),[1000]);
+    }
+    assert.deepEqual(damage(await batch(70,equip,[hit,
+        '(targets chosen (apply effectiveness-up))',hit,
+        '(targets self (apply effectiveness-up))',hit,
+        '(targets self (force_remove effectiveness-up))',hit,
+        '(targets chosen (damage 1000))','(targets chosen (dot_damage 1000 1000))'].join(' '))),
+        [1233,1233,2000,1233,1000,1000]);
+
+    const stochastic=actor('(effectiveness 70) (critical_rate 50%) '+equip)+foe;
+    const rolled=hit.replace(' normal ',' roll ');
+    const exact=await run({op:'analyze_conditions',mode:'exact',documents:docs(stochastic,rolled),
+        horizon:{maxDepth:1},policy:{kind:'priorities',actors:[{actorId:'a',choices:[action()]}]},
+        goals:[goal('foe',18767)]});
+    assert.deepEqual(exact.statistics.success,{numerator:'1',denominator:'2'});
+    const samples=new Set();
+    for(const seed of [1,2,3,4,5,6,7,8]) {
+        const documents=docs(stochastic+attack,rolled).map(row=>({...row,source:row.source.replace('(seed 7)',`(seed ${seed})`)}));
+        samples.add(damage(await run({op:'batch',documents}))[0]);
+    }
+    assert.deepEqual([...samples].sort(),[1233,1733]);
+
+    const inventory=structuredClone(fixture.inventory);
+    const itemId=account(inventory,id,'accessory');
+    const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
+    const gearId=`outerplane-accessory-${id}`;
+    assert.equal(imported.equipmentRanks[gearId].breakthrough,4);
+    assert(!imported.unsupported.includes(`equipment-passive/${id}`));
+    const candidate=await run({...fixture,inventory,actors:[fixture.actors[0]],
+        slots:[{actorId:'santa',slot:'accessory',candidates:[itemId,null]}],
+        documents:docs('(fighter santa santa-sweetheart-luna blue (gauge 100))'+foe),
+        goals:[goal('foe',18999,'lte')],policy:{kind:'priorities',actors:[{actorId:'santa',choices:[action()]}]}});
+    assert.equal(candidate.candidates.length,2);
+    for(const row of candidate.candidates)
+        assert.equal(row.goalObservations[0].observed[0],row.assignment.some(x=>x.itemId===itemId)?'Yes':'No',JSON.stringify(row));
+    const remove=inventory => edit(inventory,'user_item.json',({ItemList})=>{
+        ItemList.find(x=>String(x.ItemUID)===itemId).CharUID=0;
+    });
+    const removed=structuredClone(inventory); remove(removed);
+    assert(!(await run({...removed,op:'import_outerplane'})).characters.find(r=>r.position===1).equipment.includes(gearId));
+    const opponent=await opponentSpecExample();
+    account(opponent.teamSpec.inventory,id,'accessory');
+    opponent.documents=docs('(fighter a target blue)'+opponent.teamSpec.actors.map(({actorId},i)=>
+        `(fighter ${actorId} santa-sweetheart-luna red ${i===0?'(gauge 100)':''})`).join(' '));
+    opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('a')]}));
+    opponent.goals=[goal('a',18999,'lte')];
+    const observations=result => {
+        assert(result.evaluation,JSON.stringify(result));
+        return result.evaluation.policies[0].results.map(r=>r.goalObservations[0].observed[0]);
+    };
+    const equipped=observations(await run(opponent));
+    assert(equipped.length && equipped.every(x=>x==='Yes'));
+    remove(opponent.teamSpec.inventory);
+    assert(observations(await run(opponent)).every(x=>x==='No'));
+    console.log('Ambition Precision: wearer stat, cap, Seed/Exact, Import and reassembly');
 }
