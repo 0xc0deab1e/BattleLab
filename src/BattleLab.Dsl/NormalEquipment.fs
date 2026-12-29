@@ -43,7 +43,7 @@ module internal NormalEquipment =
     let private statusSpec effect tier permille =
         let stack slug maximum stat amount event source target condition probability =
             let statusId = stackPrefix + slug + "-" + string amount
-            let modifierAmount = if stat = AttackStat then Rate(fraction amount) else Flat(fraction amount)
+            let modifierAmount = if stat = AttackStat || stat = ResilienceStat then Rate(fraction amount) else Flat(fraction amount)
             let definition =
                 { Policy =
                     { StatusPolicy.create statusId with
@@ -102,6 +102,12 @@ module internal NormalEquipment =
             stack "organization" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None (Some probability)
         | NormalEquipmentEffect.Maturation ->
             stack "maturation" 5 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.IrregularInspection ->
+            stack "irregular-inspection" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.BladeSharpening ->
+            stack "blade-sharpening" 8 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.ShiningBarrel ->
+            stack "shining-barrel" 5 ResilienceStat permille OnSkillUsed Owner AnySubject None None
         | _ -> None
 
     // Supply inactive definitions even before a candidate equips them:
@@ -157,11 +163,35 @@ module internal NormalEquipment =
                     { Trigger.equipmentCounter "counter" with
                         Source = Enemy; Target = OtherAlly; Limit = PerAction 1
                         Probability = Some(chance amount) })
+            | NormalEquipmentEffect.EventBurstDamage ->
+                [], damage (And(Compare(BurstLevel, GreaterOrEqual, number 1), Compare(BurstLevel, LessOrEqual, number 3)))
+            | NormalEquipmentEffect.EventOwnerBuffDamage ->
+                [], damage (Compare(StatusCount(EffectOwner, Buff), Greater, number 0))
+            | NormalEquipmentEffect.EventTargetUnbuffedDamage ->
+                [], damage (Compare(StatusCount(CurrentTarget, Buff), Equal, number 0))
+            | NormalEquipmentEffect.EventFrozenDamage ->
+                [], damage (HasStatus(CurrentTarget, "outerplane-freeze"))
+            | NormalEquipmentEffect.EventPoisonedDamage ->
+                // GV802 TARGET_HAS_BUFF=4 means ordinary poison, not the acid-poison
+                // variant even though both use the same periodic-damage family.
+                let ordinaryPoison =
+                    [ "laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison" ]
+                    |> List.map (fun id -> HasStatus(CurrentTarget, id))
+                    |> List.reduce (fun a b -> Or(a, b))
+                [], damage ordinaryPoison
+            | NormalEquipmentEffect.EventBreakDamage ->
+                [], damage (IsBreakActive CurrentTarget)
             | NormalEquipmentEffect.Devotion | NormalEquipmentEffect.Encumbrance -> [], []
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
             | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
+            | NormalEquipmentEffect.AmbitionPrecision ->
+                // User-adopted provisional wearer stat (see #741 source conflict).
+                [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
+                    let bonus = scaledStat EffectOwner Effectiveness amount
+                    let cap = number 1000
+                    IfValue(Compare(bonus, Greater, cap), cap, bonus))
             | NormalEquipmentEffect.Blitz ->
                 [], dynamicDamageFor OwnDamageRate enemy (fun amount ->
                     let bonus = scaledStat CurrentTarget Attack amount

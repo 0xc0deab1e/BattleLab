@@ -110,6 +110,27 @@ GV 1.11.802의 장비 정의와 패시브 행을 대조하여 아래 33개 원�
 - `NormalGearStackTests`는 각 돌파, 반복 치명 피해, 피격 및 자기 턴 스탯·행동 시점, Seed 재현·Exact 확률, 재조립 경계의 합성 회귀를 다룬다.
 
 
+## 이벤트 누적 장신구 (#713)
+
+GV 1.11.802의 [장비 ID와 고유 옵션 그룹](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json), [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json), [단계별 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)을 대조했다.
+
+| 장비 (ID → 고유 옵션 → 버프) | 돌파 T0–T4 | 효과·상한 |
+| --- | --- | --- |
+| Operating System / Irregular Inspection (1641 → 4007 → BID_EVENTITEM_UO_ACC_01) | 20/25/30/35/40‰ | 치확 가산(2/2.5/3/3.5/4%p), 최대 5스택 |
+| Innocent Play / Blade Sharpening (1644 → 4012 → BID_EVENTITEM_UO_ACC_04) | 25/31/37/43/50‰ | 공격력 비율(2.5/3.1/3.7/4.3/5%), 최대 8스택 |
+
+두 구조화 효과는 BT_STAT/ME, 발동률 1000‰, ON_TURN, 영구(-1)이며, 각각 OAT_ADD / OAT_RATE를 사용한다. #659의 AddStacks 계약과 자기 턴 시작 이벤트를 재사용하되 Organization/Maturation과 독립된 상태 ID 및 상한을 가진다. 자기 턴 시작 스택은 현재 공격에 반영하며 행동 불능으로 턴을 소모해도 부여된다. 기존 장비 영구·해제 불가·사망 제거 정책을 그대로 사용한다. 실제 실게임 턴 경계/해제·사망 처리와 양자화는 미관측 개발 가정이다.
+
+
+## 이벤트 행동 후 누적 장비 (#740)
+
+동일 GV802 원본에서 Guide Cane-Sword 479 → 1026 → BID_EVENTITEM_UO_WEAPON_12, Fierce Frost Sword 645 → 1038 → BID_FESTIVAL_UO_WEAPON_1을 확인했다. 두 ID는 모두 BT_STAT/ME, ST_CRITICAL_RATE OAT_ADD, SKILL_FINISH, 발동률 1000‰ 및 영구(-1)다. 돌파 T0–T4 치확은 10/12/15/17/20‰(1/1.2/1.5/1.7/2%p)로 기존 Mind's Eye 계열보다 작다. GV802 및 GV904 구조화 버프의 stackCount는 10이지만 사용자가 확인한 인게임 설명은 최대 5스택이다. 인게임 설명 기준 5스택을 채택한다. 이는 설명 확인이며 실제 전투 정산 관측은 아니다.
+
+현재 Mind's Eye의 실제 스킬 사용 후 부여 계약과 5스택 상한을 재사용한다. 다른 장신구의 누적 상태와 독립이며 다타격의 접촉 수로 중복 증가하지 않는다. 장비 효과 자체는 스킬 사용으로 재귀 집계하지 않는다. 사망·새 전투 재조립에 따른 초기화는 기존 누적 상태 정책을 따른다.
+
+Ikazuchi / Shining Barrel (1651 → 4026 → BID_EVENTITEM_UO_ACC_12)은 같은 발동률·SKILL_FINISH·영구·5스택이며, 돌파별 10/12/15/17/20‰다. GV802와 GV904 구조화 데이터의 ST_BUFF_CHANCE(효과 적중) OAT_RATE와 달리 사용자가 확인한 인게임 설명은 행동 후 효과 저항 증가다. 인게임 설명의 효과 저항을 채택하되, 수치는 OAT_RATE로 해석해 기준 효과 저항에 스택별 1/1.2/1.5/1.7/2%를 가산 비율로 적용한다(실제 정산 방식은 미관측 가정). 효과 적중은 변경하지 않는다. 예: 기준 저항 120, T4 1스택 122.4, 5스택 132, 기준 적중 150 유지. 두 효과는 각자의 스택과 한도를 유지하며 다단 공격은 스킬당 한 번, 행동 불능·적의 스킬에는 증가하지 않는다.
+
+
 ## 추가 지원 범위 (#654–656, #659, #665–667, #681)
 
 기존 33 ID에 255개의 동등 원본 ID를 추가하여 총 288개 ID를 지원했다. #681에서 Devotion 9 ID, #675에서 입장 강화/약화 19 ID를 추가하여 당시 총 316개 ID를 지원하며 기존 1652 원본 효과를 수정했다. 아래는 그 추가분의 책임 문서와 실행 증거이며, 647개 전체 패시브를 지원한다는 뜻이 아니다. 각 계열의 공개 설명과 돌파 단계를 일치하는 슬롯의 원본 ID에만 연결했다.
@@ -168,3 +189,27 @@ GV 1.11.802의 장비 패시브 `textByTier`와 `statsByTier`를 기준으로 �
 Preservation의 원본 정적 행은 `ST_SPEED / OAT_RATE / -300`이다. Import·재조립에서는 정적 행을 한 번 적용하며 전투 중에는 속도나 AG를 다시 보정하지 않는다. 장착 단계의 정적 행이나 원본 효과 문구가 확인된 계약과 다르면 미해결 경고를 유지한다. 원본 문구에서 피해 감소 계층은 확인되지 않는다. 일반 받는 피해 감소와 최종 피해 감소가 별도 계층이라는 공식 공지 및 현재 피해 모델을 근거로, 일반 받는 피해 감소에 손실 HP 비례 기여분을 잠정 합산한다. [공식 공지 및 피해 공식](game/DAMAGE_FORMULA.md#공식-공지에서-확인한-규칙)
 
 Punishment는 적이 다른 아군에게 일으킨 직접 공격 접촉에 반응한다. 대상을 기준으로 판별하므로 광역에 장착자가 함께 맞아도 다른 아군의 접촉에서 판정할 수 있다. 다단·광역에 여러 유효 접촉이 있어도 원 행동과 장착자별 1회다. 기존 세트의 접촉 경계를 따르며 양의 HP 손실을 요구하지 않는다. 공격자·장착자 생존과 장착자의 행동 가능 여부는 공통 반격 실행 시 재확인한다. 접촉과 실제 피해의 경계, 보호막·피해 분담, 협공과 반격 연쇄, 복수 장착자 및 세트·고유 반격과의 합성은 실게임에서 관측되지 않았다. [공통 장비 반격](game/GAME_RULES.md#반격-방어구-세트)
+
+
+## 이벤트 장비 조건부 피해율 (#712)
+
+GV 1.11.802의 장비 11 ID를 [공개 장비 패시브 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)과 [구조화 장비 옵션 그룹](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json) 및 [버프](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)에서 대조했다. 기존 일반 피해율에 대상별로 가산하고 치명·방어·감경·실드·피해 상한의 기존 정산은 유지한다. 고정 피해와 DoT에는 일반 피해율을 추가하지 않는다.
+
+| ID (슬롯) | 원본 버프 | 돌파 0–4 일반 피해율 및 조건 |
+| --- | --- | --- |
+| 633 (무기), 1650 (장신구) | BID_EVENTITEM_UO_WEAPON_05 / BID_EVENTITEM_UO_ACC_11 | 100/125/150/175/200‰; 실제 행동의 B1–3 |
+| 637, 638 (무기), 1642, 1649 (장신구) | BID_EVENTITEM_UO_WEAPON_09/10 / BID_EVENTITEM_UO_ACC_02/09 | 100/125/150/175/200‰; `OWNER_HAS_BUFF=9998`, 공격자의 일반 강화 ≥ 1 |
+| 639 (무기), 1648 (장신구) | BID_EVENTITEM_UO_WEAPON_11 / BID_EVENTITEM_UO_ACC_08 | 100/125/150/175/200‰; `TARGET_HAS_NOT_BUFF=9998`, 해당 수신자의 일반 강화 없음 |
+| 1643 (장신구) | BID_EVENTITEM_UO_ACC_03 | 100/125/150/175/200‰; `TARGET_HAS_BUFF=33`, 공통 `outerplane-freeze` |
+| 1645 (장신구) | BID_EVENTITEM_UO_ACC_05 | 100/125/150/175/200‰; `TARGET_HAS_BUFF=4`, 일반 중독 상태 |
+| 635 (무기) | BID_EVENTITEM_UO_WEAPON_07 | 75/90/115/130/150‰; `BT_DMG_TARGET_BREAK`, 해당 수신자의 Break 활성 |
+
+일반 강화는 현재 엔진의 `Buff` 상태 범주이며 Unique·Debuff를 포함하지 않는다. 강화 두 개여도 보정 한 번이며 독립 장착 슬롯의 보정은 가산한다. 일반 중독은 `laine-poison`, `core-fusion-notia-poison`, `shichifuja-poison` ID를 확인한다. 산성독은 같은 DoT family를 쓰지만 일반 중독 원본 범주와 구분하므로 포함하지 않는다([D19](OUTERPLANE_D19_CONTENT_CONTRACT_HANDOFF.md)). 추후 새로운 일반 중독 정의 추가 시 이 조건을 근거와 함께 확장한다. Break와 강화/상태의 부여·해제는 현재 수신자 상태를 평가하며 실제 게임에서 다단/광역의 정산 순서와 정확한 범주 동치는 미관측이다.
+
+## Ambition: Precision 장신구 (#741)
+
+10개 ID(1795, 93271–93273, 9921795–9971795의 6개)를 지원한다. [GV802 장비 옵션 그룹](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json)의 2031번이 참조하는 [버프 BID_IRREGULAR_UO_ACC_03](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)의 단계별 계수는 1428/1666/2000/2500/3333‰이다. [원본 장비 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)은 7/6/5/4/3 효과 적중당 피해율 1%, 최대 100%로 설명한다.
+
+**사용자가 채택한 잠정 규칙:** 원본 GV802 및 GV904 구조화 버프의 `BT_DMG_TARGET_STAT`, `ST_BUFF_CHANCE`는 대상 스탯을 가리키는 것으로 해석되지만, BattleLab에서는 장착자 자신의 현재 효과 적중을 사용한다. 상대의 효과 적중이나 상태에 따라 계수가 바뀌지 않으며, 자신의 실효 적중 변화는 다음 타격의 일반 피해율에 반영한다. 실게임 피해 대조는 아직 없다.
+
+일반 피해율 가산량(‰) = min(1000, trunc(장착자 현재 효과 적중 × 단계 계수 / 1000)). 돌파 4에서 효과 적중 70/300/301이면 233/999/1000‰이다. 공통 동적 피해율의 정수 절삭을 재사용하므로 일반 피해에만 적용되며 고정 피해와 DoT의 정산은 유지된다. 게임 내 정수 스탯 사전 절삭 및 표시 설명의 'N당 1%' 계단형 양자화와의 동치는 미확인이다. 엔진의 유리수 스탯에 대한 기존 절삭 경로를 적용한다.

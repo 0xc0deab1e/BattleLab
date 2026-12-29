@@ -2,6 +2,13 @@ namespace BattleLab.Outerplane;
 
 public enum NormalEquipmentEffect
 {
+    EventBurstDamage = 69,
+    EventOwnerBuffDamage = 70,
+    EventTargetUnbuffedDamage = 71,
+    EventFrozenDamage = 72,
+    EventPoisonedDamage = 73,
+    EventBreakDamage = 74,
+    AmbitionPrecision = 75,
     Blitz = 67,
     Reliability = 0,
     Assurance,
@@ -71,8 +78,11 @@ public enum NormalEquipmentEffect
     Courage,
     RecklessnessBlessing,
     Encumbrance = 68,
-    Preservation = 69,
-    Punishment = 70
+    Preservation = 76,
+    Punishment = 77,
+    IrregularInspection = 80,
+    BladeSharpening = 81,
+    ShiningBarrel = 82
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -85,6 +95,8 @@ public static class NormalEquipmentPassives
     private static readonly IReadOnlyList<int> SkillStartTiers = Array.AsReadOnly<int>([500, 625, 750, 875, 1000]);
     private static readonly IReadOnlyList<int> ControlTiers = Array.AsReadOnly<int>([150, 187, 225, 262, 300]);
 
+    private static readonly IReadOnlyList<int> EventDamageTiers = Array.AsReadOnly<int>([100, 125, 150, 175, 200]);
+
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
@@ -93,6 +105,19 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([150, 175, 200, 225, 250])),
         new(NormalEquipmentEffect.Punishment, "accessory",
             Array.AsReadOnly<int>([1011, 1161, 1311, 1461, 1611, 1761, 93011, 93012, 93013]), ControlTiers),
+        new(NormalEquipmentEffect.EventBurstDamage, "weapon", Array.AsReadOnly<int>([633]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventBurstDamage, "accessory", Array.AsReadOnly<int>([1650]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventOwnerBuffDamage, "weapon", Array.AsReadOnly<int>([637, 638]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventOwnerBuffDamage, "accessory", Array.AsReadOnly<int>([1642, 1649]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventTargetUnbuffedDamage, "weapon", Array.AsReadOnly<int>([639]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventTargetUnbuffedDamage, "accessory", Array.AsReadOnly<int>([1648]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventFrozenDamage, "accessory", Array.AsReadOnly<int>([1643]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventPoisonedDamage, "accessory", Array.AsReadOnly<int>([1645]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventBreakDamage, "weapon", Array.AsReadOnly<int>([635]),
+            Array.AsReadOnly<int>([75, 90, 115, 130, 150])),
+        new(NormalEquipmentEffect.AmbitionPrecision, "accessory",
+            Array.AsReadOnly<int>([1795, 93271, 93272, 93273, 9921795, 9931795, 9941795, 9951795, 9961795, 9971795]),
+            Array.AsReadOnly<int>([1428, 1666, 2000, 2500, 3333])),
         new(NormalEquipmentEffect.Blitz, "weapon",
             Array.AsReadOnly<int>([17, 167, 317, 467, 617, 767, 92131, 92132, 92133, 93471, 93472, 93473]),
             Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
@@ -251,6 +276,11 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.MindsEye, "weapon",
             Array.AsReadOnly<int>([9, 159, 309, 459, 609, 759, 92051, 92052, 92053, 93361, 93362, 93363]),
             Array.AsReadOnly<int>([30, 37, 45, 52, 60])),
+        // GV802/GV904 structured rows declare ten; the in-game description
+        // checked by the user specifies five. Keep identical skill-finish semantics.
+        new(NormalEquipmentEffect.MindsEye, "weapon",
+            Array.AsReadOnly<int>([479, 645]),
+            Array.AsReadOnly<int>([10, 12, 15, 17, 20])),
         new(NormalEquipmentEffect.SwordDance, "weapon",
             Array.AsReadOnly<int>([16, 166, 316, 466, 616, 647, 766, 92121, 92122, 92123]),
             Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
@@ -263,6 +293,16 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Maturation, "accessory",
             Array.AsReadOnly<int>([1023, 1173, 1323, 1473, 1623, 1773, 93131, 93132, 93133, 93521, 93522, 93523]),
             Array.AsReadOnly<int>([40, 50, 60, 70, 80])),
+        new(NormalEquipmentEffect.IrregularInspection, "accessory",
+            Array.AsReadOnly<int>([1641]),
+            Array.AsReadOnly<int>([20, 25, 30, 35, 40])),
+        new(NormalEquipmentEffect.BladeSharpening, "accessory",
+            Array.AsReadOnly<int>([1644]),
+            Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
+        // In-game description specifies Resilience, not the structured ST_BUFF_CHANCE.
+        new(NormalEquipmentEffect.ShiningBarrel, "accessory",
+            Array.AsReadOnly<int>([1651]),
+            Array.AsReadOnly<int>([10, 12, 15, 17, 20])),
         new(NormalEquipmentEffect.Resonance, "weapon",
             Array.AsReadOnly<int>([18, 168, 318, 468, 618, 768, 92141, 92142, 92143]),
             Array.AsReadOnly<int>([150, 187, 225, 262, 300])),
