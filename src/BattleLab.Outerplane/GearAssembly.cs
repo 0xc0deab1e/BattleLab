@@ -14,6 +14,8 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
     internal int WeaknessDamageBonusPermille { get; private set; }
     internal int AugmentationDamageBonusPermille { get; private set; }
     internal int ArmorEntryAp { get; private set; }
+    internal int ExclusiveKillAp { get; private set; }
+    internal int ExclusiveHitAp { get; private set; }
     internal bool ArmorEntryImmunity { get; private set; }
     internal int LifestealPermille { get; private set; }
     internal int CounterRatePermille { get; private set; }
@@ -118,7 +120,24 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                 if (option.Stat is "ST_HIT_AP" or "ST_KILL_AP" && option is { Factor: { } factor, Max: { } max })
                 {
                     var amount = Math.Min(level * factor, max);
-                    if (amount != 0 || (identity.Id, id) is not ((2000110, 20110) or (2000119, 20119)))
+                    // GV802 exclusive main groups use the owner ID. The option ID
+                    // keeps the character series and its index within that series.
+                    var owner = character.EffectiveDefinitionId;
+                    var expected = owner / 100000 * 1000 + owner % 100000;
+                    var scaled = option.Stat switch
+                    {
+                        "ST_HIT_AP" when (factor, max) == (1m, 10m) => true,
+                        "ST_KILL_AP" when (factor, max) is (1m, 10m) or (2m, 20m) => true,
+                        _ => false
+                    };
+                    if (identity.Slot == "exclusive" && identity.Stars == 6 && identity.Id == owner &&
+                        definition.MainGroup == owner.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
+                        id == expected && option.Apply == "OAT_ADD" && scaled && level is >= 0 and <= 10)
+                    {
+                        if (option.Stat == "ST_HIT_AP") ExclusiveHitAp = (int)amount;
+                        else ExclusiveKillAp = (int)amount;
+                    }
+                    else
                         deferred.Add(new(path, option.Stat, amount));
                 }
                 // The fixed Ooparts buff tables have a single row and do not scale with enhancement.

@@ -1661,7 +1661,7 @@ module Dsl =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
                         let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"
-                                           "armor_entry_ap";"armor_entry_immunity";"lifesteal";"counter_rate";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
+                                           "exclusive_kill_ap";"exclusive_hit_ap";"armor_entry_ap";"armor_entry_immunity";"lifesteal";"counter_rate";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1753,6 +1753,8 @@ module Dsl =
                               FortificationCharges = stat "fortification_charges" (integer 0 2) 0
                               WeaknessDamageBonusPermille = stat "weakness_damage_bonus" natural 0
                               AugmentationDamageBonusPermille = stat "augmentation_damage_bonus" natural 0
+                              ExclusiveKillAp = stat "exclusive_kill_ap" (integer 0 20) 0
+                              ExclusiveHitAp = stat "exclusive_hit_ap" (integer 0 10) 0
                               ArmorEntryAp = stat "armor_entry_ap" (integer 0 25) 0
                               ArmorEntryImmunity = stat "armor_entry_immunity" (integer 0 1) 0 = 1
                               LifestealPermille = stat "lifesteal" (integer 0 1000) 0

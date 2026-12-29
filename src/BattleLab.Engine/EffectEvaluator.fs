@@ -390,6 +390,10 @@ module EffectEvaluator =
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
         | SkillIs skillId -> Ok(PendingAction.usesSkillId skillId context.Action)
         | OwnerIsTurnActor -> Ok(context.Roles.TurnActorId = Some context.Roles.OwnerId)
+        | EventWasLandedAttackHit ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(AttackHit hit) -> Ok(hit.ClipLandedHits |> Option.forall (fun count -> count > 0L))
+            | _ -> Ok false
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical

@@ -136,6 +136,8 @@ type UnitConfig =
       WeaknessDamageBonusPermille: int
       AugmentationDamageBonusPermille: int
       ArmorEntryAp: int
+      ExclusiveKillAp: int
+      ExclusiveHitAp: int
       ArmorEntryImmunity: bool
       LifestealPermille: int
       CounterRatePermille: int
@@ -562,7 +564,18 @@ module Scenario =
                     Some(input.Participant.Combatant.Id, { trigger with Source = Owner }))
         let triggerRows =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
-        let allTriggers = armorTriggers @ triggerRows @ sharedTriggers
+        let exclusiveApTriggers =
+            inputs |> List.collect (fun input ->
+                let owner = input.Participant.Combatant.Id
+                let gain id event source target limit condition amount =
+                    let trigger = Trigger.create id event (ForTargets(Target.create Self, ChangeActionPoints(number amount)))
+                    owner, { trigger with Source = source; Target = target; Limit = limit; Condition = condition
+                                          Eligibility = { trigger.Eligibility with RequiresAction = false } }
+                [ if input.ExclusiveKillAp > 0 then
+                      gain "exclusive-kill-ap" OnDeath Owner Enemy Unlimited None input.ExclusiveKillAp
+                  if input.ExclusiveHitAp > 0 then
+                      gain "exclusive-hit-ap" OnAttackHit Enemy Owner (PerAction 1) (Some EventWasLandedAttackHit) input.ExclusiveHitAp ])
+        let allTriggers = armorTriggers @ exclusiveApTriggers @ triggerRows @ sharedTriggers
         let triggers =
             let statuses =
                 [ yield! lostHpArmorStatuses |> Map.values |> Seq.concat |> Seq.distinctBy (fun status -> status.Policy.Id)

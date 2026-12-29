@@ -150,6 +150,8 @@ public static class StatAssembly
                 AugmentationDamageBonusPermille = gear.AugmentationDamageBonusPermille,
                 BreakDamageBonusPermille = gear.BreakDamageBonusPermille,
                 ArmorEntryAp = gear.ArmorEntryAp,
+                ExclusiveKillAp = gear.ExclusiveKillAp,
+                ExclusiveHitAp = gear.ExclusiveHitAp,
                 ArmorEntryImmunity = gear.ArmorEntryImmunity,
                 LifestealPermille = gear.LifestealPermille,
                 CounterRatePermille = gear.CounterRatePermille,

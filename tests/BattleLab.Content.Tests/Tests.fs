@@ -29,7 +29,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
               Growth = growth; AssembledStats = false; BreakDamageBonusPermille = 0; RevengeSetTier = 0; PatienceSetTier = 0; SwiftnessSetTier = 0; FortificationCharges = 0; WeaknessDamageBonusPermille = 0; AugmentationDamageBonusPermille = 0
               LifestealPermille = 0
               CounterRatePermille = 0
-              ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
+              ExclusiveKillAp = 0; ExclusiveHitAp = 0; ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
               TeamStatOptions = []; Equipment = equipment; EquipmentRanks = Map.empty; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
     let b = configure "b" 2 1 (Set.singleton "gem") |> ok
@@ -56,7 +56,7 @@ let ``configuration rejects absent patch removal`` label effect =
           Growth = 0; AssembledStats = false; BreakDamageBonusPermille = 0; RevengeSetTier = 0; PatienceSetTier = 0; SwiftnessSetTier = 0; FortificationCharges = 0; WeaknessDamageBonusPermille = 0; AugmentationDamageBonusPermille = 0
           LifestealPermille = 0
           CounterRatePermille = 0
-          ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
+          ExclusiveKillAp = 0; ExclusiveHitAp = 0; ArmorEntryAp = 0; ArmorEntryImmunity = false; ArmorDamageReductionPermille = 0
           TeamStatOptions = []; Equipment = Set.empty; EquipmentRanks = Map.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with
     | Error message -> Assert.That(message, Does.Contain "missing")

@@ -104,6 +104,7 @@ module EffectAst =
         | IsBreakActive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
+        | EventWasLandedAttackHit
         | EventWasCritical
         | EventResolvedAdvantage
         | EventWasArea
