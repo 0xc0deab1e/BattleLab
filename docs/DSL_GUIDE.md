@@ -158,6 +158,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|detonated|transferred|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
 
+`(semantic_group GROUP)`은 상태의 의미군을 선언한다. `(has_status_group UNIT GROUP)`으로 조회하고, `(innate_immunity (group GROUP))` 또는 상태·참가자의 `(immunity (group GROUP))`으로 적용 면역을 선언한다. 의미군은 상태 ID, 강화/약화 범주 및 주기 피해의 family와 독립이다. 적용은 기존 `attempt` 경로의 저항·면역 설정을 따른다. 기존 `has_status` 및 `dot_count`는 각각 ID와 주기 피해 family를 읽는다.
+
 `(lethal_recovery 30%)`는 피해로 HP가 0인 보유자를 사망 정산에서 최대 HP의 30%로 복귀시키는 상태 옵션이다. 비율은 0% 초과 100% 이하이며 내림 후 최소 1 HP를 적용한다. 복귀 시 가장 오래된 유효 인스턴스 하나를 `depleted`로 소비하며 `HpChanged`에 0에서 복귀 HP로의 변화를 기록한다. 확정 사망 횟수와 `death`·`revival` 트리거는 이 복귀로 발생하지 않는다. `block_revival` 피해에서는 상태를 소비하지 않고 사망을 확정한다. 직접 `(defeat CAUSE)`는 기존 확정 사망 경계를 따른다.
 
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
@@ -225,6 +227,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 `(status marked (duration owner_turn_end 2) (ends_on_source_death true))`는 보유자 턴으로 2턴을 세면서 해당 인스턴스의 부여자가 사망하면 즉시 종료한다. 사망 사건 이후 `status_removed`에 `SourceDeath`와 제거 당시의 보유자·부여자 스냅샷을 남긴다. 기한 만료와 해제는 각각 `Expired`와 `Dispelled`를 유지하고, 재부여에 의한 교체는 이전·현재 인스턴스를 담는 `status_replaced`를 유지한다. 자기 부여 상태에서 사망 조건이 동시에 충족되면 명시적 부여자 사망 조건을 기록한다. 기존 `until_event source_died`는 `EndCondition`을 유지한다.
 
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
+
+`(lethal_form FORM ENTRY (remove_status STATUS) (replace SKILL VARIANT) ...)`은 피해로 HP가 0에 도달한 유닛의 일회 형태 전환을 정의한다. `ENTRY`는 입력 대상이 없는 숨은 스킬 ID다. 교체 스킬은 동일한 레벨 수의 숨은 변형이며 원래 스킬의 ID·레벨·슬롯 및 쿨타임 키를 공유한다. 전환 뒤 `(form_is UNIT FORM)`이 참이다. 별도 성장·장비 효과는 필요한 형태의 스킬에 선언한다.
 
 `(scaled_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed`, `roll` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(ignore_defense)`, `(marked)`를 지원한다. `roll`의 회피 확률은 `(evade_rate 25%)`처럼 지정하고 기본값은 0이다.
 

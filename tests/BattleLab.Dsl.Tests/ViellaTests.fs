@@ -15,6 +15,8 @@ let private pack = [
     read "statuses/viella-barrier.battle"
     read "statuses/viella-ee-team-poison-damage.battle"
     read "statuses/laine-poison.battle"
+    read "statuses/core-fusion-notia-poison.battle"
+    read "statuses/shichifuja-poison.battle"
     read "statuses/gnosis-viella-acid-poison.battle"
     read "statuses/outerplane-debuff-immunity.battle"
 ]
@@ -197,6 +199,10 @@ let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
 [<TestCase("ordinary", 0, true)>]
 [<TestCase("acid", 0, true)>]
 [<TestCase("both", 0, true)>]
+[<TestCase("notia", 0, true)>]
+[<TestCase("shichifuja", 0, true)>]
+[<TestCase("new", 0, true)>]
+[<TestCase("dot-only", 0, false)>]
 [<TestCase("neither", 3, false)>]
 [<TestCase("ordinary", 3, true)>]
 [<TestCase("acid", 3, true)>]
@@ -207,9 +213,15 @@ let poisonOnChosenEnemyEnablesAssist poison burst expected =
         | "ordinary" -> "(targets self (apply laine-poison))"
         | "acid" -> "(targets self (apply gnosis-viella-acid-poison))"
         | "both" -> "(sequence (targets self (apply laine-poison)) (targets self (apply gnosis-viella-acid-poison)))"
+        | "notia" -> "(targets self (apply core-fusion-notia-poison))"
+        | "shichifuja" -> "(targets self (apply shichifuja-poison))"
+        | "new" -> "(targets self (apply new-poison))"
+        | "dot-only" -> "(targets self (apply dot-only))"
         | _ -> "(sequence)"
     let command = if burst > 0 then $" (burst {burst})" else ""
     let result = run $"""
+    (status new-poison (category debuff) (semantic_group ordinary-poison))
+    (status dot-only (category debuff) (periodic_damage poison owner_turn_start source_attack 1000 dynamic once))
     (unit patient (stats (speed 1) (max_hp 1000))
       (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
     (unit foe (stats (speed 1) (max_hp 1000))
@@ -227,6 +239,43 @@ let poisonOnChosenEnemyEnablesAssist poison burst expected =
             | UnquantifiedAttackHit(trace, target, _) when trace.Action.Kind = Assist -> Some(trace.Action.ActorId, target)
             | _ -> None)
     eq (if expected then [("a", "e")] else []) assists
+
+[<TestCase("laine-poison", 130, 150)>]
+[<TestCase("core-fusion-notia-poison", 130, 150)>]
+[<TestCase("shichifuja-poison", 130, 150)>]
+[<TestCase("new-poison", 130, 150)>]
+[<TestCase("gnosis-viella-acid-poison", 100, 100)>]
+[<TestCase("dot-only", 100, 100)>]
+let equipmentConsumersUseOnlyOrdinaryPoison status withEe withBoth =
+    let probe gear = run $"""
+      (status new-poison (category debuff) (semantic_group ordinary-poison))
+      (status dot-only (category debuff) (periodic_damage poison owner_turn_start source_attack 1000 dynamic once))
+      (unit sample (stats (speed 100) (max_hp 1000) (attack 100)) (skill strike (input_targets enemies 1)
+        (effect attack (targets chosen (integer_damage 1000 normal)))))
+      (unit subject (stats (speed 1) (max_hp 1000))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply {status}))))
+        (skill idle (input_targets none)))
+      (scenario (seed 7) (max_turns 1)
+        (fighter v viella blue (growth 3) (equipment viella-ee-plus10))
+        (fighter a sample blue (gauge 100) {gear})
+        (fighter e subject red) (act a strike e))"""
+    eq (1000 - withEe) (probe "").State.Units["e"].Hp
+    eq (1000 - withBoth) (probe "(equipment (outerplane-accessory-1645 (breakthrough 4)))").State.Units["e"].Hp
+
+[<Test>]
+let poisonEquipmentReadsTheCurrentStateForEachAttack () =
+    let result = run """
+      (status new-poison (category debuff) (semantic_group ordinary-poison))
+      (unit sample (stats (speed 100) (max_hp 1000) (attack 100))
+        (skill strike (input_targets enemies 1)
+          (effect hit (each chosen (apply new-poison) (integer_damage 1000 normal)
+            (remove new-poison) (integer_damage 1000 normal)))))
+      (unit subject (stats (speed 1) (max_hp 1000)) (skill idle (input_targets none)))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a sample blue (gauge 100) (equipment (outerplane-accessory-1645 (breakthrough 4))))
+        (fighter e subject red) (act a strike e))"""
+    let hits = result.Events |> List.choose (function AttackHit hit -> Some hit.HpLost | _ -> None)
+    eq [120; 100] hits
 
 [<Test>]
 let counterPoisonTicksFromViellaAttackAtEnemyTurnStart () =

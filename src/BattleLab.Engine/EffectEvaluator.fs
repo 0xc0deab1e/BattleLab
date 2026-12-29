@@ -388,6 +388,12 @@ module EffectEvaluator =
         | ElementIs(reference, element) -> resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.element unit = element)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
+        | HasStatusGroup(reference, group) ->
+            resolveUnit context reference
+            |> Result.map (fun unit ->
+                unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.SemanticGroup = Some group))
+        | FormIs(reference, form) ->
+            resolveUnit context reference |> Result.map (fun unit -> unit.Form = Some form)
         | SkillIs skillId -> Ok(PendingAction.usesSkillId skillId context.Action)
         | OwnerIsTurnActor -> Ok(context.Roles.TurnActorId = Some context.Roles.OwnerId)
         | EventWasLandedAttackHit ->
@@ -876,16 +882,18 @@ module EffectEvaluator =
         resolveUnit (initial action state [] roles) reference |> Result.map (fun unit -> unit.Id)
 
     let private applicationImmune (runtime: EffectRuntime) (policy: ApplicationPolicy) (target: BattleUnit) =
+        let definition =
+            match policy.Kind with
+            | StatusEffect id -> runtime.StatusPolicyOf id
+            | _ -> None
         let affectedByDebuffImmunity =
             policy.DebuffImmunityApplies
-            |> Option.defaultWith (fun () ->
-                match policy.Kind with
-                | StatusEffect id -> runtime.StatusPolicyOf id |> Option.exists (fun status -> status.Category = Debuff)
-                | _ -> false)
+            |> Option.defaultWith (fun () -> definition |> Option.exists (fun status -> status.Category = Debuff))
 
         let matches rules =
             Set.contains (ImmuneToEffect policy.Kind) rules
             || (affectedByDebuffImmunity && Set.contains DebuffImmunity rules)
+            || (definition |> Option.bind _.SemanticGroup |> Option.exists (fun group -> Set.contains (ImmuneToStatusGroup group) rules))
 
         matches target.Application.InnateImmunities
         || (target.Statuses |> StatusInstance.all |> Seq.exists (fun status -> matches status.Definition.Immunities))

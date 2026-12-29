@@ -31,6 +31,7 @@ type ApplicationKind =
 type ImmunityRule =
     | DebuffImmunity
     | ImmuneToEffect of ApplicationKind
+    | ImmuneToStatusGroup of string
 
 type ApplicationProfile =
     { Effectiveness: Rational
@@ -204,6 +205,7 @@ type StatusDotStats =
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
+      SemanticGroup: string option
       BlocksAction: bool
       BlocksReactionSkills: bool
       Stealthed: bool
@@ -235,6 +237,7 @@ module StatusPolicy =
     let create id =
         { Id = id
           Category = Unique
+          SemanticGroup = None
           BlocksAction = false
           BlocksReactionSkills = false
           Stealthed = false
@@ -311,6 +314,11 @@ type CombatTag = Boss | Irregular | GlicysUnderling
 
 type SkillSlot = UltimateSlot | NumberedSlot of int
 
+type LethalForm =
+    { Id: string
+      EntrySkill: string
+      RemovedStatuses: Set<string> }
+
 type WeaknessGauge = { Current: int; Maximum: int }
 
 type TeamStatEffect = TeamMaxHpRate | TeamStatRate of ModifierStat | TeamStatAdd of ModifierStat
@@ -341,6 +349,9 @@ type BattleUnit =
       UltimateSkill: string option
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
+      Form: string option
+      LethalForm: LethalForm option
+      EntryActionPoints: int
       BaseMaxHp: int
       TeamReceivedHealing: int
       EnemyAttackReductionPermille: int
@@ -681,6 +692,7 @@ type BattleEvent =
     | Healed of HpChange
     | HpCostPaid of HpChange
     | HpChanged of HpChange
+    | FormChanged of unitId: string * formId: string
     | StatusApplied of targetId: string * statusId: string * StatusInstance
     | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRefreshed of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
@@ -930,6 +942,7 @@ type ActionContract =
       BasicSkill: string -> string option
       AssistSkill: string -> string option
       SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>
+      SkillEffects: (BattleState -> PendingAction -> EffectStep list) option
       SkillTargets: BattleState -> PendingAction -> EffectRoles -> ActionBoundaryTargets
       SkillInSlot: string -> int -> string option
       EquipmentDamageRates: DamageRateEvaluator list

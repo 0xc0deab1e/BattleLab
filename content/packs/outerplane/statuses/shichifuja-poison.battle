@@ -1,4 +1,4 @@
 ; GV802/GV903 event_monster_buff_196: 755 permille of source ATK.
-(status shichifuja-poison (category debuff) (duration owner_turn_end 3)
+(status shichifuja-poison (semantic_group ordinary-poison) (category debuff) (duration owner_turn_end 3)
   (stacking refresh_duration) (ends_on_source_death true)
   (periodic_damage poison owner_turn_start source_attack 755 dynamic once))

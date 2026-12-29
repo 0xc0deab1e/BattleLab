@@ -103,6 +103,8 @@ module EffectAst =
         | IsAlive of UnitReference
         | IsBreakActive of UnitReference
         | HasStatus of UnitReference * statusId: string
+        | HasStatusGroup of UnitReference * group: string
+        | FormIs of UnitReference * form: string
         | SkillIs of skillId: string
         | EventWasLandedAttackHit
         | EventWasCritical
@@ -178,7 +180,7 @@ module EffectAst =
         and private validCondition actionPolicy scoped = function
             | ActionKindIs _ | SkillIs _ -> actionPolicy
             | IsBreakActive role
-            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
+            | IsAlive role | HasStatus(role,_) | HasStatusGroup(role,_) | FormIs(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
             | HasElementAdvantage(a,b) | SameElement(a,b) | OpposingTeams(a,b) ->
                 validRole actionPolicy scoped a && validRole actionPolicy scoped b
             | Compare(a,_,b) -> validValue actionPolicy scoped a && validValue actionPolicy scoped b

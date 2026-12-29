@@ -331,6 +331,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
           EquipmentDamageRates = []
           AssistSkill = fun _ -> None
           SkillMetadata = fun _ _ -> Ok(false, None, None)
+          SkillEffects = None
           CooldownSkills = fun _ -> []
           PreventsEnemyResponses = fun _ _ -> false
           BurstCost = fun _ _ _ level -> if level = 0 then Some 0 else None

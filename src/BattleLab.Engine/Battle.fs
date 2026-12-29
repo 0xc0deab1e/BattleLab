@@ -11,6 +11,11 @@ type private PendingReaction =
       Trigger: (TriggerPlan * TriggerEvent) option
       Invocation: SkillInvocation option }
 
+type private LethalOutcome =
+    | ConfirmedDeath
+    | RecoveredHp of StatusInstance * HpChange
+    | ChangedForm of LethalForm * removed: StatusInstance list * beforeAp: int
+
 type private TurnExecution =
     { State: BattleState
       Turn: BattleTurn
@@ -32,6 +37,7 @@ type private TurnExecution =
       IsSettled: bool
       PendingBreaks: (string * ActionTrace option) list
       PendingDeaths: DamageContext list
+      FormEntries: (PendingAction * ActionTrace option) list
       ChainOpener: ActionTrace option
       FollowUps: PendingReaction list
       Reactions: PendingReaction list
@@ -258,6 +264,9 @@ module Battle =
                           UltimateSkill = None
                           Statuses = Map.empty
                           DeathCount = 0L
+                          Form = None
+                          LethalForm = None
+                          EntryActionPoints = 0
                           BaseMaxHp = p.MaxHp
                           TeamReceivedHealing = 0
                           EnemyAttackReductionPermille = 0
@@ -417,6 +426,7 @@ module Battle =
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
             | HpChanged change | Healed change | HpCostPaid change -> Some change.TargetId
+            | FormChanged(id, _) -> Some id
             | WeaknessGaugeChanged(id, _, _, _) | BreakEntered id | BreakRecovered id -> Some id
             | _ -> None
 
@@ -1634,7 +1644,13 @@ module Battle =
                 { execution with NextActionOrdinal = ordinal; ActionDispels = []
                                  ChainOpener = if trace.IsChainOpener then origin else execution.ChainOpener }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
-        let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
+        let effects =
+            match trigger |> Option.bind (fun (plan, _) -> plan.Effects) with
+            | Some independent -> independent
+            | None ->
+                execution.ActionContract |> Option.bind _.SkillEffects
+                |> Option.map (fun resolve -> resolve execution.State)
+                |> Option.defaultValue rules.Effects
 
         let managesCooldown =
             match action.Payload with
@@ -1862,6 +1878,9 @@ module Battle =
         metadata |> Result.mapError (fun error -> EffectFailed(action, error))
         |> Result.bind (executeAction rules execution action parent queuedWeakness chain trigger)
 
+    let private pendingForm (unit: BattleUnit) =
+        if unit.Form.IsNone && unit.Hp = 0 && not unit.IsDead then unit.LethalForm else None
+
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths
         // Commit every life outcome before publishing settlement events for the batch.
@@ -1881,26 +1900,50 @@ module Battle =
                             |> Option.map (fun fraction -> status, fraction))
                         |> Seq.sortBy (fun (status, _) -> status.InstanceId)
                         |> Seq.tryHead
-                match recovery with
-                | Some(status, fraction) ->
+                match pendingForm target, recovery with
+                | Some form, _ ->
+                    let removed =
+                        target.Statuses |> StatusInstance.all
+                        |> Seq.filter (fun status ->
+                            status.Definition.Category <> Unique || Set.contains status.Definition.Id form.RemovedStatuses)
+                        |> Seq.sortBy _.InstanceId |> Seq.toList
+                    let entry =
+                        PendingAction.create target.Id FollowUp
+                            { SkillId = form.EntrySkill; Targets = []; BurstLevel = 0 } (UseSkill KeepCooldown)
+                    let updated =
+                        (current, removed) ||> List.fold (fun state status -> deleteStatus status state)
+                        |> updateUnit target.Id (fun unit ->
+                            { unit with Form = Some form.Id; Hp = unit.MaxHp; ActionPoints = unit.EntryActionPoints })
+                    (context, ChangedForm(form, removed, target.ActionPoints)),
+                        { updated with FormEntries = (entry, context.Origin) :: updated.FormEntries }
+                | None, Some(status, fraction) ->
                     let hp = bigint target.MaxHp * fraction.Numerator / fraction.Denominator
                     let restored = int (max 1I (min (bigint target.MaxHp) hp))
                     let change = { TargetId = target.Id; Before = 0; After = restored; MaxHp = target.MaxHp }
                     let updated = current |> deleteStatus status |> updateUnit target.Id (fun unit -> { unit with Hp = restored })
-                    (context, Some(status, change)), updated
-                | None ->
-                    (context, None), updateUnit target.Id (confirmDeath prohibited) current)
+                    (context, RecoveredHp(status, change)), updated
+                | None, None ->
+                    (context, ConfirmedDeath), updateUnit target.Id (confirmDeath prohibited) current)
                 { execution with PendingDeaths = [] }
 
         let settled = reconcileTeamStats settled
         outcomes |> List.fold (fun current (context, recovery) ->
             let emitSettlement = emitWithDamage rules context.Origin (Some context)
             match recovery with
-            | Some(status, change) ->
+            | RecoveredHp(status, change) ->
                 current
                 |> emitSettlement (StatusRemoved(status.HolderId, status.Definition.Id, status, Depleted))
                 |> emitSettlement (HpChanged change)
-            | None ->
+            | ChangedForm(form, removed, beforeAp) ->
+                let unit = current.State.Units[context.TargetId]
+                let changed = current |> emit rules (context.Origin) (FormChanged(unit.Id, form.Id))
+                let restored = changed |> emit rules context.Origin (HpChanged { TargetId = unit.Id; Before = 0; After = unit.Hp; MaxHp = unit.MaxHp })
+                let refreshed =
+                    if beforeAp = unit.ActionPoints then restored
+                    else restored |> emit rules context.Origin (ActionPointsChanged(unit.Id, beforeAp, unit.ActionPoints))
+                removed |> List.fold (fun result status ->
+                    emit rules context.Origin (StatusRemoved(unit.Id, status.Definition.Id, status, Forced)) result) refreshed
+            | ConfirmedDeath ->
                 let withPolicy =
                     if context.Profile.Policy.PreventsRevival then emitSettlement (RevivalProhibited context) current
                     else current
@@ -2082,9 +2125,20 @@ module Battle =
                     Ok(emit rules None (ActionCancelled pending.Action) cancelled, false)
 
         let rec run (followUps: (PendingReaction * ChainParticipation option) list) participants current =
-            match current.Failure, followUps, current.FollowUps with
-            | Some error, _, _ -> Error error
-            | None, (pending, planned) :: rest, _ ->
+            let current =
+                if current.PendingDeaths |> List.exists (fun context -> pendingForm current.State.Units[context.TargetId] |> Option.isSome) then
+                    settleDamage rules current
+                else current
+            match current.Failure, current.FormEntries, followUps, current.FollowUps with
+            | Some error, _, _, _ -> Error error
+            | None, _ :: _, _, _ when current.PendingActionsProcessed >= pendingActionLimit ->
+                Error(PendingActionLimitExceeded(current.Turn, pendingActionLimit))
+            | None, entries, _, _ when not entries.IsEmpty ->
+                let action, parent = List.last entries
+                let ready = { current with FormEntries = List.take (entries.Length - 1) entries
+                                           PendingActionsProcessed = current.PendingActionsProcessed + 1 }
+                runAction rules ready action parent [] None None |> Result.bind (run followUps participants)
+            | None, _, (pending, planned) :: rest, _ ->
                 let current = if planned.IsSome then settleDamage rules current else current
                 let chain = planned |> Option.map (fun plan ->
                     let executed = participants |> List.filter _.Executed
@@ -2107,7 +2161,7 @@ module Battle =
                             | Some opener when participation.Position = participation.Count && next.Failure.IsNone ->
                                 run rest [] (finishChain rules opener results next)
                             | _ -> run rest results next
-            | None, [], _ ->
+            | None, _, [], _ ->
                 let plan = List.rev current.FollowUps |> planFollowUps
                 let available = { current with FollowUps = [] }
                 match plan, current.ChainOpener with
@@ -2242,6 +2296,7 @@ module Battle =
           IsSettled = false
           PendingBreaks = []
           PendingDeaths = []
+          FormEntries = []
           ChainOpener = None
           FollowUps = []
           Reactions = []
@@ -2400,7 +2455,10 @@ module Battle =
                 let emitted = state.Order |> List.fold (fun current id -> emit rules None (EnteredBattle id) current) initial
                 drain rules emitted |> Result.map (fun settled ->
                     let finished = flushGauge settled
-                    finished.State, List.rev finished.Events))
+                    let units =
+                        finished.State.Units |> Map.map (fun _ unit ->
+                            if unit.LethalForm.IsSome && unit.Form.IsNone then { unit with EntryActionPoints = unit.ActionPoints } else unit)
+                    { finished.State with Units = units }, List.rev finished.Events))
 
     let internal prepareEntryWithGaugeObserved randomizeGauge observe contract rules triggers state =
         prepareEntryWithGaugeSelection (fun _ rolled -> rolled) randomizeGauge observe contract rules triggers state

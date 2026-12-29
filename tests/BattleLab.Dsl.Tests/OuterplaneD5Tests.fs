@@ -26,6 +26,64 @@ let private run units gear text = compile units gear text |> Scenario.run |> ok
 let private ap (id: string) (state: BattleState) = state.Units[id].ActionPoints
 let private cp team (state: BattleState) = state.TeamChainPoints |> Map.tryFind team |> Option.defaultValue 0
 
+[<TestCase("unidentified-chimera-13", true)>]
+[<TestCase("glicys-13", false)>]
+let bossAilmentImmunityMatchesDeclaredGroups boss blocksBleed =
+    let result = run [boss] [] $"""
+      (status novel-poison (semantic_group ordinary-poison) (category debuff))
+      (status novel-bleed (semantic_group ordinary-bleed) (category debuff))
+      (status damage-only (category debuff) (periodic_damage poison owner_turn_start source_attack 10 dynamic once))
+      (unit tester (stats (speed 100) (max_hp 1000)) (skill probe (input_targets enemies 1)
+        (effect probe (each chosen
+          (attempt novel-poison skip ignore check (apply novel-poison))
+          (attempt novel-bleed skip ignore check (apply novel-bleed))
+          (attempt laine-poison skip ignore check (apply laine-poison))
+          (attempt core-fusion-notia-poison skip ignore check (apply core-fusion-notia-poison))
+          (attempt shichifuja-poison skip ignore check (apply shichifuja-poison))
+          (attempt outerplane-bleed skip ignore check (apply outerplane-bleed))
+          (attempt gnosis-viella-acid-poison skip ignore check (apply gnosis-viella-acid-poison))
+          (attempt gnosis-beth-everlasting-bleed skip ignore check (apply gnosis-beth-everlasting-bleed))
+          (attempt damage-only skip ignore check (apply damage-only))
+          (attempt outerplane-defense-down skip ignore check (apply outerplane-defense-down))))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a tester blue (gauge 100)) (fighter x {boss} red)
+        (act a probe x))"""
+    let statuses = result.State.Units["x"].Statuses
+    for id in ["novel-poison"; "laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison"; "gnosis-viella-acid-poison"] do
+        eq false (statuses.ContainsKey id)
+    for id in ["novel-bleed"; "outerplane-bleed"] do
+        eq (not blocksBleed) (statuses.ContainsKey id)
+    for id in ["gnosis-beth-everlasting-bleed"; "damage-only"; "outerplane-defense-down"] do
+        eq true (statuses.ContainsKey id)
+
+[<TestCase("higashiyama-master")>]
+[<TestCase("miasmic-restriction")>]
+let shichifujaUsesOrdinaryPoisonInsteadOfPeriodicFamily skill =
+    let turns, prefix =
+        if skill = "miasmic-restriction" then 2, "(act a higashiyama-master)"
+        else 1, ""
+    let result = run ["shichifuja-very-hard"] [] $"""
+      (status novel-poison (semantic_group ordinary-poison) (category debuff))
+      (unit ordinary (stats (speed 1) (max_hp 1000000))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply novel-poison))))
+        (skill wait (input_targets none)))
+      (unit acid (stats (speed 1) (max_hp 1000000))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply gnosis-viella-acid-poison))))
+        (skill wait (input_targets none)))
+      (scenario (seed 7) (max_turns {turns})
+        (fighter a shichifuja-very-hard blue (gauge 100))
+        (fighter ordinary ordinary red) (fighter acid acid red)
+        {prefix} (act a {skill}))"""
+    if skill = "higashiyama-master" then
+        for id in ["outerplane-defense-down"; "outerplane-speed-down"] do
+            eq true (result.State.Units["ordinary"].Statuses.ContainsKey id)
+            eq false (result.State.Units["acid"].Statuses.ContainsKey id)
+    else
+        let rates = result.Events |> List.choose (function
+            | DamageCalculated trace when trace.SourceId = "a" -> Some(trace.TargetId, trace.ReferenceInput.DamageRate)
+            | _ -> None) |> Map.ofList
+        eq 1000I (rates["ordinary"] - rates["acid"])
+
 [<TestCase("strike", "", 4, 0, 2, 4)>]
 [<TestCase("strike", "", 3, 0, 1, 3)>]
 [<TestCase("strike", "", 4, 2, 3, 6)>]
@@ -284,10 +342,165 @@ let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level health am
         (fighter x reserve red (max_hp 10000) (weakness_gauge 10))
         (fighter y reserve red (max_hp 10000) (weakness_gauge 10))
         (act a carve-the-scar {burstArg} x))"""
-    eq (10 - amount) result.State.Units["x"].WeaknessGauge.Value.Current
-    eq 10 result.State.Units["y"].WeaknessGauge.Value.Current
-    eq (health > 1) (result.State.Units["a"].Hp > 0)
-    eq (250 - [0; 100; 150; 200][burst]) (ap "a" result.State)
+    let entryWg = if health = 1 then 1 else 0
+    eq (10 - amount - entryWg) result.State.Units["x"].WeaknessGauge.Value.Current
+    eq (10 - entryWg) result.State.Units["y"].WeaknessGauge.Value.Current
+    eq (if health = 1 then Some "demon-god" else None) result.State.Units["a"].Form
+    eq (if health = 1 then 250 else 250 - [0; 100; 150; 200][burst]) (ap "a" result.State)
+
+let private saeranProbe = """
+ (status test-lock (category debuff) (dispellable false))
+ (unit attacker (stats (speed 1000) (max_hp 100000) (attack 100))
+   (passive (trigger prepare entered_battle owner 1
+      (sequence (targets self (apply outerplane-attack-up))
+                (targets enemies (apply test-lock)))))
+   (skill lethal (input_targets enemies 1) (effect hit (each chosen
+     (force_remove outerplane-immortality) (damage 100000))))
+   (skill wait (input_targets none)))
+ (unit immune (innate_immunity demiurge-saeran-punishment demiurge-saeran-boss-punishment
+        demiurge-saeran-permanent-punishment) (stats (speed 1) (max_hp 100000) (resilience 1000))
+   (skill wait (input_targets none)))
+ (unit support (element dark) (stats (speed 1) (max_hp 10000))
+   (skill charge (cooldown 5) (input_targets none))
+   (skill lead (input_targets none)
+     (effect chain (sequence (targets self (chain_member lead-chain)) (targets other_allies (chain_member chain-strike)))))
+   (skill lead-chain (selectable false) (input_targets none)))
+ (unit boss (combat_tags boss) (stats (speed 1) (max_hp 100000) (resilience 1000))
+   (skill wait (input_targets none)))
+"""
+
+let private saeran turns fighters actions =
+    run ["demiurge-saeran"] [] (saeranProbe + $"""
+      (scenario (seed 7) (max_turns {turns}) {fighters} {actions})""")
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let saeranLethalDamageTransitionsWithoutDeathOrRevival self =
+    let gauge = if self then 100 else 0
+    let foeGauge = if self then 0 else 100
+    let fighters = $"""
+      (fighter a demiurge-saeran blue (growth 4) (equipment demiurge-saeran-ee) (gauge {gauge})
+        (hp 500) (max_hp 1000) (attack 100) (ap 40))
+      (fighter b immune red) (fighter e attacker red (gauge {foeGauge}))
+    """
+    let result = saeran 1 fighters (if self then "(act a authority-of-pain)" else "(act e lethal a)")
+    let unit = result.State.Units["a"]
+    eq (Some "demon-god", 1000, 90, 0L, false) (unit.Form, unit.Hp, unit.ActionPoints, unit.DeathCount, unit.IsDead)
+    eq (Rational.ofInt 130) (EffectiveStats.value result.State unit AttackStat)
+    for id in ["demiurge-saeran-sin"; "test-lock"] do eq false (unit.Statuses.ContainsKey id)
+    eq true (unit.Statuses.ContainsKey "outerplane-immortality")
+    eq true (result.State.Units["e"].Statuses.ContainsKey "outerplane-attack-down")
+    let punishment = result.State.Units["b"].Statuses["demiurge-saeran-permanent-punishment"].Head
+    eq ("a", None, false) (punishment.SourceId, punishment.RemainingTurns, punishment.Definition.Dispellable)
+    let deaths = result.Events |> List.choose (function Died id | Revived id -> Some id | _ -> None)
+    eq [] deaths
+    let entries = result.Events |> List.choose (function
+        | FormChanged(id, form) -> Some(id, form)
+        | SkillUsed trace when trace.Action.Kind = FollowUp -> Some(trace.Action.ActorId, trace.Action.Choice.SkillId)
+        | _ -> None)
+    eq [("a","demon-god"); ("a","demon-god-descent")] entries
+
+[<Test>]
+let saeranSecondLethalHitKillsAndRemovesSourcePunishment () =
+    let fighters = """
+      (fighter a demiurge-saeran blue (growth 3) (speed 1))
+      (fighter e attacker red (gauge 100)) (fighter b immune red)
+    """
+    let result = saeran 2 fighters "(act e lethal a) (act e lethal a)"
+    let unit = result.State.Units["a"]
+    eq (Some "demon-god", true, 1L) (unit.Form, unit.IsDead, unit.DeathCount)
+    eq false (result.State.Units["b"].Statuses.ContainsKey "demiurge-saeran-permanent-punishment")
+    let expired = result.Events |> List.choose (function
+        | StatusRemoved(id, "demiurge-saeran-permanent-punishment", _, SourceDeath) -> Some id
+        | _ -> None)
+    eq ["b"; "e"] (List.sort expired)
+
+[<TestCase(1, 1150, 700, 2230, 1550, 5)>]
+[<TestCase(2, 1250, 800, 2330, 1650, 5)>]
+[<TestCase(3, 1350, 900, 2330, 1750, 4)>]
+[<TestCase(4, 1450, 1000, 2480, 1850, 4)>]
+[<TestCase(5, 1550, 1200, 2680, 1950, 4)>]
+let saeranFormResolvesSlotLevelClipsAndSpeedRate level (basic: int) (entry: int) (ultimate: int) (burst: int) cooldown =
+    let fighters = $"""
+      (fighter a demiurge-saeran blue (growth 5) (max_hp 1000) (speed 100) (gauge 99) (ap 200)
+        (attack 100) (damage_increase 0%%) (critical_rate 0%%)
+        (levels (carve-the-scar {level}) (demon-god-descent {level}) (authority-of-pain {level})))
+      (fighter e attacker red (gauge 100) (speed 1)) (fighter b immune red)
+    """
+    for skill, argument, factor, hits in
+        ["carve-the-scar", "", basic, [1;4;3]
+         "carve-the-scar", "(burst 3)", burst, [1;1;4]
+         "authority-of-pain", "", ultimate, [5;1]] do
+        let result = saeran 2 fighters $"(act e lethal a) (act a {skill} {argument})"
+        let traceFor id =
+            let id = result.Events |> List.pick (function
+                | SkillUsed trace when trace.Action.ActorId = "a" && trace.Action.Choice.SkillId = id -> Some trace.Id
+                | _ -> None)
+            result.Events |> List.pick (function
+                | DamageCalculated trace when trace.ActionId = Some id && trace.TargetId = "b" -> Some trace
+                | _ -> None)
+        let auto = traceFor "demon-god-descent"
+        eq (bigint entry, [4;3], 1250I)
+            (auto.ReferenceInput.SkillFactor, List.map snd auto.Clip.HitRuns, auto.ReferenceInput.DamageRate)
+        // Permanent punishment is one existing debuff on the immune target.
+        let active = traceFor skill
+        let attackRate = if argument = "" then 1450I else 1950I
+        eq (bigint factor, hits, attackRate)
+            (active.ReferenceInput.SkillFactor, List.map snd active.Clip.HitRuns, active.ReferenceInput.DamageRate)
+        if skill = "authority-of-pain" then
+            eq (Some (cooldown - 1)) (Map.tryFind skill result.State.Units["a"].Cooldowns)
+
+[<TestCase(1, 3)>]
+[<TestCase(5, 4)>]
+let saeranUltimateAppliesExtraBossPunishmentAndShortensOnlyOtherDarkSkills level turns =
+    let fighters = $"""
+      (fighter a demiurge-saeran blue (growth 3) (gauge 98) (speed 100) (levels (authority-of-pain {level})))
+      (fighter d support blue (gauge 102)) (fighter p support blue (element light) (gauge 101))
+      (fighter e attacker red (gauge 100) (speed 1))
+      (fighter b boss red)
+    """
+    let result = saeran 4 fighters "(act d charge) (act p charge) (act e lethal a) (act a authority-of-pain)"
+    for id, status in ["b", "demiurge-saeran-punishment"; "b", "demiurge-saeran-boss-punishment"; "e", "demiurge-saeran-punishment"] do
+        eq (Some turns) result.State.Units[id].Statuses[status].Head.RemainingTurns
+    eq false (result.State.Units["e"].Statuses.ContainsKey "demiurge-saeran-boss-punishment")
+    eq 1 (result.State.Units["p"].Cooldowns["charge"] - result.State.Units["d"].Cooldowns["charge"])
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let saeranPlusTenAppliesTimedPunishmentToFastestAtTurnStart equipped =
+    let gear = if equipped then "(equipment demiurge-saeran-ee-plus10)" else ""
+    let result = saeran 2
+                    $"(fighter a demiurge-saeran blue (growth 3) (gauge 99) {gear}) (fighter e attacker red (gauge 100) (speed 2)) (fighter b boss red)"
+                    "(act e lethal a) (act a carve-the-scar)"
+    let timed =
+        result.Events
+        |> List.takeWhile (function SkillUsed trace when trace.Action.Kind = Selected && trace.Action.ActorId = "a" -> false | _ -> true)
+        |> List.choose (function
+            | StatusApplied(id, "demiurge-saeran-punishment", instance) -> Some(id, instance.RemainingTurns)
+            | _ -> None)
+    eq (if equipped then ["e", Some 2] else []) timed
+
+[<Test>]
+let saeranTransformedChainKeepsRoleDamageAndGrowthWeakness () =
+    let fighters = """
+      (fighter a demiurge-saeran blue (growth 4) (speed 1) (levels (chain-strike 5)))
+      (fighter d support blue (gauge 99))
+      (fighter e attacker red (gauge 100) (speed 1) (weakness_gauge 20))
+    """
+    let result = saeran 2 fighters "(act e lethal a) (act d lead)"
+    let id = result.Events |> List.pick (function
+        | SkillUsed trace when trace.Action.Kind = ChainMember && trace.Action.ActorId = "a" -> Some trace.Id
+        | _ -> None)
+    let clip = result.Events |> List.pick (function
+        | DamageCalculated trace when trace.ActionId = Some id -> Some trace
+        | _ -> None)
+    eq (1200I, [2;2;4]) (clip.ReferenceInput.SkillFactor, List.map snd clip.Clip.HitRuns)
+    let roleDamage = result.Events |> List.choose (function
+        | DamageResolved hit when hit.Context.Profile.Kind = AdditionalDamage
+            && (hit.Context.Origin |> Option.exists (fun trace -> trace.Id = id)) -> Some hit.HpLost
+        | _ -> None)
+    eq [5000] roleDamage
+    eq 13 result.State.Units["e"].WeaknessGauge.Value.Current
 
 [<TestCase("mage", "55", 60)>]
 [<TestCase("non-mage", "55", 60)>]
@@ -400,7 +613,7 @@ let shichifujaPoisonTicksAndEndsOnCasterDeath kill =
 [<Test>]
 let shichifujaUltimateRateIsTargetScopedAndGrowsAfterUse () =
     let result = run ["shichifuja-very-hard"] [] """
-      (status test-poison (category debuff) (duration permanent) (stacking refresh_duration)
+      (status test-poison (category debuff) (semantic_group ordinary-poison) (duration permanent) (stacking refresh_duration)
         (periodic_damage poison owner_turn_start source_attack 1 dynamic once))
       (unit probe (element dark) (stats (max_hp 1000000) (speed 1)) (skill wait (input_targets none)))
       (unit poisoned (element dark) (stats (max_hp 1000000) (speed 1))

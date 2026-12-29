@@ -91,6 +91,9 @@ let demiurgeSaeranBaseFormUsesThreeHitChainAndKeepsRoleDamageAndWg (level:int) (
         ["demiurge-saeran-sin";"demiurge-saeran-ee-attack";"demiurge-saeran-growth-boss"
          "demiurge-saeran-growth-debuff";"demiurge-saeran-growth-pierce";"demiurge-saeran-protected"
          "demiurge-saeran-protected-assembled";"outerplane-attack-up";"outerplane-critical-damage-up"
+         "demiurge-saeran-punishment"; "demiurge-saeran-permanent-punishment"; "demiurge-saeran-boss-punishment"
+         "outerplane-attack-down"; "outerplane-defense-down"; "outerplane-speed-up"
+         "outerplane-speed-down"; "outerplane-critical-up"; "outerplane-critical-down"; "outerplane-critical-damage-down"
          "outerplane-defense-up";"outerplane-immortality";"outerplane-invincibility"
          "outerplane-chain-transcendent-wg";"demiurge-luna-ee-dark-equipped";"demiurge-luna-ee-dark-legacy"]
     let read file = file, File.ReadAllText(file)

@@ -32,6 +32,8 @@
 
 GV 1.11.801 `BID_CEQUIP_2000108_ADD`는 `MY_TEAM`의 일반 중독(`TARGET_HAS_BUFF=4`) 대상 피해율 +300‰를 지정한다. 명시 강화 10과 `viella-ee-plus10`에서 같은 팀 상태를 한 번만 공급한다. 각 정수 피해 대상의 현재 일반 중독을 확인하며, 산성독·DoT 증폭이나 기본 장비 HP 효과는 구현하지 않는다. 장비 효과의 사망·후발 진입·복수 제공자 동작은 관측하지 않았다.
 
+#750 이후 S1 협공 조건은 `ordinary-poison` 또는 `acid-poison`, +10 전용장비와 일반 장신구 1645는 `ordinary-poison`만 조회한다. 키메라 13과 글리시스 13은 일반 중독 및 기존 산성독 면역을 유지한다. 키메라 13은 `outerplane-bleed`를 포함한 `ordinary-bleed`도 막는다. 영원한 출혈의 실게임 면역은 미관측이다. 시치후샤 S2·S3는 GV903 `event_monster_buff_199/200/201`의 조건값 4에 따라 일반 중독만 읽는다. [#750](https://github.com/0xc0deab1e/BattleLab/issues/750) · [GV903 효과](https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json)
+
 ## D9 Find Weakness 부분 반영
 
 GV 1.11.801 원본 `2000108_chain_1_1`의 피해율 500‰와 활성 Break 조건을 반영했다. 첫 순번 Starter의 참가 공격 및 해당 WG 정산 뒤 살아 있는 아군 전체에 2턴 효과를 부여한다. D11.3에서는 상태 공통 규칙을 소비하므로 받은 아군의 기존 정수 피해 요청에 모두 적용한다. 접촉만 구현된 공격, 고정 피해와 DoT에는 증폭을 적용하지 않는다. 조건·지속시간은 합성 회귀로 확인했으며 실제 게임 동시 부여·중첩은 미확인이다.

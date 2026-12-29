@@ -1,0 +1,4 @@
+(status demiurge-saeran-permanent-punishment (category debuff) (duration permanent) (dispellable false)
+ (stacking replace) (ends_on_source_death true) (ends_on_holder_death true)
+ (periodic_damage punishment owner_turn_start source_attack 400 dynamic once)
+ (damage_rate_modifier outgoing (when (alive actor)) -300))

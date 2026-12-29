@@ -30,11 +30,24 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-defense-up",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-immortality",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-critical-down",
+        "outerplane/outerplane-critical-damage-down",
+        "outerplane/demiurge-saeran-punishment",
+        "outerplane/demiurge-saeran-permanent-punishment",
+        "outerplane/demiurge-saeran-boss-punishment"
       ],
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json",
         "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
         "https://kr.outerpedia.com/characters/demiurge-saeran",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
@@ -43,12 +56,12 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
-      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "baseline": "GV1.11.903, 공식 8/12 공지 및 형태 원본",
       "observations": [
         "observations/demiurge-saeran.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "전환 전 S1/버스트 정량 피해·해제·자해·추가 턴·초기화, S3 방어/치명 피해·팀 AP·자해, 죄업 중 일부 제약과 성장·장비; 체인 Companion (전환 전 지상·공중 3타 정량 및 WG·역할 피해, 전환 후 미지원)",
+      "scope": "일반형과 마신 형태의 피해·타격·버스트·체인, HP 0 일회 전환 및 모멸적인 시선, 응징·강화 역전, 성장·장비",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
@@ -59,10 +72,10 @@
       "omissions": [
         {
           "subject": "chain-wg",
-          "specification": "전환 후 체인 및 별도 협공 전용 타격",
-          "missing": "13005/13006 직접 타격 클립과 마신 전환 계약, 별도 협공 수치",
-          "required": "전환 후 형태 수명·별도 지원 행동 계약 및 확인된 원본",
-          "impact": "전환 전 체인만 정량화하고 확인되지 않은 형태·협공 수치는 적용하지 않음",
+          "specification": "별도 협공 전용 타격",
+          "missing": "별도 협공 수치",
+          "required": "별도 지원 행동 계약 및 확인된 원본",
+          "impact": "확인되지 않은 협공 수치는 적용하지 않음",
           "observation": "observations/demiurge-saeran.md"
         },
         {
@@ -70,14 +83,6 @@
           "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
           "missing": "장비 수치 조립·관측",
           "required": "장비 수치 조립·관측",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/demiurge-saeran.md"
-        },
-        {
-          "subject": "transform-before-defeat",
-          "specification": "HP가 0일 때 마신 전환, AP를 입장 기준 재설정, 효과/장비 갱신, 즉시 별도 공격과 스킬 세트",
-          "missing": "사망 전환/형태별 액션·스탯 초기화 계약과 형태 원본",
-          "required": "사망 전환/형태별 액션·스탯 초기화 계약과 형태 원본",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/demiurge-saeran.md"
         },
@@ -90,6 +95,68 @@
           "observation": "observations/demiurge-saeran.md"
         }
       ]
+    },
+    {
+      "id": "demiurge-saeran-punishment",
+      "kind": "status",
+      "name": "demiurge saeran punishment",
+      "file": "statuses/demiurge-saeran-punishment.battle",
+      "dependencies": [
+        "outerplane/demiurge-saeran-permanent-punishment"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV1.11.903",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "응징 2–4턴과 턴 시작 400‰ 피해",
+      "evidence": [{ "rule": "응징 지속시간·저항·피해 계수", "level": "SourceDerived" }],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-permanent-punishment",
+      "kind": "status",
+      "name": "demiurge saeran permanent punishment",
+      "file": "statuses/demiurge-saeran-permanent-punishment.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV1.11.903",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "전환 공격의 영구·해제 불가 응징",
+      "evidence": [{ "rule": "전환 공격 응징의 지속시간과 면역 무시", "level": "SourceDerived" }],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-boss-punishment",
+      "kind": "status",
+      "name": "demiurge saeran boss punishment",
+      "file": "statuses/demiurge-saeran-boss-punishment.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV1.11.903",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "보스 대상 추가 응징 피해",
+      "evidence": [{ "rule": "보스 대상 추가 응징", "level": "SourceDerived" }],
+      "limitations": [],
+      "omissions": []
     },
     {
       "id": "demiurge-saeran-sin",
