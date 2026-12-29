@@ -140,6 +140,24 @@ module internal NormalEquipment =
         let lowestHpAlly = { Target.create Allies with RankBy = Some(HpRatioStat, Lowest); Limit = Some 1 }
         let passives, damageRates =
             match definition.Effect with
+            | NormalEquipmentEffect.EventBurstDamage ->
+                [], damage (And(Compare(BurstLevel, GreaterOrEqual, number 1), Compare(BurstLevel, LessOrEqual, number 3)))
+            | NormalEquipmentEffect.EventOwnerBuffDamage ->
+                [], damage (Compare(StatusCount(EffectOwner, Buff), Greater, number 0))
+            | NormalEquipmentEffect.EventTargetUnbuffedDamage ->
+                [], damage (Compare(StatusCount(CurrentTarget, Buff), Equal, number 0))
+            | NormalEquipmentEffect.EventFrozenDamage ->
+                [], damage (HasStatus(CurrentTarget, "outerplane-freeze"))
+            | NormalEquipmentEffect.EventPoisonedDamage ->
+                // GV802 TARGET_HAS_BUFF=4 means ordinary poison, not the acid-poison
+                // variant even though both use the same periodic-damage family.
+                let ordinaryPoison =
+                    [ "laine-poison"; "core-fusion-notia-poison"; "shichifuja-poison" ]
+                    |> List.map (fun id -> HasStatus(CurrentTarget, id))
+                    |> List.reduce (fun a b -> Or(a, b))
+                [], damage ordinaryPoison
+            | NormalEquipmentEffect.EventBreakDamage ->
+                [], damage (IsBreakActive CurrentTarget)
             | NormalEquipmentEffect.Devotion | NormalEquipmentEffect.Encumbrance -> [], []
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)

@@ -15,6 +15,8 @@ const definitions = (effects = hit, prep = '') => `
     (status buff-b (category buff) (duration permanent))
     (status unique-a (category unique) (duration permanent))
     (status debuff-a (category debuff) (duration permanent))
+    (status laine-poison (category debuff) (duration owner_turn_end 2) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))
+    (status gnosis-viella-acid-poison (category debuff) (duration owner_turn_end 2) (periodic_damage poison owner_turn_start source_max_hp 360 dynamic once))
     (status defense-up (category buff) (duration permanent) (modifier defense rate 50% always dynamic))
     (status defense-flat (category buff) (duration permanent) (modifier defense flat 1000 always dynamic))
     (unit santa-sweetheart-luna (stats (speed 100) (max_hp 10000) (attack 1000))
@@ -43,10 +45,10 @@ function edit(inventory,file,fn) {
     row.source = JSON.stringify(data);
 }
 
-function account(inventory,id,slot) {
+function account(inventory,id,slot,star = 6) {
     const asset = slot === 'weapon' ? 201 : 207;
-    edit(inventory,'equipment.json',data => { data[id] = {...data[asset],grade:'unique',star:6}; });
-    edit(inventory,'enhance.json',data => { data.expCurves[`${slot}|unique|6`] = Array.from({length:11},(_,i)=>i*100); });
+    edit(inventory,'equipment.json',data => { data[id] = {...data[asset],grade:'unique',star}; });
+    edit(inventory,'enhance.json',data => { data.expCurves[`${slot}|unique|${star}`] = Array.from({length:11},(_,i)=>i*100); });
     edit(inventory,'equipment-passives.json',data => { data[id] = {textByTier:['opaque']}; });
     const itemId = slot === 'weapon' ? 301 : 308;
     edit(inventory,'user_item.json',({ItemList}) => {
@@ -185,4 +187,70 @@ export async function verifyDynamicGearDamage(run) {
         assert(results.length && results.every(row=>row.goalObservations[0].observed[0]===expect),JSON.stringify(results));
     }
     console.log('Dynamic gear damage: aliases, stages, live loss/buff/defense, source lifetime, Import and reassembly');
+    await verifyEventGearDamage(run);
+}
+
+// Focused cross-host checks for #712. Synthetic stat tables; item IDs and
+// stage magnitudes were checked against GV 1.11.802.
+export async function verifyEventGearDamage(run) {
+    for (const [id,slot,prep,effects] of [
+        [637,'weapon',buffSetup,hit],
+        [1645,'accessory','',[ '(targets chosen (apply laine-poison))',hit ].join(' ')]
+    ]) {
+        const equip=gear(id,4,slot);
+        const batch = (options,effect=effects) => run({op:'batch',
+            documents:docs(actor(options)+foe+attack,effect,prep)});
+        assert.deepEqual(damage(await batch(equip)),[1200]);
+        assert.deepEqual(damage(await batch('')),[1000]);
+        if(id===1645)
+            assert.deepEqual(damage(await batch(equip,effects.replace('laine-poison','gnosis-viella-acid-poison'))),[1000]);
+
+        const stochastic=actor('(critical_rate 50%) '+equip)+foe;
+        const rolled=effects.replace(' normal ',' roll ');
+        const result=await run({op:'analyze_conditions',mode:'exact',documents:docs(stochastic,rolled,prep),
+            horizon:{maxDepth:1},policy:{kind:'priorities',actors:[{actorId:'a',choices:[action()]}]},
+            goals:[goal('foe',18800)]});
+        assert.deepEqual(result.statistics.success,{numerator:'1',denominator:'2'});
+        const samples=new Set();
+        for (const seed of [1,2,3,4,5,6,7,8]) {
+            const documents=docs(stochastic+attack,rolled,prep).map(row=>({...row,source:row.source.replace('(seed 7)',`(seed ${seed})`)}));
+            samples.add(damage(await run({op:'batch',documents}))[0]);
+        }
+        assert.deepEqual([...samples].sort(),[1200,1700]);
+
+        const inventory=structuredClone(fixture.inventory);
+        const itemId=account(inventory,id,slot,5);
+        const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
+        const gearId=`outerplane-${slot}-${id}`;
+        assert.equal(imported.equipmentRanks[gearId].breakthrough,4);
+        assert(!imported.unsupported.includes(`equipment-passive/${id}`));
+        const candidate=await run({...fixture,inventory,actors:[fixture.actors[0]],
+            slots:[{actorId:'santa',slot,candidates:[itemId,null]}],
+            documents:docs('(fighter santa santa-sweetheart-luna blue (gauge 100))'+foe,effects,prep),
+            goals:[goal('foe',18800,'lte')],policy:{kind:'priorities',actors:[{actorId:'santa',choices:[action()]}]}});
+        assert.equal(candidate.candidates.length,2);
+        for(const row of candidate.candidates)
+            assert.equal(row.goalObservations[0].observed[0],row.assignment.some(x=>x.itemId===itemId)?'Yes':'No',JSON.stringify(row));
+        const remove=inventory => edit(inventory,'user_item.json',({ItemList})=>{
+            ItemList.find(x=>String(x.ItemUID)===itemId).CharUID=0;
+        });
+        const removed=structuredClone(inventory); remove(removed);
+        assert(!(await run({...removed,op:'import_outerplane'})).characters.find(r=>r.position===1).equipment.includes(gearId));
+
+        const opponent=await opponentSpecExample();
+        account(opponent.teamSpec.inventory,id,slot,5);
+        opponent.documents=docs('(fighter a target blue)'+opponent.teamSpec.actors.map(({actorId},i)=>
+            `(fighter ${actorId} santa-sweetheart-luna red ${i===0?'(gauge 100)':''})`).join(' '),effects,prep);
+        opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('a')]}));
+        opponent.goals=[goal('a',18800,'lte')];
+        const observations=result => {
+            assert(result.evaluation,JSON.stringify(result));
+            return result.evaluation.policies[0].results.map(r=>r.goalObservations[0].observed[0]);
+        };
+        const equipped=observations(await run(opponent));
+        assert(equipped.length && equipped.every(x=>x==='Yes'));
+        remove(opponent.teamSpec.inventory);
+        assert(observations(await run(opponent)).every(x=>x==='No'));
+    }
+    console.log('Event gear damage: Seed/Exact, ordinary poison identity, Import and reassembly');
 }

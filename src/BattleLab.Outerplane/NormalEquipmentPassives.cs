@@ -2,6 +2,12 @@ namespace BattleLab.Outerplane;
 
 public enum NormalEquipmentEffect
 {
+    EventBurstDamage = 69,
+    EventOwnerBuffDamage = 70,
+    EventTargetUnbuffedDamage = 71,
+    EventFrozenDamage = 72,
+    EventPoisonedDamage = 73,
+    EventBreakDamage = 74,
     Blitz = 67,
     Reliability = 0,
     Assurance,
@@ -83,9 +89,21 @@ public static class NormalEquipmentPassives
     private static readonly IReadOnlyList<int> SkillStartTiers = Array.AsReadOnly<int>([500, 625, 750, 875, 1000]);
     private static readonly IReadOnlyList<int> ControlTiers = Array.AsReadOnly<int>([150, 187, 225, 262, 300]);
 
+    private static readonly IReadOnlyList<int> EventDamageTiers = Array.AsReadOnly<int>([100, 125, 150, 175, 200]);
+
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.EventBurstDamage, "weapon", Array.AsReadOnly<int>([633]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventBurstDamage, "accessory", Array.AsReadOnly<int>([1650]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventOwnerBuffDamage, "weapon", Array.AsReadOnly<int>([637, 638]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventOwnerBuffDamage, "accessory", Array.AsReadOnly<int>([1642, 1649]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventTargetUnbuffedDamage, "weapon", Array.AsReadOnly<int>([639]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventTargetUnbuffedDamage, "accessory", Array.AsReadOnly<int>([1648]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventFrozenDamage, "accessory", Array.AsReadOnly<int>([1643]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventPoisonedDamage, "accessory", Array.AsReadOnly<int>([1645]), EventDamageTiers),
+        new(NormalEquipmentEffect.EventBreakDamage, "weapon", Array.AsReadOnly<int>([635]),
+            Array.AsReadOnly<int>([75, 90, 115, 130, 150])),
         new(NormalEquipmentEffect.Blitz, "weapon",
             Array.AsReadOnly<int>([17, 167, 317, 467, 617, 767, 92131, 92132, 92133, 93471, 93472, 93473]),
             Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
