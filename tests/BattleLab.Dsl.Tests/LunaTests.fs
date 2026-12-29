@@ -140,6 +140,10 @@ let whiteNightReductionIsRemovedAndRestoredByAbraxas () =
             | DamageResolved row when row.Context.TargetId = "u" -> Some(row.Context.Requested, row.HpLost)
             | _ -> None)
     eq [250, 250; 1000, 1000; 250, 250] hits
+    let s1Clips = result.Events |> List.choose (function
+        | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun t -> t.Action.ActorId="u" && t.Action.Choice.SkillId=s1) -> Some hit.ClipLandedHits
+        | _ -> None)
+    eq [Some 9L;Some 9L;Some 13L;Some 13L] s1Clips
 
 [<TestCase(1,4,0)>]
 [<TestCase(2,3,0)>]
@@ -555,6 +559,36 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
        (act actor heavens-fall {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+// GV903 explicitly binds the two forms to different S1 clips.
+[<TestCase(false,0,13)>]
+[<TestCase(false,1,13)>]
+[<TestCase(false,2,13)>]
+[<TestCase(false,3,15)>]
+[<TestCase(true,0,9)>]
+[<TestCase(true,1,9)>]
+[<TestCase(true,2,9)>]
+[<TestCase(true,3,15)>]
+let heavensFallFormSpecificClip polarNight (tier:int) (hitCount:int) =
+    for level in 1..5 do
+        let turns, transform = if polarNight then 2, "(act actor abraxas)" else 1, ""
+        let target = if tier=3 then "" else " enemy"
+        let burst = if tier=0 then "" else $" (burst {tier})"
+        let result = runCoefficient $"""
+          (unit coefficient-dummy (stats (speed 1) (max_hp 100000)) (element light)
+            (skill hold (input_targets none)))
+          (scenario (seed 89) (max_turns {turns})
+            (fighter actor demiurge-luna blue (gauge 100) (growth 5) (ap 300) (attack 1000)
+              (critical_rate 0%%) (critical_damage 100%%) (damage_increase 0%%) (levels (heavens-fall {level})))
+            (fighter enemy coefficient-dummy red (weakness_gauge 30))
+            {transform} (act actor heavens-fall {burst}{target}))"""
+        let trace = result.Events |> List.pick (function SkillUsed t when t.Action.Choice.SkillId=s1 -> Some t | _ -> None)
+        let hit = result.Events |> List.pick (function AttackHit h when h.Result.Context.Origin |> Option.exists (fun t -> t.Id=trace.Id) -> Some h | _ -> None)
+        eq (Some (int64 hitCount)) hit.ClipLandedHits
+        let factors = if tier=3 then [2025;2125;2275;2425;2625] else [1500;1600;1750;1900;2100]
+        let expected = (factors[level-1] * (if tier=2 then 1500 else 1000)) / 1000
+        eq expected hit.HpLost
+        eq (if level=1 then 29 else 28) result.State.Units["enemy"].WeaknessGauge.Value.Current
 
 [<TestCase(1,0,300)>]
 [<TestCase(2,0,310)>]

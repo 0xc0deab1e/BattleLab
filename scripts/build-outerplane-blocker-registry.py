@@ -654,6 +654,13 @@ def ledger(directory):
         target, scope, *_ = entry.fields
         entry.fields = (target, scope, "partial", "observation", contract, remaining, resolution, verification)
 
+    # GV903 exposes both Polar Night chain clips; keep the older audit sources
+    # and distinguish model quantification from actual combat observations.
+    add("chain-clip-demiurge-luna", 100, "demiurge-luna.md:GV903 극야 S1 및 체인 클립 (#751)",
+        "demiurge-luna", "백야/극야 체인 클립", "12005/12006", "partial", "observation",
+        "C6 confirmed form clip", "백야 2타/극야 4타 정량화; 실제 타격 및 난수 경계 미관측",
+        "OuterplaneD6LunaTests: 양 형태 Lv1–5, 복수 대상, HP/WG/AP", "OPB-chain-hit-selection")
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields
