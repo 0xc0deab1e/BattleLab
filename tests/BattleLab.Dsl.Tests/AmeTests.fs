@@ -34,6 +34,7 @@ let private support = """
 let private loadAme turns fighters =
     let content =
         [ yield Path.Combine(root,"units/mystic-sage-ame.battle")
+          yield Path.Combine(root,"equipment/mystic-sage-ame-ee.battle")
           for id in ["stun"; "attack-up"; "defense-down"; "ether-boost"] do
               yield Path.Combine(root, "statuses/outerplane-" + id + ".battle")
           yield Path.Combine(root,"statuses/outerplane-immortality.battle")
@@ -63,7 +64,8 @@ let private runCoefficient scenario =
     let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/mystic-sage-ame.battle")
-    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    let gearPath = Path.Combine(root, "equipment/mystic-sage-ame-ee.battle")
+    let content = [unitPath,File.ReadAllText unitPath; gearPath,File.ReadAllText gearPath] @ [for path in statuses -> path,File.ReadAllText path]
     BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 // #679 synthetic controls. Freeze blocks selection, not the start-of-turn bleed.
@@ -545,3 +547,115 @@ let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
     eq false (List.isEmpty found)
     for value in found do
         eq (bigint percent * value.Denominator) (100I * value.Numerator)
+
+let private darkGear rank =
+    match rank with
+    | -1 -> ""
+    | 0 -> "(equipment mystic-sage-ame-ee)"
+    | 11 -> "(equipment mystic-sage-ame-ee-plus10)"
+    | 12 -> "(equipment (mystic-sage-ame-ee (enhancement 10)) mystic-sage-ame-ee-plus10)"
+    | 13 -> "(equipment (mystic-sage-ame-ee (enhancement 9)) mystic-sage-ame-ee-plus10)"
+    | n -> $"(equipment (mystic-sage-ame-ee (enhancement {n})))"
+
+let private darkWitness = """
+(unit dark-witness (stats (speed 1) (max_hp 1000000) (defense 0) (attack 100))
+  (skill hold (input_targets none)))
+(unit dark-boss (combat_tags boss) (stats (speed 1) (max_hp 1000000) (defense 0) (attack 100))
+  (skill hold (input_targets none)))
+"""
+let private attackRequests (result: ScenarioResult) actor =
+    result.Events |> List.choose (function
+      | DamageCalculated row when row.SourceId = actor -> Some(row.TargetId, row.Clip.RequestedDamage)
+      | _ -> None)
+
+[<TestCase(-1,0)>]
+[<TestCase(0,170)>]
+[<TestCase(1,175)>]
+[<TestCase(2,180)>]
+[<TestCase(3,185)>]
+[<TestCase(4,191)>]
+[<TestCase(5,197)>]
+[<TestCase(6,203)>]
+[<TestCase(7,209)>]
+[<TestCase(8,216)>]
+[<TestCase(9,223)>]
+[<TestCase(10,230)>]
+[<TestCase(11,230)>]
+[<TestCase(12,230)>]
+[<TestCase(13,230)>]
+let ameDarkGearAppliesPerTargetAcrossRanks rank bonus =
+    let gear = darkGear rank
+    for assembled in [""; "(stat_source assembled) (speed 162) (max_hp 6526) (defense 1382) (effectiveness 0) (resilience 0) (penetration 0%) (critical_damage 150%) (damage_reduction 0%) (critical_damage_reduction 0%)"] do
+        let result = runCoefficient (darkWitness + $"""
+          (scenario (seed 41) (max_turns 1)
+            (fighter a mystic-sage-ame blue (growth 3) (gauge 100) (attack 100000)
+              (critical_rate 0%%) (damage_increase 0%%) {gear} {assembled})
+            (fighter d dark-witness red (element dark))
+            (fighter l dark-witness red (element light))
+            (fighter b dark-boss red (element dark))
+            (act a sacred-paw))""")
+        // S3 1200‰; 20% + 10×8% hits form one clip. The shared clip
+        // truncation correction preserves total requested damage.
+        // Dark advantage 1.2; boss bonus +500‰ in the ordinary rate.
+        let expected (rate:int) (advantage:int) =
+            bigint 120000 * bigint rate * bigint advantage / 1000000I
+        let wanted = Map.ofList ["d",expected (1000+bonus) 1200; "l",120000I
+                                 "b",expected (1000+bonus+(if rank < 0 then 0 else 500)) 1200]
+        let actual = attackRequests result "a" |> Map.ofList
+        if actual <> wanted then failwithf "Expected %A, got %A" wanted actual
+
+[<TestCase(-1,0)>]
+[<TestCase(0,170)>]
+[<TestCase(12,230)>]
+let ameDarkGearMandalaAndDirectKeepAdditionalDamageIndependent rank bonus =
+    let gear = darkGear rank
+    let expected = bigint 156000 * bigint (1000+bonus) / 1000I
+    for automatic in [false;true] do
+        let actions = if automatic then "(act a time-of-enlightenment) (act b hold)" else "(act a repent d)"
+        let result = runCoefficient (darkWitness + $"""
+          (scenario (seed 41) (max_turns {if automatic then 2 else 1})
+            (fighter a mystic-sage-ame blue (growth 3) (gauge 100) (attack 100000)
+              (critical_rate 0%%) (damage_increase 0%%) {gear})
+            (fighter b dark-witness blue (gauge 99) (speed 100) (attack 200000))
+            (fighter d dark-witness red (element dark))
+            {actions})""")
+        eq [("d",expected)] (attackRequests result "a")
+        eq 20000 (result.Events |> List.sumBy (function
+            | DamageResolved d when d.Context.TargetId = "d" && d.Context.Profile.Kind = AdditionalDamage -> d.HpLost
+            | _ -> 0))
+        if automatic then
+            eq (Rational.ofInt (if rank=12 then 25 else 0)) result.State.Units["b"].Gauge
+
+[<TestCase(-1,0)>]
+[<TestCase(12,230)>]
+let ameDarkGearAppliesToChainRecipients rank bonus =
+    let gear = darkGear rank
+    let result = runCoefficient (darkWitness + $"""
+      (unit chain-quiet (stats (speed 1) (max_hp 1000000))
+        (skill chain-strike (input_targets none) (selectable false) (skill_class attack)
+          (effect hit (targets enemies (integer_damage 1 normal)))))
+      (chain_opener chain-open (chain_cost 50) (member_count 4) (member_skill chain-strike) (normal_turn_only true))
+      (scenario (seed 41) (max_turns 1) (team_cp blue 50)
+         (enable_chain chain-open (openers a) (members a b c f))
+         (fighter a mystic-sage-ame blue (growth 3) (gauge 100) (attack 100000)
+            (critical_rate 0%%) (damage_increase 0%%) {gear})
+         (fighter b chain-quiet blue)
+         (fighter c chain-quiet blue)
+         (fighter f chain-quiet blue)
+         (fighter d dark-witness red (element dark))
+         (fighter l dark-witness red (element light))
+         (act a chain-open b c f a))""")
+    // Ame's finishing chain coefficient 1200‰, one hit.
+    eq (Map.ofList ["d",bigint 144000 * bigint (1000+bonus) / 1000I; "l",120000I])
+        (attackRequests result "a" |> Map.ofList)
+
+[<Test>]
+let ameDarkGearDoesNotApplyToUnrelatedWearer () =
+    let result = runCoefficient (darkWitness + """
+      (unit wrong-wearer (element light) (stats (speed 100) (attack 10000) (max_hp 100000))
+        (skill strike (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+      (scenario (seed 41) (max_turns 1)
+        (fighter a wrong-wearer blue (gauge 100) (equipment (mystic-sage-ame-ee (enhancement 10))))
+        (fighter d dark-witness red (element dark))
+        (act a strike d))""")
+    eq [("d",12000I)] (attackRequests result "a")
