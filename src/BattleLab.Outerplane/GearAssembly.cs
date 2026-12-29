@@ -59,7 +59,7 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             {
                 (10002, 4) or (10107, 5) => null,
                 (10003, 4) => key + "/unquantified-critical",
-                (10209, 6) => key + "/dynamic-and-automatic-area",
+                (10209, 6) => key + "/automatic-area",
                 _ => key
             };
         if (identity.Slot == "exclusive" && identity.Stars == 6 && identity.Id == character.EffectiveDefinitionId &&
@@ -67,14 +67,14 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
         return key;
     }
 
-    private static readonly int[] LunaDarkDamageRates = [170, 175, 180, 185, 191, 197, 203, 209, 216, 223, 230];
+    private static readonly int[] ExclusiveDarkDamageRates = [170, 175, 180, 185, 191, 197, 203, 209, 216, 223, 230];
 
     private static bool HasLiveMainOption(CharacterInstance character, EquipmentIdentity identity,
         int id, string buff, Option active, int level) =>
-        identity is { Id: 2000119, Slot: "exclusive", Stars: 6 } && character.EffectiveDefinitionId == 2000119 &&
-        id == 20119 && buff == "BID_CEQUIP_MAIN_DMG_LIGHT" && level is >= 0 and <= 10 &&
+        identity is { Slot: "exclusive", Stars: 6 } && character.EffectiveDefinitionId == identity.Id &&
+        (identity.Id, id) is ((2000110, 20110) or (2000119, 20119)) && buff == "BID_CEQUIP_MAIN_DMG_LIGHT" && level is >= 0 and <= 10 &&
         active is { Stat: "ST_DMG_BOOST", Apply: "OAT_RATE", CombatOnly: true, TargetElement: "CET_DARK" } &&
-        active.Value == LunaDarkDamageRates[level];
+        active.Value == ExclusiveDarkDamageRates[level];
 
     private void ReadItem(CharacterInstance character, EquipmentDefinition definition, ItemInstance item)
     {

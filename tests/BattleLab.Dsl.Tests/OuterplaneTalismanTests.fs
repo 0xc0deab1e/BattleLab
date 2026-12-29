@@ -61,6 +61,35 @@ let private ap id (state: BattleState) = state.Units[id].ActionPoints
 let private apChanges actor events =
     events |> List.choose (function ActionPointsChanged(id, before, after) when actor = id -> Some (before, after) | _ -> None)
 
+[<TestCase("dynamic", 1, 0, 0, 30)>]
+[<TestCase("dynamic", 2, 10, 0, 39)>]
+[<TestCase("dynamic", 2, 10, 195, 200)>]
+[<TestCase("split", 2, 10, 0, 0)>]
+[<TestCase("support", 2, 10, 0, 0)>]
+[<TestCase("automatic", 2, 10, 0, 0)>]
+let mageCharmUsesTheFinishedAttackScope skill enemyCount enhancement initialAp finalAp =
+    let enemies = [1..enemyCount] |> List.map (fun id -> $"(fighter x{id} dummy red)") |> String.concat " "
+    let result =
+        sources ["mages-charm"] [] $"""
+        {fixture}
+        (unit scope-probe (stats (speed 100) (max_hp 10000) (attack 100))
+          (skill dynamic (skill_class attack) (input_targets none)
+            (effect strike (targets enemies
+              (with_damage_policy (scope area) (integer_damage 1000 normal (hit 500 2 reuse))))))
+          (skill split (skill_class attack) (input_targets enemies 2)
+            (effect strike (targets chosen (integer_damage 1000 normal))))
+          (skill support (skill_class non_attack) (input_targets none) (damage_policy area allow_revival)
+            (effect recovery (targets allies (heal 10))))
+          (skill automatic (skill_class non_attack) (input_targets none)
+            (effect follow (targets self (follow_up dynamic)))))
+        (scenario (seed 2) (max_turns 1)
+          (fighter a scope-probe blue (gauge 100) (ap {initialAp}) (max_ap 200)
+            (equipment (talisman-mages-charm (stars 6) (enhancement {enhancement}))))
+          {enemies} (act a {skill}{if skill = "split" then " x1 x2" else ""}))"""
+        |> Scenario.run |> ok
+    eq finalAp (ap "a" result.State)
+    eq (if finalAp = initialAp then [] else [initialAp, finalAp]) (apChanges "a" result.Events)
+
 let private cpChanges events =
     events |> List.choose (function ChainPointsChanged("blue", before, after) -> Some (before, after) | _ -> None)
 

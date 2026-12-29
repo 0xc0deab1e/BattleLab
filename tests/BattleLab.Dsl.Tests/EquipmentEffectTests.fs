@@ -285,11 +285,13 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             // The canonical gear documents and legacy fallbacks use different route markers.
                             // SummerEmberTests, SantaSweetheartLunaTests and DianneTests replay the
                             // damage and simultaneous-input equivalence of their respective routes.
+                            // AmeTests likewise verifies actual per-recipient damage for both routes.
                             let existingTrigger (trigger: EffectAst.Trigger) =
                                 match definition.Id, trigger.Id with
                                 | ("summer-knights-dream-ember" | "santa-sweetheart-luna"), ("ee-main-canonical" | "ee-main-legacy")
                                 | "dianne", ("dianne-ee-dark-equipped" | "dianne-ee-dark-legacy")
-                                | "demiurge-luna", ("luna-ee-dark-equipped" | "luna-ee-dark-legacy") -> false
+                                | "demiurge-luna", ("luna-ee-dark-equipped" | "luna-ee-dark-legacy")
+                                | "mystic-sage-ame", ("ame-ee-dark-equipped" | "ame-ee-dark-legacy") -> false
                                 | _ -> true
                             // These two exact operations are idempotent when repeated
                             // adjacently. Each also has a dedicated damage/response replay.

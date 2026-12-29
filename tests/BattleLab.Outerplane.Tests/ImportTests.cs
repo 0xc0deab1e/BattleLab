@@ -254,6 +254,7 @@ public sealed class ImportTests
     [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5, 10)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 0)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 1)]
+    [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 5)]
     [TestCase(2000110, 20110, "mystic-sage-ame-ee", "ST_KILL_AP", 6, 10)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 0)]
     [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6, 1)]
@@ -304,7 +305,7 @@ public sealed class ImportTests
         Assert.That(unsupported.Contains(uniqueStat), Is.EqualTo(stars != 6));
         if (characterId is 2000110 or 2000119)
         {
-            Assert.That(unsupported.Contains("ST_DMG_BOOST"), Is.EqualTo(characterId == 2000110));
+            Assert.That(unsupported, Does.Not.Contain("ST_DMG_BOOST"));
             Assert.That(unsupported, Does.Not.Contain($"multi-tier-passive/{characterId}"));
         }
 
@@ -317,6 +318,15 @@ public sealed class ImportTests
         stats.Remove(apStat);
         Assert.That(stats.ToJsonString(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
             "the target-specific rate must not also be included in assembled flat combat stats");
+        if (characterId == 2000110)
+        {
+            var changed = buffs["BID_CEQUIP_MAIN_DMG_LIGHT"]![enhancement]!;
+            changed["targetElement"] = "CET_FIRE";
+            files["buffs.json"] = buffs.ToJsonString();
+            var incompatible = ImportRows(files)[characterId];
+            Assert.That(incompatible.GetProperty("unsupported").EnumerateArray().Select(x => x.GetString()),
+                Does.Contain("ST_DMG_BOOST"), "unmatched source option must keep its warning");
+        }
     }
 
     [TestCase(10002, 4, 0, null)]
@@ -326,8 +336,8 @@ public sealed class ImportTests
     [TestCase(10003, 4, 10, "/unquantified-critical")]
     [TestCase(10107, 5, 0, null)]
     [TestCase(10107, 5, 10, null)]
-    [TestCase(10209, 6, 0, "/dynamic-and-automatic-area")]
-    [TestCase(10209, 6, 10, "/dynamic-and-automatic-area")]
+    [TestCase(10209, 6, 0, "/automatic-area")]
+    [TestCase(10209, 6, 10, "/automatic-area")]
     [TestCase(10999, 5, 0, "")]
     public void MultiTierTalismanCoverageKeepsOnlyTheUnimplementedScope(int gearId, int stars, int level, string? gap)
     {

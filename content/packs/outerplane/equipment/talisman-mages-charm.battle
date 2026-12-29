@@ -1,6 +1,6 @@
 ; GV 1.11.801: BID_OOPART_AP_{4,5,6}_03; SKILL_FINISH / CASTER_SKILL_RANGE_ALL.
-; Limit to selected skills with positive area metadata. C4/D4 and automated
-; attack eligibility are tracked separately; no target-count inference.
+; GV 1.11.802 (10209) retains AP 30/39 for 6 stars.
+; Selected skills use the executed attack scope. Automatic skill eligibility is unverified.
 (equipment talisman-mages-charm
   (display_name Mage's Charm)
   (passive (equipment talisman-mages-charm (stars 4))

@@ -20,6 +20,7 @@ import { verifyServerWorkspace } from './verify-server-workspace.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
 import { verifyCombatContributions } from './verify-combat-contributions.mjs';
 import { verifyDomineTransfer } from './verify-domine-transfer.mjs';
+import { verifyAmeDarkGear } from './verify-ame-dark-gear.mjs';
 import { verifyChimeraCritical } from './verify-chimera-critical.mjs';
 import { verifyNormalEquipment, verifyNormalEquipmentPersistence } from './verify-normal-equipment.mjs';
 
@@ -79,6 +80,7 @@ try {
     const wasm = request => page.evaluate(request => testClient.request(request), request);
     await (await import('./verify-receiver-marking.mjs')).verifyReceiverMarking(native, async request => (await wasm(request)).response);
     console.log(await verifyDomineTransfer(native, async request => (await wasm(request)).response));
+    console.log(await verifyAmeDarkGear(native, async request => (await wasm(request)).response));
     console.log(await verifyChimeraCritical(native, async request => (await wasm(request)).response));
     await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await (await import('./verify-opponent-specs.mjs')).verifyOpponentSpecs(native, async request => (await wasm(request)).response);
