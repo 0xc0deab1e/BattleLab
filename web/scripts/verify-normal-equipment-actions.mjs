@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { nativeRuntime } from './native-runtime.mjs';
 import { opponentSpecExample } from './verify-opponent-specs.mjs';
+import { verifyNormalEquipmentCounterGauge } from './verify-normal-equipment-counter-gauge.mjs';
 
 // Synthetic parties; all amounts are GV802's listed tier values, not in-game observations.
 const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
@@ -131,6 +132,15 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
             assert.deepEqual(report.statistics.success, fraction(amount), JSON.stringify({id,tier,report}));
         }
     }
+    for(const [tier,amount] of [300,375,450,525,600].entries()){
+        const docs=scenario(fighter('a',equipped(649,tier)),'',1);
+        const report=await exact(docs,goal('a','cooldown','eq',3,'ultimate'));
+        assert.deepEqual(report.statistics.success, fraction(amount), JSON.stringify({id:649,tier,report}));
+    }
+    const festivalOff=await single(649,4,'(act a basic (burst 1) foe)');
+    assert.deepEqual(byId(festivalOff,'a').cooldowns,{second:3,ultimate:4});
+    assert.equal(activations(festivalOff,'a',gearId(649)),0);
+    await verifyFestivalRecuperation(run, scenario, fighter, basic, batch);
     // The second selected action belongs to the wearer only if Alacrity granted an extra turn.
     // The enemy starts at AG 99 so ordinary speed alone cannot deliver another wearer turn.
     for(const [tier,amount] of [60,75,90,105,120].entries()){
@@ -242,6 +252,7 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
     assert(noWarm.evaluation.policies[0].results.every(row=>row.goalObservations[0].observed[0]==='No'));
     opponent.teamSpec.inventory=originalOpponentInventory;
     await verifyGaugeGear(run, opponent, candidateRequest);
+    await verifyNormalEquipmentCounterGauge(native, peers);
     console.log('Normal equipment actions: tier probabilities, CT, extra turn, skill gauge, activation limits and Import/reassembly');
 }
 
@@ -432,4 +443,56 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const native=nativeRuntime('Release');
     try { await verifyNormalEquipmentActions(native.request); }
     finally { native.close(); }
+}
+
+async function verifyFestivalRecuperation(run, scenario, fighter, basic, batch) {
+    let witness;
+    for (const seed of [0,1,2,3,4,5,6,7]) {
+        const result=await batch(scenario(fighter('a',equipped(649,4)),basic,1,seed));
+        if(activations(result,'a',gearId(649))===1) {
+            assert.deepEqual(byId(result,'a').cooldowns,{second:2,ultimate:3});
+            const finish=result.events.findIndex(e=>e.kind==='action_finished'&&e.data.actorId==='a');
+            const proc=result.events.findIndex(e=>e.kind==='effect_activated'&&e.data.triggerId===`equipment/${gearId(649)}/passive`);
+            assert(finish>=0&&proc>finish,JSON.stringify(result.events.filter(e=>e.kind==='action_finished'||e.kind==='effect_activated')));
+            witness=seed; break;
+        }
+    }
+    assert.notEqual(witness,undefined);
+    const festival=source=>{
+        const inventory=equipmentInventory(source);
+        for(const file of ['equipment.json','equipment-passives.json'])
+            update(inventory,file,data=>{data[649]=data[771];});
+        update(inventory,'user_item.json',({ItemList})=>{ItemList.find(x=>x.ItemUID===301).ItemID=649;});
+        return inventory;
+    };
+    const inventory=festival(fixture.inventory);
+    const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(r=>r.position===1);
+    assert.equal(imported.equipmentRanks[gearId(649)].breakthrough,4);
+    assert(!imported.unsupported.includes('equipment-passive/649'));
+    const remove=inventory=>update(inventory,'user_item.json',({ItemList})=>{ItemList.find(x=>x.ItemUID===301).CharUID=0;});
+    const off=structuredClone(inventory);remove(off);
+    assert(!(await run({...off,op:'import_outerplane'})).characters.find(r=>r.position===1).equipment.includes(gearId(649)));
+    const candidates=await run({...fixture,inventory,mode:'exact',seeds:undefined,actors:[fixture.actors[0]],
+        slots:[{actorId:'santa',slot:'weapon',candidates:['301',null]}],
+        documents:[{file:'festival-recovery.battle',source:units.replace('(unit probe ','(unit santa-sweetheart-luna ')+
+            `(scenario (seed ${witness}) (max_turns 1) (fighter santa santa-sweetheart-luna blue (gauge 100)) (fighter foe idle red))`}],
+        goals:[goal('santa','cooldown','eq',3,'ultimate')],
+        policy:{kind:'priorities',actors:[{actorId:'santa',choices:[{skillId:'basic',burstLevel:0,targets:['foe']}]}]}});
+    assert.equal(candidates.candidates.length,2);
+    // Exact candidate result is conditional: equipment makes the 60% outcome possible.
+    const present=candidates.candidates.find(row=>row.assignment.some(x=>x.itemId==='301'));
+    const absent=candidates.candidates.find(row=>!row.assignment.some(x=>x.itemId==='301'));
+    assert(present&&absent,JSON.stringify(candidates));
+    assert.notDeepEqual(present.goalObservations,absent.goalObservations,JSON.stringify(candidates));
+    const opponent=await opponentSpecExample();
+    opponent.teamSpec.inventory=festival(opponent.teamSpec.inventory);
+    opponent.documents=[{file:'festival-recovery-opponent.battle',source:units.replace('(unit probe ','(unit santa-sweetheart-luna ')+
+        `(scenario (seed ${witness}) (max_turns 1) (fighter a idle blue) ${opponent.teamSpec.actors.map(({actorId},i)=>`(fighter ${actorId} santa-sweetheart-luna red (gauge ${i===0?100:0}))`).join(' ')})`}];
+    opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[{skillId:'basic',burstLevel:0,targets:['a']}]}));
+    opponent.goals=[goal('r1','cooldown','eq',3,'ultimate')];
+    opponent.mode='exact';
+    const on=await run(opponent);
+    remove(opponent.teamSpec.inventory);
+    const without=await run(opponent);
+    assert.notDeepEqual(on.evaluation.policies[0].results.map(r=>r.goalObservations),without.evaluation.policies[0].results.map(r=>r.goalObservations));
 }

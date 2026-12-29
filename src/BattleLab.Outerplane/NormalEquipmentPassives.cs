@@ -2,6 +2,7 @@ namespace BattleLab.Outerplane;
 
 public enum NormalEquipmentEffect
 {
+    VeronicaSpecialTraining = 95,
     EventBurstDamage = 69,
     EventOwnerBuffDamage = 70,
     EventTargetUnbuffedDamage = 71,
@@ -89,7 +90,8 @@ public enum NormalEquipmentEffect
     Punishment = 77,
     IrregularInspection = 80,
     BladeSharpening = 81,
-    ShiningBarrel = 82
+    ShiningBarrel = 82,
+    VanityAggression = 83
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -161,6 +163,8 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Payoff, "accessory",
             Array.AsReadOnly<int>([1035, 1185, 1335, 1485, 1635, 1785, 93171, 93172, 93173]),
             Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
+        new(NormalEquipmentEffect.VanityAggression, "accessory",
+            Array.AsReadOnly<int>([1798, 93301, 93302, 93303]), Array.AsReadOnly<int>([200, 250, 300, 350, 400])),
         new(NormalEquipmentEffect.Daring, "accessory",
             Array.AsReadOnly<int>([1040, 1190, 1340, 1490, 1640, 1790, 93221, 93222, 93223]),
             Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
@@ -174,7 +178,7 @@ public static class NormalEquipmentPassives
             Array.AsReadOnly<int>([1800, 93321, 93322, 93323]),
             Array.AsReadOnly<int>([100, 125, 150, 175, 200])),
         new(NormalEquipmentEffect.Militarism, "weapon",
-            Array.AsReadOnly<int>([25, 175, 325, 475, 625, 775, 92211, 92212, 92213]),
+            Array.AsReadOnly<int>([25, 175, 325, 475, 625, 646, 775, 92211, 92212, 92213]),
             Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
         new(NormalEquipmentEffect.Reliability, "weapon",
             Array.AsReadOnly<int>([22, 172, 322, 472, 622, 772, 92181, 92182, 92183, 93481, 93482, 93483]),
@@ -185,6 +189,8 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Momentum, "weapon",
             Array.AsReadOnly<int>([5, 155, 305, 455, 605, 755, 92011, 92012, 92013]),
             Array.AsReadOnly<int>([50, 60, 75, 85, 100])),
+        new(NormalEquipmentEffect.Recuperation, "weapon",
+            Array.AsReadOnly<int>([649]), Array.AsReadOnly<int>([300, 375, 450, 525, 600])),
         new(NormalEquipmentEffect.Recuperation, "weapon",
             Array.AsReadOnly<int>([21, 171, 321, 471, 621, 771, 92191, 92192, 92193]),
             Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
@@ -212,6 +218,9 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.AmbitionDetermination, "accessory",
             Array.AsReadOnly<int>([1794, 93261, 93262, 93263]),
             Array.AsReadOnly<int>([75, 90, 115, 130, 150])),
+        new(NormalEquipmentEffect.VeronicaSpecialTraining, "accessory",
+            Array.AsReadOnly<int>([1646]),
+            Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
         new(NormalEquipmentEffect.WarmUp, "accessory",
             Array.AsReadOnly<int>([1662]),
             Array.AsReadOnly<int>([50, 62, 75, 87, 100])),
@@ -337,7 +346,7 @@ public static class NormalEquipmentPassives
         // BID_FESTIVAL_UO_ACC_1 uses ST_BUFF_CHANCE despite the critical damage tooltip.
         new(NormalEquipmentEffect.LostHpEffectiveness, "accessory", Array.AsReadOnly<int>([1653]), LostHpTiers),
         new(NormalEquipmentEffect.Splendor, "accessory",
-            Array.AsReadOnly<int>([1032, 1182, 1332, 1482, 1632, 1782, 93161, 93162, 93163]),
+            Array.AsReadOnly<int>([1032, 1182, 1332, 1482, 1632, 1654, 1782, 93161, 93162, 93163]),
             Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
         new(NormalEquipmentEffect.Reincarnation, "accessory",
             Array.AsReadOnly<int>([1019, 1169, 1319, 1469, 1619, 1769, 93091, 93092, 93093]),

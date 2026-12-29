@@ -232,6 +232,7 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
+            | NormalEquipmentEffect.VanityAggression -> [], damage (HasCombatTag(CurrentTarget, Irregular))
             | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
             | NormalEquipmentEffect.AmbitionPrecision ->
                 // User-adopted provisional wearer stat (see #741 source conflict).
@@ -498,6 +499,8 @@ module internal NormalEquipment =
                         Source = Owner
                         Condition = Some(And(EventHasSingleTarget, EventSkillClassifiedAs AttackSkill))
                         Limit = PerAction 1 })
+            | NormalEquipmentEffect.VeronicaSpecialTraining ->
+                recoveryPassive (gaugeTrigger OnCounterSkillFinished Owner AnySubject None (Activation.perTurns 1 1))
             | NormalEquipmentEffect.Vanguard ->
                 recoveryPassive (fun amount ->
                     let barrier = ForTargets(self, ApplyDefined("outerplane-normal-gear-vanguard", scaledStat Actor Attack amount))
