@@ -2,6 +2,7 @@ namespace BattleLab.Outerplane;
 
 public enum NormalEquipmentEffect
 {
+    VeronicaSpecialTraining = 95,
     EventBurstDamage = 69,
     EventOwnerBuffDamage = 70,
     EventTargetUnbuffedDamage = 71,
@@ -82,8 +83,7 @@ public enum NormalEquipmentEffect
     Punishment = 77,
     IrregularInspection = 80,
     BladeSharpening = 81,
-    ShiningBarrel = 82,
-    VeronicaSpecialTraining = 95
+    ShiningBarrel = 82
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
