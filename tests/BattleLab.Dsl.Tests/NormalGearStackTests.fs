@@ -203,6 +203,21 @@ let internalStackPolicyCannotBeOverriddenByAuthoredStatus () =
     | Error diagnostic -> eq "Reserved normal equipment stack status ID" diagnostic.Message
     | Ok _ -> Assert.Fail("Authored status collides with a normal equipment stack policy")
 
+[<TestCase(0, 10)>]
+[<TestCase(1, 12)>]
+[<TestCase(2, 15)>]
+[<TestCase(3, 17)>]
+[<TestCase(4, 20)>]
+let eventMindEyeVariantsUseTheirOwnTiersAndFiveStackCap tier amount =
+    for id in ["outerplane-weapon-479"; "outerplane-weapon-645"] do
+        let one = play (scenario (gear id tier) "repeated" 1)
+        eq 1 (stackCount "a" "minds-eye" one)
+        eq (Rational.ofDecimal(0.1m + decimal amount / 1000m)) (stat "a" CriticalRateStat one)
+        let capped = play (scenario (gear id tier) "wait" 11)
+        eq 5 (stackCount "a" "minds-eye" capped)
+        eq (Rational.ofDecimal(0.1m + decimal (5 * amount) / 1000m)) (stat "a" CriticalRateStat capped)
+        eq 0 (stackCount "b" "minds-eye" capped)
+
 [<TestCase(0, 20)>]
 [<TestCase(1, 25)>]
 [<TestCase(2, 30)>]
@@ -235,21 +250,21 @@ let bladeSharpeningIsAttackRateAtTurnStartAndCapsAtEight tier amount =
 
 [<Test>]
 let eventStackFamiliesApplyInDifferentPhasesAndRemainIndependent () =
-    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-645 (breakthrough 4)))"
     let source = scenario both "wait" 1
     match Scenario.prepare (Dsl.load "event-turn.battle" source |> ok) |> ok |> Scenario.advance |> ok with
     | InputRequired decision ->
         let actor = decision.Action.State.Units["a"]
         eq (Rational.ofDecimal 0.14m) (EffectiveStats.value decision.Action.State actor CriticalRateStat)
-        eq false (actor.Statuses.ContainsKey "outerplane-normal-stack-minds-eye-60")
+        eq false (actor.Statuses.ContainsKey "outerplane-normal-stack-minds-eye-20")
         eq true (actor.Statuses.ContainsKey "outerplane-normal-stack-irregular-inspection-40")
     | step -> failwithf "Expected an action decision, got %A" step
     let endState = play source
-    eq (Rational.ofDecimal 0.20m) (stat "a" CriticalRateStat endState)
+    eq (Rational.ofDecimal 0.16m) (stat "a" CriticalRateStat endState)
     let capped = play (scenario both "wait" 7)
     eq 5 (stackCount "a" "irregular-inspection" capped)
     eq 5 (stackCount "a" "minds-eye" capped)
-    eq (Rational.ofDecimal 0.6m) (stat "a" CriticalRateStat capped)
+    eq (Rational.ofDecimal 0.4m) (stat "a" CriticalRateStat capped)
     let attack = play (scenario (gear "outerplane-accessory-1644" 4) "hit" 10)
     let damage = attack.Events |> List.choose (function DamageResolved item -> Some item.HpLost | _ -> None)
     eq [for n in 1..10 -> 100 + min n 8 * 5] damage
@@ -264,7 +279,7 @@ let skippedOwnTurnStacksButEnemyTurnAndAbsentActionDoNot () =
       (unit idle (stats (speed 1) (max_hp 1000))
         (skill hit (slot 1) (input_targets enemies 1) (effect strike (targets chosen (damage 1)))))
       """
-    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-479 (breakthrough 4)))"
     let result = play (unitWithSkip + $"""
         (scenario (seed 42) (max_turns 2)
           (fighter a striker blue (gauge 100) {both})
@@ -284,7 +299,7 @@ let eventStacksAreRemovedOnDeathAndNotOnReassemblyOfOriginalScenario () =
         (skill defeat (slot 1) (input_targets enemies 1)
           (effect end (targets chosen (defeat fixture)))))
       """
-    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-479 (breakthrough 4)))"
     let result = play (definitions + $"""
       (scenario (seed 42) (max_turns 2)
         (fighter a stacker blue (gauge 100) {both})
@@ -304,3 +319,69 @@ let eventStacksAreRemovedOnDeathAndNotOnReassemblyOfOriginalScenario () =
     let fresh = Scenario.run baseline |> ok
     eq 0 (stackCount "a" "irregular-inspection" fresh)
     eq 0 (stackCount "a" "minds-eye" fresh)
+
+[<TestCase(0, 10)>]
+[<TestCase(1, 12)>]
+[<TestCase(2, 15)>]
+[<TestCase(3, 17)>]
+[<TestCase(4, 20)>]
+let shiningBarrelUsesResilienceRateAndNeverEffectiveness tier amount =
+    let equipment = gear "outerplane-accessory-1651" tier
+    let source = scenario equipment "repeated" 1
+    match Scenario.prepare (Dsl.load "barrel.battle" source |> ok) |> ok |> Scenario.advance |> ok with
+    | InputRequired decision ->
+        let actor = decision.Action.State.Units["a"]
+        eq (Rational.ofInt 120) (EffectiveStats.value decision.Action.State actor ResilienceStat)
+        eq (Rational.ofInt 150) (EffectiveStats.value decision.Action.State actor EffectivenessStat)
+    | step -> failwithf "Expected an action decision, got %A" step
+    let once = play source
+    eq 1 (stackCount "a" "shining-barrel" once)
+    eq (Rational.ofDecimal(120m * (1m + decimal amount / 1000m))) (stat "a" ResilienceStat once)
+    eq (Rational.ofInt 150) (stat "a" EffectivenessStat once)
+    let capped = play (scenario equipment "wait" 7)
+    eq 5 (stackCount "a" "shining-barrel" capped)
+    eq (Rational.ofDecimal(120m * (1m + decimal (5 * amount) / 1000m))) (stat "a" ResilienceStat capped)
+    eq (Rational.ofInt 150) (stat "a" EffectivenessStat capped)
+    eq 0 (stackCount "b" "shining-barrel" capped)
+
+[<Test>]
+let shiningBarrelAndMindEyeStackIndependentlyAndAreRemovedAtDeath () =
+    let both = "(equipment (outerplane-accessory-1651 (breakthrough 4)) (outerplane-weapon-479 (breakthrough 4)))"
+    let result = play (scenario both "wait" 7)
+    eq 5 (stackCount "a" "shining-barrel" result)
+    eq 5 (stackCount "a" "minds-eye" result)
+    eq (Rational.ofInt 132) (stat "a" ResilienceStat result)
+    eq (Rational.ofDecimal 0.20m) (stat "a" CriticalRateStat result)
+    let definitions = """
+      (unit stacker (stats (speed 100) (max_hp 1000) (attack 100))
+        (skill wait (slot 1) (input_targets none)))
+      (unit killer (stats (speed 1) (max_hp 1000) (attack 100))
+        (skill defeat (slot 1) (input_targets enemies 1)
+          (effect end (targets chosen (defeat fixture)))))
+      """
+    let defeated = play (definitions + $"""
+      (scenario (seed 42) (max_turns 2)
+        (fighter a stacker blue (gauge 100) {both})
+        (fighter reserve stacker blue (speed 1))
+        (fighter b killer red (gauge 100))
+        (act a wait) (act b defeat a))
+      """)
+    eq true defeated.State.Units["a"].IsDead
+    eq 0 (stackCount "a" "shining-barrel" defeated)
+    eq 0 (stackCount "a" "minds-eye" defeated)
+    let skipped = play ("""
+      (status fixture-skip (blocks_action true))
+      (unit stacker (stats (speed 100) (max_hp 1000))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply fixture-skip))))
+        (skill wait (slot 1) (input_targets none)))
+      (unit idle (stats (speed 1) (max_hp 1000))
+        (skill hit (slot 1) (input_targets enemies 1) (effect strike (targets chosen (damage 1)))))
+      """ + $"""
+      (scenario (seed 42) (max_turns 2)
+        (fighter a stacker blue (gauge 100) {both})
+        (fighter b idle red (gauge 100))
+        (act b hit a))
+      """)
+    eq true (skipped.Events |> List.exists (function ActionSkipped(turn, ActionBlocked) when turn.ActorId = "a" -> true | _ -> false))
+    eq 0 (stackCount "a" "shining-barrel" skipped)
+    eq 0 (stackCount "a" "minds-eye" skipped)

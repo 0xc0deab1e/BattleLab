@@ -90,6 +90,9 @@ const stackGoal = (actorId, name) => ({ name: 'equipment grants one stack',
 async function verifyEventStackAssembly(run) {
     const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
     for (const [id, slot, stars, stackId] of [
+        [479, 'weapon', 4, 'minds-eye-20'],
+        [645, 'weapon', 5, 'minds-eye-20'],
+        [1651, 'accessory', 5, 'shining-barrel-20'],
         [1641, 'accessory', 5, 'irregular-inspection-40'],
         [1644, 'accessory', 5, 'blade-sharpening-50']
     ]) {
@@ -151,17 +154,39 @@ export async function verifyNormalGearStacks(native, peers = []) {
     assert.deepEqual(unit(maturity, 'a').effectiveStats.attack, rational(140));
     assert.deepEqual(damage(maturity), [108,116,124,132,140,140,140]);
 
-    const eventBoth = await batch('(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))', '', 'wait', 7);
+    const eventBoth = await batch('(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-645 (breakthrough 4)))', '', 'wait', 7);
     stacks(eventBoth, 'a', 'outerplane-normal-stack-irregular-inspection-40', 5);
-    stacks(eventBoth, 'a', 'outerplane-normal-stack-minds-eye-60', 5);
-    assert.deepEqual(unit(eventBoth, 'a').effectiveStats.criticalRate, rational(3, 5));
+    stacks(eventBoth, 'a', 'outerplane-normal-stack-minds-eye-20', 5);
+    assert.deepEqual(unit(eventBoth, 'a').effectiveStats.criticalRate, rational(2, 5));
     const eventBlade = await batch('(equipment (outerplane-accessory-1644 (breakthrough 4)))', '', 'hit', 10);
     stacks(eventBlade, 'a', 'outerplane-normal-stack-blade-sharpening-50', 8);
     assert.deepEqual(unit(eventBlade, 'a').effectiveStats.attack, rational(140));
     assert.deepEqual(damage(eventBlade), [105,110,115,120,125,130,135,140,140,140]);
+    const eventMind = await batch('(equipment (outerplane-weapon-479 (breakthrough 1)))', '', 'repeated', 1);
+    stacks(eventMind, 'a', 'outerplane-normal-stack-minds-eye-12', 1);
+    assert.deepEqual(unit(eventMind, 'a').effectiveStats.criticalRate, rational(14, 125));
+
+    const barrelOne = await batch('(equipment (outerplane-accessory-1651 (breakthrough 4)))', '', 'repeated', 1);
+    stacks(barrelOne, 'a', 'outerplane-normal-stack-shining-barrel-20', 1);
+    assert.deepEqual(unit(barrelOne, 'a').effectiveStats.resilience, rational(612, 5));
+    assert.deepEqual(unit(barrelOne, 'a').effectiveStats.effectiveness, rational(150));
+    const barrelCap = await batch('(equipment (outerplane-accessory-1651 (breakthrough 4)) (outerplane-weapon-479 (breakthrough 4)))', '', 'wait', 7);
+    stacks(barrelCap, 'a', 'outerplane-normal-stack-shining-barrel-20', 5);
+    stacks(barrelCap, 'a', 'outerplane-normal-stack-minds-eye-20', 5);
+    assert.deepEqual(unit(barrelCap, 'a').effectiveStats.resilience, rational(132));
+    assert.deepEqual(unit(barrelCap, 'a').effectiveStats.effectiveness, rational(150));
+    const barrelExact = await run({
+        op: 'analyze_conditions', mode: 'exact', horizon: {maxDepth: 1},
+        documents: documents('(equipment (outerplane-accessory-1651 (breakthrough 4)))', '', 'wait', 1),
+        policy: {kind: 'priorities', actors: [{actorId: 'a', choices: [{skillId: 'wait', burstLevel: 0, targets: []}]}]},
+        goals: [stackGoal('a', 'shining-barrel-20')]
+    });
+    assert.deepEqual(barrelExact.statistics.successLowerBound, rational(1));
+    assert.deepEqual(barrelExact.statistics.successUpperBound, rational(1));
+
     const eventExact = await run({
         op: 'analyze_conditions', mode: 'exact', horizon: {maxDepth: 1},
-        documents: documents('(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))', '', 'wait', 1),
+        documents: documents('(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-645 (breakthrough 4)))', '', 'wait', 1),
         policy: {kind: 'priorities', actors: [{actorId: 'a', choices: [{skillId: 'wait', burstLevel: 0, targets: []}]}]},
         goals: [{name: 'Guaranteed inspection stack', condition: {kind: 'compare',
             metric: {kind: 'state', actorId: 'a', field: 'status_stacks', statusId: 'outerplane-normal-stack-irregular-inspection-40'},

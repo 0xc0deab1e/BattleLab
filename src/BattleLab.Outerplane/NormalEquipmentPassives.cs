@@ -72,7 +72,8 @@ public enum NormalEquipmentEffect
     RecklessnessBlessing,
     Encumbrance = 68,
     IrregularInspection = 80,
-    BladeSharpening = 81
+    BladeSharpening = 81,
+    ShiningBarrel = 82
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -246,6 +247,11 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.MindsEye, "weapon",
             Array.AsReadOnly<int>([9, 159, 309, 459, 609, 759, 92051, 92052, 92053, 93361, 93362, 93363]),
             Array.AsReadOnly<int>([30, 37, 45, 52, 60])),
+        // GV802/GV904 structured rows declare ten; the in-game description
+        // checked by the user specifies five. Keep identical skill-finish semantics.
+        new(NormalEquipmentEffect.MindsEye, "weapon",
+            Array.AsReadOnly<int>([479, 645]),
+            Array.AsReadOnly<int>([10, 12, 15, 17, 20])),
         new(NormalEquipmentEffect.SwordDance, "weapon",
             Array.AsReadOnly<int>([16, 166, 316, 466, 616, 647, 766, 92121, 92122, 92123]),
             Array.AsReadOnly<int>([500, 625, 750, 875, 1000])),
@@ -264,6 +270,10 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.BladeSharpening, "accessory",
             Array.AsReadOnly<int>([1644]),
             Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
+        // In-game description specifies Resilience, not the structured ST_BUFF_CHANCE.
+        new(NormalEquipmentEffect.ShiningBarrel, "accessory",
+            Array.AsReadOnly<int>([1651]),
+            Array.AsReadOnly<int>([10, 12, 15, 17, 20])),
         new(NormalEquipmentEffect.Resonance, "weapon",
             Array.AsReadOnly<int>([18, 168, 318, 468, 618, 768, 92141, 92142, 92143]),
             Array.AsReadOnly<int>([150, 187, 225, 262, 300])),

@@ -24,6 +24,9 @@ public sealed class NormalGearStackImportTests
     }
 
     [TestCase(759, "weapon", 6, "minds-eye-60")]
+    [TestCase(479, "weapon", 4, "minds-eye-20")]
+    [TestCase(645, "weapon", 5, "minds-eye-20")]
+    [TestCase(1651, "accessory", 5, "shining-barrel-20")]
     [TestCase(1641, "accessory", 5, "irregular-inspection-40")]
     [TestCase(1644, "accessory", 5, "blade-sharpening-50")]
     public void GearOptimizationReassemblesNewStackPolicyAndUnequippedBaseline(
