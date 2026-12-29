@@ -1,6 +1,6 @@
 import type { OpponentTeamSpecResult } from '../contracts/protocol';
 import type { LobbyRun } from './pvpRecord';
-import { modelCoverageSummary, opponentCoverage, type AllyCoverage } from './pvpCoverage';
+import { modelCoverageSummary, opponentCoverage, type AllyCoverage, type ComparisonSideCoverage } from './pvpCoverage';
 
 export function ModelCoverageSummary({allies,runs}:{allies?:AllyCoverage;runs:readonly LobbyRun[]}){
     const value=modelCoverageSummary(allies,runs);
@@ -13,12 +13,12 @@ export function ModelCoverageSummary({allies,runs}:{allies?:AllyCoverage;runs:re
         <small>실제 게임의 모든 효과가 검증되었다는 뜻이 아니며, 탐색 누락/불완전 수치와 별개입니다.</small>
     </div>;
 }
-export function AllyModelCoverage({allies}:{allies?:AllyCoverage}){
-    return <details><summary>평가 당시 아군 모델 적용 근거</summary>
-        {!allies?<p>저장된 아군 모델 메타데이터 없음 · 확인 불가</p>:allies.map(row=><div key={row.position}>
-            <p>아군 {row.position}번 자리 · {row.source==='manual'?'수동 모델 입력 · 실제 장비 효과 확인 불가':'Import 근거'}</p>
+export function AllyModelCoverage({allies,label='아군'}:{allies?:AllyCoverage;label?:string}){
+    return <details><summary>평가 당시 {label} 모델 적용 근거</summary>
+        {!allies?<p>저장된 {label} 모델 메타데이터 없음 · 확인 불가</p>:allies.map(row=><div key={row.position}>
+            <p>{label} {row.position}번 자리 · {row.source==='manual'?'수동 모델 입력 · 실제 장비 효과 확인 불가':'Import 근거'}</p>
             {row.source==='imported'&&<>
-                <p>미지원 효과: {row.unsupported.length?row.unsupported.join(' · '):'보고된 항목 없음'}</p>
+                <p>{row.virtualEquipment?'기존 Import 미지원 효과(가상 장비 재조립 미확인):':'미지원 효과:'} {row.unsupported.length?row.unsupported.join(' · '):'보고된 항목 없음'}</p>
                 {(row.incomplete||row.metadataIncomplete||row.diagnostics.length>0)&&<p>모델 미확인 · {row.incomplete?'부분 조립/스킬 입력 · ':''}{row.metadataIncomplete?'메타데이터 일부 확인 불가 · ':''}{row.diagnostics.join(' · ')}</p>}
             </>}
         </div>)}
@@ -35,5 +35,25 @@ export function OpponentModelCoverage({candidate}:{candidate:OpponentTeamSpecRes
                 slot.unsupported.join(' · '):'보고된 항목 없음'}
                 {slot.diagnostics===undefined?' · 진단 확인 불가':slot.diagnostics.length?' · 조립 진단 '+slot.diagnostics.join(' · '):''}</p>)}
         </>}
+    </div>;
+}
+
+export function ComparisonModelCoverage({coverage}:{coverage?:ComparisonSideCoverage}){
+    function summary(rows:AllyCoverage|undefined){
+        if(!rows)return '메타데이터 없음 · 확인 불가';
+        const imported=rows.filter(row=>row.source==='imported');
+        const unsupported=imported.filter(row=>row.unsupported.length>0&&!row.virtualEquipment).length;
+        const known=imported.filter(row=>!row.virtualEquipment&&!row.metadataIncomplete).length;
+        const unknown=rows.filter(row=>row.source==='manual'||row.incomplete||row.metadataIncomplete||row.diagnostics.length>0).length;
+        return `확인된 미지원 효과 ${known||unsupported?unsupported+'자리':'확인 불가'} · 모델 미확인 ${unknown}자리 (평가 당시 유효 Import 근거 ${known}/${rows.length}자리)`;
+    }
+    return <div aria-label="평가 당시 모델 적용 범위" className="muted">
+        <p>아군 {summary(coverage?.allies)}</p>
+        <AllyModelCoverage allies={coverage?.allies}/>
+        {coverage?.publicOpponent?<p>상대는 공개 부분 모델 · 실제 전투 전체 미검증</p>:<>
+            <p>상대 {summary(coverage?.opponents)}</p>
+            <AllyModelCoverage allies={coverage?.opponents} label="상대"/>
+        </>}
+        <small>모델 적용 범위는 탐색 누락·미산정 피해와 별개입니다.</small>
     </div>;
 }

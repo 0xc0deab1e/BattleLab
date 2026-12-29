@@ -277,6 +277,12 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         const breakthroughRow = results.locator('tbody tr').nth(2);
         const breakthroughDamage = await hpLost(breakthroughRow);
         assert.deepEqual([initialDamage, grownDamage, breakthroughDamage], [282, 602, 304]);
+        for (const row of [before,after,breakthroughRow]) {
+            const coverage=row.getByLabel('평가 당시 모델 적용 범위');
+            await coverage.getByText(/아군 확인된 미지원 효과/).waitFor();
+            await coverage.getByText('평가 당시 아군 모델 적용 근거',{exact:true}).click();
+            await coverage.getByText(/아군 1번 자리 · Import 근거/).waitFor();
+        }
         const search = spec.getByLabel('장비 성장 대안 찾기', { exact: true });
         await search.locator('summary').first().click();
         await field('무기 +0', search).check();

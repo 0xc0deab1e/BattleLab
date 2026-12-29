@@ -9,12 +9,14 @@ import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
 import { remainingCost, combinedInvestmentCost, specialInvestmentLabel, type SkillCostTier, type SkillInvestment, type SpecialInvestment } from './growthCost';
 import { growthTableSource, useGrowthTable } from './useGrowthTable';
 import { originalSkillLevels, patchSkillLevels } from './training';
+import { captureComparisonCoverage, type ComparisonSideCoverage } from './pvpCoverage';
+import { ComparisonModelCoverage } from './ModelCoveragePanel';
 
 export type BattleCandidate = { name: string; actor: Participant;
     evidence: 'snapshot' | 'projection' | 'experiment'; actions?: Draft['actions']; skillInvestment?: SkillInvestment[]; projectionBase?: Participant; specialInvestments?: SpecialInvestment[]; unpricedSpecial?: boolean };
 type Anchor = { lineup: Draft; content: Document[]; actor: BattleCandidate };
 export type ComparisonBattle = { run?: Run; error?: string };
-type Result = ComparisonBattle & { candidate: BattleCandidate; goal?: GoalResult };
+type Result = ComparisonBattle & { candidate: BattleCandidate; goal?: GoalResult; coverage: ComparisonSideCoverage };
 const types = { snapshot: '계정 조립 기반', projection: '공개 표로 계산한 가상 성장', experiment: '가상 전투 설정' };
 const sameSlot = (a: Participant, b: Participant) => a.id === b.id && a.team === b.team;
 // New registered definitions may extend the catalog, but nothing in the captured
@@ -93,7 +95,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         if (!catalog || !contentReady || !versionCompatible) return;
         setFailure(''); setResults(undefined); setCandidates([]); setUseEditedPlan(false); setSkillTargets({});
         if (baseActor && baseActor.definition !== actor.definition) setSkillTier('');
-        setAnchor({ content: catalog.documents, lineup: draft, actor: { name: '기준', actor, evidence: evidence(actor) } });
+        setAnchor({ content: catalog.documents, lineup: structuredClone(draft), actor: { name: '기준', actor, evidence: evidence(actor) } });
     }
     function add(candidate?: BattleCandidate) {
         if (!anchor || !catalog || !validAnchor || candidates.length >= 6) return;
@@ -109,7 +111,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             }
             // Subsequent editor changes must not modify a captured candidate.
             actions = actions?.map(row => ({ ...row }));
-            const candidate = { ...next, actions };
+            const candidate = structuredClone({ ...next, actions });
             generateScenario(withCandidate(candidate)!, catalog, reserved);
             setCandidates(rows => [...rows, candidate]); setName(''); setFailure(''); setResults(undefined);
         } catch (error) { setFailure((error as Error).message); }
@@ -137,8 +139,10 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         setRunning(true); setFailure(''); setResults(undefined); setGoalInput(undefined);
         try {
             const entries = [anchor.actor, ...candidates].map(candidate => {
-                const scenario = generateScenario(withCandidate(candidate)!, catalog, reserved);
-                return { candidate, documents: [...catalog.documents, scenario] };
+                const evaluatedDraft = withCandidate(candidate)!;
+                const scenario = generateScenario(evaluatedDraft, catalog, reserved);
+                return { candidate, documents: [...catalog.documents, scenario],
+                    coverage: captureComparisonCoverage(evaluatedDraft.participants, candidate.actor.team, false, evaluatedDraft.mode) };
             });
             const conditions: GoalRequest | undefined = evaluate && sheet.goals.length ? {
                 op: 'analyze_conditions', mode: 'exact', conditionResult: 'goal_only', documents: entries[0].documents,
@@ -149,7 +153,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             for (const row of entries) {
                 const battle = await simulate(row.documents);
                 const goal = conditions && await analyze({ ...conditions, documents: row.documents });
-                evaluated.push({ candidate: row.candidate, ...battle, goal });
+                evaluated.push({ candidate: row.candidate, ...battle, goal, coverage: row.coverage });
             }
             setGoalInput(conditions); setResults(evaluated);
         } catch (error) { setFailure((error as Error).message); }
@@ -263,9 +267,9 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
             {tableError && <p role="alert">{tableError}</p>}
         </details>}
         {results && <section aria-label="성장 전투 비교 결과" aria-live="polite">
-            <table className="run-compare-table"><thead><tr><th>구성</th><th>첫 행동 / 본인 스킬</th><th>가한 HP 피해</th><th>최종 HP · AP / 결과</th>
+            <table className="run-compare-table"><thead><tr><th>구성</th><th>첫 행동 / 본인 스킬</th><th>가한 HP 피해</th><th>최종 HP · AP / 결과</th><th>모델 적용 범위</th>
                 {goalInput && <th>목표 성공 확률 범위</th>}{hasCostRows && <th>{hasSpecialCandidates ? '재료 · 골드 / 부족량' : '교본 · 골드 / 부족량'}</th>}<th>상세</th></tr></thead><tbody>
-                {results.map(({ candidate, run: battle, error, goal }, i) => {
+                {results.map(({ candidate, run: battle, error, goal, coverage }, i) => {
                     const actions = battle?.events.filter(event => event.kind === 'action_started').flatMap(event => actionOf(event) ?? []);
                     const own = actions?.filter(action => action.actor === candidate.actor.id);
                     const firstAction = actions?.[0];
@@ -288,6 +292,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             {(candidate.skillInvestment || candidate.specialInvestments) && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
                         <td>{final ? final.hp + '/' + final.maxHp + ' · ' + final.actionPoints + ' AP' : '—'} / {battle?.outcome?.kind === 'victory' ?
                             battle.outcome.team + ' 승리' : battle?.outcome?.kind === 'ongoing' ? '턴 한도' : battle ? '무승부' : '실행 실패'}</td>
+                        <td><ComparisonModelCoverage coverage={coverage}/></td>
                         {goalInput && <td>{stats && 'successLowerBound' in stats ?
                             ratio(stats.successLowerBound) + ' ~ ' + ratio(stats.successUpperBound) : '미확인'}</td>}
                         {hasCostRows && <td>{i === 0 ? '강화 없음 · 비용 0' : costs ? <>
@@ -303,7 +308,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                         <td>{error && <details><summary>실패 원인</summary>{error}</details>}{i > 0 && first?.run && battle && <Button type="button" size="compact" onClick={() =>
                             open({ kind: 'comparison', runs: [first.run!, battle],
                                 basis: hasAlternativePlan(candidate) ? 'growth_and_plan' : undefined,
-                                goal: goalInput, verdicts: goalInput ? [first.goal, goal] : undefined })}>
+                                goal: goalInput, verdicts: goalInput ? [first.goal, goal] : undefined, modelCoverage: [first.coverage, coverage] })}>
                             기준과 A/B 비교</Button>}
                             {draftReady && validAnchor && <Button type="button" size="compact" variant="outline" disabled={busy || running} onClick={() => {
                                 const lineup = withCandidate(candidate);

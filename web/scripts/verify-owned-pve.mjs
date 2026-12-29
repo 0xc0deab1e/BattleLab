@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { browserHost } from './execution-hosts.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
+import { lobbyFixture } from './pvp-lobby-fixture.mjs';
+import { lobbyImport,parsePvpLobby } from '../src/scenario-builder/pvpLobby.ts';
 
 const fixture = {
     version: 1, seed: '44', limit: '3', teams: ['my-team', 'other'],
@@ -17,7 +19,7 @@ const fixture = {
         equipmentRanks: { 'eternal-ee': { enhancement: 10 } }, immunity: [], restrictions: [],
         imported: { version: { schema: 2, resource: 'synthetic-test', hash: 'test' }, evidence: 'FormulaDerived',
             progress: { earnedLevel: 100, effectiveLevel: 100, maximumLevel: 100, transcendence: 3, displayStars: 3, plusSteps: 0 },
-            definitionId: 1, effectiveDefinitionId: 1, gear: [], complete: true, diagnostics: [], assumptions: [], unsupported: [] } },
+            definitionId: 1, effectiveDefinitionId: 1, gear: [], complete: true, diagnostics: [], assumptions: [], unsupported: ['equipment-passive/754', 'trust-combat-effects'] } },
         { id: 'attacker', definition: 'aer', team: 'my-team', stats: { growth: '3', speed: '240', max_hp: '10000' },
             element: '', levels: {}, equipment: [], immunity: [], restrictions: [] }
     ]
@@ -53,16 +55,29 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         await field('PvE 후보 이름', panel).fill('마법형 왼쪽');
         await button('현재 PvE 아군 담기', panel).click();
         await panel.getByText(/eternal \(보유 조립\)/).waitFor();
-        const swapped = { ...fixture, participants: [...fixture.participants].reverse() };
+        const swapped = { ...fixture, participants: [...fixture.participants].reverse().map(actor => actor.imported ?
+            {...actor, imported: {...actor.imported, unsupported: []}} : actor) }; // same battle inputs, distinct Import coverage
         await load(swapped);
         await field('PvE 후보 이름', panel).fill('비마법형 왼쪽');
         await button('현재 PvE 아군 담기', panel).click();
         const readDraft = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')));
         const original = await readDraft();
+        await field('PvE 비교 목표', panel).selectOption('victory');
+        await button('보유 편성 PvE 비교 실행', panel).click();
+        const victoryRegion = page.getByRole('region', {name:'보유 편성 PvE 결과'});
+        await victoryRegion.getByLabel('모델상 격파 판정').nth(1).waitFor();
+        assert.equal(await victoryRegion.getByText(/경로 수는 승률이 아닙니다/).count(),2);
+        await field('PvE 비교 목표', panel).selectOption('break');
         await button('보유 편성 PvE 비교 실행', panel).click();
         const result = page.getByRole('region', { name: '보유 편성 PvE 결과' });
         await result.getByText('보스 WG 60/60', { exact: true }).nth(1).waitFor();
         assert.equal(await result.getByText('보스 WG 60/60', { exact: true }).count(), 2);
+        const coverage = result.getByLabel('평가 당시 모델 적용 범위');
+        await coverage.nth(0).getByText(/확인된 미지원 효과 1자리/).waitFor();
+        await coverage.nth(1).getByText(/확인된 미지원 효과 0자리/).waitFor();
+        await coverage.nth(0).getByText('평가 당시 아군 모델 적용 근거',{exact:true}).click();
+        await coverage.nth(0).getByText(/equipment-passive\/754.*trust-combat-effects/).waitFor();
+        await coverage.nth(0).getByText(/수동 모델 입력/).waitFor();
         assert.deepEqual(await readDraft(), original);
         await button('첫 PvE 후보와 기보 A/B', result).click();
 
@@ -74,6 +89,11 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         }
         const doc = await exported();
         const { runs } = doc;
+        assert.deepEqual(doc.modelCoverage[0].allies[0].unsupported,['equipment-passive/754','trust-combat-effects']);
+        assert.deepEqual(doc.modelCoverage[1].allies[1].unsupported,[]);
+        assert(!JSON.stringify(doc.modelCoverage).includes('synthetic-test'));
+        assert(!JSON.stringify(doc.modelCoverage).includes('attacker'));
+        assert(doc.modelCoverage.every(x=>x.publicOpponent));
         for (const [i, [expectWg, openingId, participantOrder]] of [
             [60, 'shichifuja-very-hard-left-mage', ['mage', 'attacker']],
             [60, 'shichifuja-very-hard-left-non-mage', ['attacker', 'mage']]
@@ -118,7 +138,9 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         await button('작업공간').click();
         await button('PvE 편성 비교', workspace).click();
         await button('원본 작업 열기', workspace).click();
-        const reopen = (await exported()).runs;
+        const reopened = await exported();
+        const reopen = reopened.runs;
+        assert.deepEqual(reopened.modelCoverage,doc.modelCoverage);
         const persisted = values => values.map(({ documents, events, checkpoints, outcome }) => ({ documents, events, outcome,
             checkpoints: checkpoints.map(point => ({ ...point, state: { ...point.state,
                 units: point.state.units.map(({ combatTags, ...unit }) => unit) } })) }));
@@ -152,6 +174,63 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
             const normalized = await page.evaluate(async x => (await import('/src/execution/client.ts')).comparableResponse(x), reply);
             assert.deepEqual(response, normalized);
         }
+        // The victory predicate alone calls an unfinished battle a failed goal. With both
+        // team predicates, it is not falsely classified as a lost battle; unquantified
+        // contacts remain unknown even if the model has a nominal winner.
+        const cases = await page.evaluate(async location => {
+            const { quantifiedVictoryGoal, pveVictorySummary } = await import('/src/scenario-builder/pveVictoryModel.ts');
+            const { WasmExecutionClient, ServerExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+            const client = new (location === 'wasm' ? WasmExecutionClient : ServerExecutionClient)();
+            try {
+                const out = [];
+                for (const [name, hit] of [['win','(damage 150)'],['break-loss','(wg_damage 10)'],['limit','(damage 1)'],['unquantified','(attack_contact)']]) {
+                    const documents=[{file:'victory-fixture.battle',source:`(unit hero (stats (speed 100) (max_hp 100)) (skill hit (input_targets enemies 1) (effect hit (targets chosen ${hit}))))
+(unit boss (stats (speed 200) (max_hp 100)) (passive (trigger retaliation break_entered any 1 (target owner) (targets enemies (damage 150)))) (skill slam (input_targets enemies 1) (effect hit (targets chosen (damage 150)))))
+(scenario (seed 42) (max_turns 1) (fighter a hero blue (gauge 101)) (fighter b boss red (weakness_gauge 10)) (act a hit b))`}];
+                    const requests=['blue','red'].map(teamId=>({op:'analyze_conditions',mode:'seed',documents,horizon:{maxDepth:1},goals:[quantifiedVictoryGoal(teamId)],budget:{maxNodes:1200}}));
+                    const replies=[];
+                    for(const request of requests) replies.push((await client.request(request)).response);
+                    const batch=(await client.request({op:'batch',documents})).response;
+                    if(!batch.ok||replies.some(x=>!x.ok)) throw Error(JSON.stringify({batch,replies}));
+                    out.push({name,requests,replies:replies.map(comparableResponse),batch:comparableResponse(batch),documents,
+                        summary:pveVictorySummary(replies[0].data,replies[1].data)});
+                }
+                return out;
+            } finally {await client.close();}
+        },location);
+        for(const [i,row] of cases.entries()) {
+            assert.deepEqual([row.summary.wins,row.summary.losses,row.summary.unresolved,row.summary.unquantified],
+                [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,1,1]][i]);
+            const normalize=async reply=>page.evaluate(async r=>(await import('/src/execution/client.ts')).comparableResponse(r),reply);
+            for(const [j,request] of row.requests.entries()) assert.deepEqual(row.replies[j],await normalize(await native(request)));
+            assert.deepEqual(row.batch,await normalize(await native({op:'batch',documents:row.documents})));
+            const events=row.batch.data.events;
+            assert.equal(events.some(e=>e.kind==='break_entered'),row.name==='break-loss');
+            assert.deepEqual(row.batch.data.outcome, i===0?{kind:'victory',team:'blue'}:i===1?{kind:'victory',team:'red'}:{kind:'ongoing'});
+        }
+        // Real synthetic Import reassembly: change only a text-only deferred passive
+        // ID; the underlying weapon options and assembled battle stats stay equal.
+        const {lobby,tables}=lobbyFixture();
+        const edit=(name,fn)=>{const file=tables.find(d=>d.file===name),data=JSON.parse(file.source);fn(data);file.source=JSON.stringify(data);};
+        edit('equipment.json',data=>{data['754']={...data['201'],name:'Deferred weapon (synthetic)'};});
+        edit('equipment-passives.json',data=>{data['754']={name:'Destruction',textByTier:['single-target max-HP damage effect (model fixture)']};});
+        const control=lobbyImport(parsePvpLobby(JSON.stringify(lobby))[0],tables,1);
+        lobby.PVPMatchInfo.MatchList[0].ItemList[0].find(item=>item.ItemID===201).ItemID=754;
+        const omitted=lobbyImport(parsePvpLobby(JSON.stringify(lobby))[0],tables,1);
+        const a=await native(control), b=await native(omitted);
+        assert(a.ok&&b.ok,JSON.stringify({a:a.error,b:b.error}));
+        const [supported,deferred]=[a,b].map(reply=>reply.data.characters[0]);
+        assert.deepEqual(supported.stats,deferred.stats);
+        assert(!supported.unsupported.includes('equipment-passive/754'));
+        assert(deferred.unsupported.includes('equipment-passive/754'));
+        const importedCoverage=await page.evaluate(async ({a,b})=>{
+            const {ownedParticipant}=await import('/src/scenario-builder/draft.ts');
+            const {captureComparisonCoverage}=await import('/src/scenario-builder/pvpCoverage.ts');
+            return [a,b].map(reply=>captureComparisonCoverage([ownedParticipant(reply.characters[0],reply.version,'blue',true)],'blue',true));
+        },{a:a.data,b:b.data});
+        assert(!importedCoverage[0].allies[0].unsupported.includes('equipment-passive/754'));
+        assert(importedCoverage[1].allies[0].unsupported.includes('equipment-passive/754'));
+        console.log('PvE victory',location,cases.map(row=>[row.name,row.summary.wins,row.summary.losses,row.summary.unresolved]));
         console.log('Owned PvE', location, 'Shichifuja WG 60/60 in both lineups; four models match Native; workspace reopens and source draft stays intact.');
     } finally { await page.close(); }
 }
