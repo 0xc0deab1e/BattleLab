@@ -1,6 +1,7 @@
-import type { OpponentTeamSpecResult } from '../contracts/protocol';
+import type { OpponentTeamSpecResult, OpponentWitness } from '../contracts/protocol';
 import { modelCoverageSummary, opponentCoverage } from '../scenario-builder/pvpCoverage';
-import { comparisonRecords, isPvpComparison, recordRuns, type PvpRecord } from '../scenario-builder/pvpRecord';
+import { comparisonRecords, isPvpComparison, recordRuns, type PvpRecord, type ActualResult, type ObservedActor, type ObservedSkill, type LobbyRun } from '../scenario-builder/pvpRecord';
+import { forms } from '../scenario-builder/scenarioMatrixModel';
 import { seedCounts, type SeedCounts } from '../scenario-builder/pvpSamples';
 import type { StoredEntry, WorkspaceRepository, WorkspaceRow } from './repository';
 
@@ -26,13 +27,15 @@ type ReviewEvidence =
     | { kind:'seed'; requested:number; counts?:SeedCounts }
     | { kind:'stratified'; samples:number; mass:StrataEvidence['mass'] }
     | { kind:'missing'; reason:string };
+type Match = 'match'|'different'|'unknown';
+type FirstAction = {path:'win'|'loss';actor?:ObservedActor;skill?:ObservedSkill;actorMatch?:Match;skillMatch?:Match};
 type World = { opponentPolicy:string; allyPolicy:string; hypothesis:string; profile:string; engine?:string;
-    evidence:ReviewEvidence; modelGap:boolean; omissions:string[] };
+    evidence:ReviewEvidence; modelGap:boolean; omissions:string[]; firstActions:FirstAction[] };
 
-export type ReviewStatus = 'contradiction'|'possible'|'mixed'|'unresolved'|'missing_prediction'|'unknown'|'not_played'|'missing_outcome';
+export type ReviewStatus = 'contradiction'|'possible'|'mixed'|'unresolved'|'missing_prediction'|'unknown'|'not_played'|'missing_outcome'|'condition_unknown'|'condition_different';
 type ReviewRow = {
     id:string; name:string; capture:string; actual:Outcome|undefined; note:string|undefined;
-    selected:string; status:ReviewStatus; conditionalMismatch:boolean;
+    selected:string; status:ReviewStatus; conditionalMismatch:boolean; matchCondition:ActualResult['matchCondition']; firstActor?:ObservedActor; firstSkill?:ObservedSkill;
     worlds:World[]; expected:number; missing:number;
     coverage?:ReturnType<typeof modelCoverageSummary>;
     exactKey:string; inputKey?:string; duplicateOf?:string; sameInputRecords:number;
@@ -74,7 +77,54 @@ function reviewEvidence(row:Evidence, mode:'exact'|'seed'|'stratified', requeste
     if(mode==='stratified'&&evidence.kind==='initial_gauge_analysis') return {kind:'stratified',samples:evidence.samples,mass:evidence.mass};
     return {kind:'missing',reason:'저장한 실행 방식과 증거가 일치하지 않음'};
 }
-function reviewWorlds(record:PvpRecord){
+// Slot metadata is read only from the frozen input definitions, using the DSL's
+// own form syntax. Missing/ambiguous definitions or slots remain unknown.
+function skillSlots(record:PvpRecord) {
+    const mappings=new Map<string, Map<string,ObservedSkill|undefined>|undefined>();
+    for(const doc of record.documents) {
+        try {
+            for(const unit of forms(doc.source).filter(form=>form.words[0]==='unit')) {
+                const id=unit.words[1];
+                if(mappings.has(id)) { mappings.set(id,undefined); continue; }
+                const skills=new Map<string,ObservedSkill|undefined>();
+                mappings.set(id,skills);
+                for(const skill of unit.children.filter(form=>form.words[0]==='skill')) {
+                    const id=skill.words[1],slots=skill.children.filter(form=>form.words[0]==='slot');
+                    const slot=slots.length===1&&slots[0].words.length===2?slots[0].words[1]:undefined;
+                    skills.set(id,!skills.has(id)&&/^[123]$/.test(slot??'')?Number(slot) as ObservedSkill:undefined);
+                }
+            }
+        } catch { /* The stored witness can still identify an actor. No slot inference. */ }
+    }
+    return mappings;
+}
+
+function compareWitness(path:FirstAction['path'],witness:OpponentWitness,run:LobbyRun,
+    actual:ActualResult,slots:ReturnType<typeof skillSlots>):FirstAction {
+    const action=witness.actions[0], units=witness.initialState?.units;
+    const members=units?.filter(unit=>unit.id===action?.actorId)??[];
+    const member=members.length===1?members[0]:undefined;
+    let actor:ObservedActor|undefined, skill:ObservedSkill|undefined;
+    if(member&&units) {
+        if(member.team===run.input.teamId) {
+            // Runtime projects units in scenario order, the order of saved lineup slots.
+            const allies=units.filter(unit=>unit.team===run.input.teamId);
+            const position=allies.indexOf(member)+1;
+            if(allies.length<=4&&position>=1&&position<=4) actor={side:'ally',position};
+        }else {
+            const matches=run.input.teamSpec.slots.filter(slot=>slot.actorId===member.id);
+            const position=matches.length===1?matches[0].position:undefined;
+            if(position!==undefined&&position>=1&&position<=4)actor={side:'opponent',position};
+        }
+        skill=slots.get(member.definitionId)?.get(action.skillId);
+    }
+    const actorMatch=actual.firstActor?(actor?(actual.firstActor.side===actor.side&&actual.firstActor.position===actor.position?'match':'different'):'unknown'):undefined;
+    const skillMatch=actual.firstSkill?(skill?(actual.firstSkill===skill?'match':'different'):'unknown'):undefined;
+    return {path,actor,skill,actorMatch,skillMatch};
+}
+
+function reviewWorlds(record:PvpRecord,actual?:ActualResult){
+    const slots=actual&&(actual.firstActor||actual.firstSkill)?skillSlots(record):undefined;
     const runs=recordRuns(record);
     const worlds:World[]=[];
     let expected=0, missing=0;
@@ -94,15 +144,22 @@ function reviewWorlds(record:PvpRecord){
             const column=evaluation?.hypotheses.findIndex(h=>h.id===candidate.id)??-1;
             for(const policy of policies){
                 const row=column>=0?evaluation?.policies.find(p=>p.id===policy.id)?.results[column]:undefined;
+                const firstActions:FirstAction[]=[];
                 let evidence:ReviewEvidence={kind:'missing',reason:candidate.status==='unassemblable'?'조립 불가':'평가 없음'};
                 if(row&&!run.error&&candidate.status!=='unassemblable'){
                     evidence=reviewEvidence(row,run.input.mode,run.input.mode==='seed'?run.input.seeds.length:0);
-                    if(evidence.kind!=='missing') compared++;
+                    if(evidence.kind!=='missing') {
+                        compared++;
+                        if(actual&&slots) for(const path of ['win','loss'] as const) {
+                            const witness=row.witnesses?.[path];
+                            if(witness)firstActions.push(compareWitness(path,witness,run,actual,slots));
+                        }
+                    }
                 }
                 const omissions=opponent?.slots.flatMap(slot=>slot.unsupported?.map(code=>slot.position+'번 '+code)??[])??[];
                 worlds.push({opponentPolicy:run.policy,allyPolicy:policy.id,hypothesis:candidate.id,
                     profile:[candidate.accountProfileId,...candidate.slotProfiles.map(slot=>slot.profileId)].join(' / '),
-                    engine:evaluation?.engine,evidence,modelGap,omissions});
+                    engine:evaluation?.engine,evidence,modelGap,omissions,firstActions});
             }
         }
         const absent=Math.max(0,count*policies.length-compared);
@@ -136,8 +193,8 @@ export async function reviewEntry(entry:StoredEntry):Promise<ReviewRow>{
         record=archive;
         selected='상대 '+archive.slot+'번';
     }
-    const prediction=record?reviewWorlds(record):{worlds:[],expected:0,missing:0,coverage:undefined};
-    const outcome=actual?.outcome;
+    const prediction=record?reviewWorlds(record,actual):{worlds:[],expected:0,missing:0,coverage:undefined};
+    const outcome=actual?.outcome, matchCondition=actual?.matchCondition??'unknown';
     const allExact=prediction.worlds.length>0&&prediction.missing===0&&prediction.worlds.length===prediction.expected
         && prediction.worlds.every(world=>world.evidence.kind==='exact'&&world.evidence.complete);
     const conditionalMismatch=(outcome==='win'||outcome==='loss')&&allExact&&prediction.worlds.every(world=>impossible(world,outcome));
@@ -147,12 +204,14 @@ export async function reviewEntry(entry:StoredEntry):Promise<ReviewRow>{
     if(outcome===undefined) status='missing_outcome';
     else if(outcome==='unknown'||outcome==='not_played')status=outcome;
     else if(!record||!prediction.worlds.some(w=>w.evidence.kind!=='missing'))status='missing_prediction';
+    else if(matchCondition==='unknown')status='condition_unknown';
+    else if(matchCondition==='different')status='condition_different';
     else if(!allExact||gap)status='unresolved';
     else if(conditionalMismatch)status='contradiction';
     else if(prediction.worlds.some(w=>impossible(w,outcome)))status='mixed';
     else status='possible';
     return {id:entry.info.id,name:entry.info.name,capture:archive.capturedAt,actual:outcome,note:actual?.note,
-        selected,status,conditionalMismatch,...prediction,exactKey:await digest(archive),
+        selected,status,conditionalMismatch,matchCondition,firstActor:actual?.firstActor,firstSkill:actual?.firstSkill,...prediction,exactKey:await digest(archive),
         inputKey:record?await digest({slot:record.slot,documents:record.documents,inventory:record.inventory,
             runs:record.runs.map(({policy,input})=>({policy,input}))}):undefined,sameInputRecords:0};
 }

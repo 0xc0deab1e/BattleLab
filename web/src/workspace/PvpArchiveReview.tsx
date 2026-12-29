@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../shared/ui';
-import { outcomes } from '../scenario-builder/pvpRecord';
+import { outcomes, matchConditions, actorLabel } from '../scenario-builder/pvpRecord';
 import { seedLabels } from '../scenario-builder/pvpSamples';
 import { readReview, type ArchiveReview, type ReviewStatus } from './pvpArchiveReviewModel';
 import type { WorkspaceRepository, WorkspaceRow } from './repository';
@@ -9,7 +9,8 @@ const statusLabels:Record<ReviewStatus,string>={
     contradiction:'확정 저장 모델과 모순',possible:'저장 모델에서 가능한 결과 (실게임 검증 아님)',
     mixed:'가설·정책마다 가능 여부가 다름',unresolved:'판단 보류 (표본·미확정·모델 공백)',
     missing_prediction:'선택한 조합의 평가 없음',unknown:'실제 결과 미확인',
-    not_played:'실제 경기 미실행',missing_outcome:'실제 결과 미입력'
+    not_played:'실제 경기 미실행',missing_outcome:'실제 결과 미입력',
+    condition_unknown:'비교 조건 미확인으로 판단 보류',condition_different:'비교 조건 상이로 판단 제외'
 };
 type World=ArchiveReview['rows'][number]['worlds'][number];
 const percent=(r:{numerator:string;denominator:string})=>{
@@ -79,12 +80,12 @@ export function PvpArchiveReview({rows,repository,locked,operation,openRecord}:P
             <p>서로 다른 승/패 입력 저장 내용 {review.distinctOutcomeMarked}건. 실제 승/패 입력 수는 저장 기록 기준이며 고유한 실게임 경기 수가 아닙니다.
                 동일 내용의 복제와 같은 입력으로 따로 저장한 기록을 구분합니다.</p>
             <p>확정 저장 모델과 모순 {review.rows.filter(row=>row.status==='contradiction'&&!row.duplicateOf).length}건 (동일 내용 복제 제외)
-                {' · '}지원 공백으로 보류된 조건부 Exact 반대 {review.rows.filter(row=>row.conditionalMismatch&&row.status!=='contradiction'&&!row.duplicateOf).length}건
+                {' · '}비교 조건 또는 지원 공백으로 보류된 조건부 Exact 반대 {review.rows.filter(row=>row.conditionalMismatch&&row.status!=='contradiction'&&!row.duplicateOf).length}건
                 {' · '}실제 결과 미입력 {review.rows.filter(row=>row.actual===undefined).length}건
                 {' · '}미확인 {review.rows.filter(row=>row.actual==='unknown').length}건
                 {' · '}미실행 {review.rows.filter(row=>row.actual==='not_played').length}건
                 {' · '}다른 종류 {review.other.length}건 · 읽기 실패 {review.unread.length}건</p>
-            <p>모순은 모든 선택 가설·정책의 완전한 Exact 결과가 실제 승/패를 허용하지 않고 저장된 모델 지원 공백이 없을 때만 분류합니다.
+            <p>모순은 실제 경기 비교 조건을 동일로 직접 확인했고 모든 선택 가설·정책의 완전한 Exact 결과가 실제 승/패를 허용하지 않으며 저장된 모델 지원 공백이 없을 때만 분류합니다.
                 모델 내 판단이지 실게임 오류나 자동 보정 근거가 아닙니다.</p>
             <label><input type="checkbox" checked={contradictionsOnly}
                 onChange={event=>setContradictionsOnly(event.target.checked)}/>확정 저장 모델과 모순만 표시</label>
@@ -94,12 +95,14 @@ export function PvpArchiveReview({rows,repository,locked,operation,openRecord}:P
                 <summary>{row.name} · {row.selected} · 실제 {row.actual?outcomes[row.actual]:'미입력'} · {statusLabels[row.status]}
                     {row.conditionalMismatch&&row.status!=='contradiction'?' · 조건부 Exact 반대':''}
                     {row.duplicateOf?' · 동일 내용 복제':''}</summary>
-                <p>예측 시점 {new Date(row.capture).toLocaleString('ko-KR')} · 실제 메모 {row.note||'없음'}</p>
+                <p>예측 시점 {new Date(row.capture).toLocaleString('ko-KR')} · {matchConditions[row.matchCondition]} · 실제 메모 {row.note||'없음'}</p>
                 <Button type="button" variant="outline" size="compact" disabled={locked}
                     onClick={()=>openRecord(row.id)}>원본 기록 열기</Button>
                 {row.duplicateOf&&<p>동일 저장 내용: {review.rows.find(r=>r.id===row.duplicateOf)?.name??'다른 선택 기록'}</p>}
                 {row.sameInputRecords>1&&<p>같은 동결 입력의 서로 다른 저장 내용 {row.sameInputRecords}건 · 같은 경기인지는 알 수 없음 (자동 합침 없음)</p>}
-                {row.conditionalMismatch&&row.status!=='contradiction'&&<p>완전한 조건부 Exact 결과는 실제와 반대이지만 모델 지원 공백 또는 미확인이 있어 확정 모순으로 분류하지 않습니다.</p>}
+                {row.conditionalMismatch&&row.status!=='contradiction'&&<p>완전한 조건부 Exact 결과는 실제와 반대이지만 비교 조건이 확인된 동일 조건이 아니거나 모델 지원 공백이 있어 확정 모순으로 분류하지 않습니다.</p>}
+                {(row.firstActor||row.firstSkill)&&<p>실제 첫 선택 행동: {row.firstActor?actorLabel(row.firstActor):'행동자 미확인'} · {row.firstSkill?'S'+row.firstSkill:'스킬 미확인'}.
+                    저장된 대표 승/패 기보의 첫 선택 행동만 대조합니다. 불일치가 모든 가능한 경로의 불일치를 뜻하지 않으며 재실행하지 않습니다.</p>}
                 {row.coverage&&<p>모델 지원 공백 · 아군 미지원 {row.coverage.allyUnsupported} · 아군 미확인 {row.coverage.allyUnknown??'기록 없음'}
                     {' · '}상대 미지원 가설 {row.coverage.opponentUnsupported} · 상대 미확인 가설 {row.coverage.opponentUnknown}</p>}
                 <p>요청 정책·가설 조합 {row.expected}개 · 누락/조립 불가/정합성 미확인 {row.missing}개</p>
@@ -108,6 +111,11 @@ export function PvpArchiveReview({rows,repository,locked,operation,openRecord}:P
                     <p>후보 {world.profile}{world.modelGap?' · 상대 모델 지원 공백':''} · 엔진 {world.engine??'미기록'}</p>
                     {!!world.omissions.length&&<p>상대 미지원 효과 {world.omissions.join(' · ')}</p>}
                     <EvidenceSummary world={world}/>
+                    {(row.firstActor||row.firstSkill)&&(world.firstActions.length?world.firstActions.map(action=><p key={action.path}>
+                        대표 {action.path==='win'?'승리':'패배'} 기보 첫 선택 행동: {action.actor?actorLabel(action.actor):'행동자 미확인'} · {action.skill?'S'+action.skill:'스킬 미확인'}
+                        {action.actorMatch&&' · 행동자 '+({match:'일치',different:'불일치',unknown:'대조 불가'}[action.actorMatch])}
+                        {action.skillMatch&&' · 스킬 슬롯 '+({match:'일치',different:'불일치',unknown:'대조 불가'}[action.skillMatch])}
+                    </p>):<p>저장된 대표 기보 없음 · 첫 행동 대조 불가</p>)}
                 </section>)}
             </details>)}
             {!review.rows.length&&<p>선택한 자료에 읽을 수 있는 PvP 기록이 없습니다.</p>}
