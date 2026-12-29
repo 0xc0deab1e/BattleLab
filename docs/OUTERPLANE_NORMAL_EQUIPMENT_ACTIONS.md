@@ -44,3 +44,13 @@
 - Resolution은 `OnDebuffApplied`가 확인한 약화 부여·교체·갱신·스택 변경만 사용한다. 면역과 저항, 강화 부여는 지급 대상에서 빠진다. 소유자와 현재 `TurnActor`가 같아야 하며, 상대 턴의 반격으로 부여한 약화는 지급 대상에서 빠진다.
 - Ambition: Determination은 1662 Warm-Up과 동일한 `OnSkillUsed`의 행동 후 경계와 소유자 2턴 제한을 공유한다. 착용자 자신의 공격, 단일 공격, 체인 개시와 자동 행동은 지급 대상에서 빠진다. 광역 한 행동의 여러 타격과 대상은 한 번의 스킬 사용으로 정산한다.
 - 첫 기회에 바로 발동할 수 있고, 성공 뒤 제한된 턴 수만큼 재충전한다고 가정한다. 원본의 `startCool`과 실게임의 첫 발동, 다단 정산, 자동 행동 귀속은 추가 관측이 필요하다. 합성 Seed/Exact 검증은 단계별 AG, 면역·저항, 중복·재충전, Import 및 장비 후보·상대 가설을 다룬다.
+
+## #715 반격 완료 AG — Veronica’s Special Training (1646)
+
+GV1.11.802 [장비 파생 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json) 및 [구조화 버프](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json)의 `BID_EVENTITEM_UO_ACC_06`은 장신구 1646의 `BT_ACTION_GAUGE / ME / OWNER_RUN_COUNTER / SKILL_FINISH`를 각 돌파 단계 50/62/75/87/100‰(AG +5/6.2/7.5/8.7/10%p), 확정 발동으로 설명한다. 별개로 장비 목록의 이름은 Princess’s Resolve이다.
+
+- 고유 반격, 반격 세트 및 Preservation 등 공통 반격 경로의 실제 완료된 소유자 스킬(`OnCounterSkillFinished`)에 자기 AG를 지급한다. 반격 종류와 무관하며 선택 스킬·협공·체인 및 실행되지 않거나 취소된 반격은 지급하지 않는다.
+- 원본 `startCool=1/cool=1`과 “턴당 1회”는 동일 원본 재충전 조건의 Vanguard와 기존 #658/#672의 소유자 턴 소비 기준으로 해석한다. 개전 최초 유효 반격은 충전된 상태이며, 지급 후 소유자 턴 하나를 소비한 다음 다시 지급 가능하다. 다른 적/아군 턴만 진행되어서는 충전되지 않는다. 최초 충전과 소유자 턴 범위 해석은 실제 게임에서 미관측인 개발 가정이다.
+- 공통 AG 가산과 다음 행동 후보 선정은 변경하지 않는다. 동일 행동이나 턴의 여러 반격이 중복 지급하지 않음을 검증하고, 각 실제 공격·WG·반격 사건은 기존 계약을 유지한다.
+
+`CounterGaugeEquipmentTests` 및 [Runtime 검증](../web/scripts/verify-normal-equipment-counter-gauge.mjs)은 합성 단계별 지급, 고유·세트·Preservation 반격, 완료/취소·행동 종류 및 재충전, AG에 따른 다음 후보, Import·제거·후보 재조립·상대 가설에 대해 공통 Seed/Exact Native/HTTP/WASM 비교를 수행한다. 실제 게임 관측 또는 동치 주장이 아니다.

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { nativeRuntime } from './native-runtime.mjs';
 import { opponentSpecExample } from './verify-opponent-specs.mjs';
+import { verifyNormalEquipmentCounterGauge } from './verify-normal-equipment-counter-gauge.mjs';
 
 // Synthetic parties; all amounts are GV802's listed tier values, not in-game observations.
 const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
@@ -251,6 +252,7 @@ export async function verifyNormalEquipmentActions(native, peers=[]) {
     assert(noWarm.evaluation.policies[0].results.every(row=>row.goalObservations[0].observed[0]==='No'));
     opponent.teamSpec.inventory=originalOpponentInventory;
     await verifyGaugeGear(run, opponent, candidateRequest);
+    await verifyNormalEquipmentCounterGauge(native, peers);
     console.log('Normal equipment actions: tier probabilities, CT, extra turn, skill gauge, activation limits and Import/reassembly');
 }
 
