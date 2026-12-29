@@ -64,7 +64,7 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
     const e=unit('e','attacker','red','(gauge 100)');
     const ally=unit('h','dummy','blue');
     const batch=(body,turns=1,seed=7)=>run({op:'batch',documents:documents(body,turns,seed)});
-    for(const id of [1032,1182,1332,1482,1632,1782,93161,93162,93163]) {
+    for(const id of [1032,1182,1332,1482,1632,1654,1782,93161,93162,93163]) {
         const r=await batch(a(id,4)+e+'(act e hit a)');
         assert.equal(hp(r,'a'),10000);
         const barrier=statuses(r,'a').find(s=>s.id===shield);
@@ -84,11 +84,12 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
     assert.equal(hp(await batch(a()+e+'(act e kill a)'),'a'),0);
     assert.equal(hp(await batch(a()+ally+e+'(act e hit h)'),'h'),9000);
     for(const [id,condition] of [
+        [1654,stateGoal('a','status_count','eq',1,shield)],
         [1782,stateGoal('a','status_count','eq',1,shield)],
         [1769,stateGoal('a','hp','eq',1500)]
     ]) {
         const body=a(id,0)+e;
-        const skill=id===1782?'wait':'kill';
+        const skill=[1654,1782].includes(id)?'wait':'kill';
         const inputs={op:'analyze_conditions',mode:'exact',horizon:{maxDepth:1},documents:documents(body+'(act e '+skill+(skill==='kill'?' a':'')+')'),goals:[condition],
             policy:{kind:'priorities',actors:[{actorId:'e',choices:[action(skill,skill==='kill'?['a']:[])]}]}};
         const exact=await run(inputs);
@@ -96,13 +97,13 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
         const outcomes=new Set();
         for(const seed of [0,1,2,3,4,5,6,7]) {
             const r=await batch(body+'(act e '+skill+(skill==='kill'?' a':'')+')',1,seed);
-            outcomes.add(id===1782?statuses(r,'a').some(s=>s.id===shield):hp(r,'a')>0);
+            outcomes.add([1654,1782].includes(id)?statuses(r,'a').some(s=>s.id===shield):hp(r,'a')>0);
         }
         assert.deepEqual(outcomes,new Set([true,false]));
     }
 
     const example=JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json',import.meta.url),'utf8'));
-    for(const id of [1782,1769,1771]) {
+    for(const id of [1654,1782,1769,1771]) {
         const inventory=loadout(structuredClone(example.inventory),id);
         const imported=(await run({...inventory,op:'import_outerplane'})).characters.find(row=>row.position===1);
         assert.equal(imported.equipmentRanks[gearId(id)].breakthrough,4);
@@ -110,9 +111,9 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
         const off=structuredClone(inventory); remove(off);
         assert(!(await run({...off,op:'import_outerplane'})).characters.find(row=>row.position===1).equipment.includes(gearId(id)));
         const candidateActor=unit('santa','santa-sweetheart-luna','blue');
-        const candidateGoal=id===1782?stateGoal('santa','status_count','eq',1,shield):
+        const candidateGoal=[1654,1782].includes(id)?stateGoal('santa','status_count','eq',1,shield):
             id===1769?stateGoal('santa','hp','gt',0):stateGoal('h','hp','eq',9300);
-        const testAction=id===1782?action('wait'):id===1769?action('kill',['santa']):action('hit',['h']);
+        const testAction=[1654,1782].includes(id)?action('wait'):id===1769?action('kill',['santa']):action('hit',['h']);
         const candidate=await run({...example,inventory,actors:[example.actors[0]],
             slots:[{actorId:'santa',slot:'accessory',candidates:['308',null]}],
             documents:documents(candidateActor+ally+e),
@@ -129,7 +130,7 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
             opponent.teamSpec.actors.map(({actorId})=>unit(actorId,'santa-sweetheart-luna','red')).join(' '));
         opponent.teamSpec.actors=opponent.teamSpec.actors.map(({actorId})=>({actorId,choices:[action('wait')]}));
         opponent.policies=[{id:'survival',actors:[{actorId:'a',choices:[id===1769?action('kill',['r1']):action('wait')]}]}];
-        opponent.goals=[id===1782?stateGoal('r1','status_count','eq',1,shield):
+        opponent.goals=[[1654,1782].includes(id)?stateGoal('r1','status_count','eq',1,shield):
             id===1769?stateGoal('r1','hp','gt',0):stateGoal('r1','status_count','eq',1,solidarity)];
         const observations=result=>{
             assert(result.evaluation,JSON.stringify(result));
@@ -141,7 +142,7 @@ export async function verifyNormalEquipmentSurvival(native, peers=[]) {
         const absent=observations(await run(opponent));
         assert(absent.length && absent.every(value=>value==='No'),JSON.stringify(absent));
     }
-    console.log('Normal equipment survival: 27 IDs, shield/revival/share, Seed/Exact, Import and two reassembly paths passed');
+    console.log('Normal equipment survival: 28 IDs, shield/revival/share, Seed/Exact, Import and two reassembly paths passed');
 }
 
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {

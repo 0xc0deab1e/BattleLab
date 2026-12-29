@@ -57,6 +57,8 @@ Resonance는 `BID_ITEM_UO_WEAPON_15`의 `BT_SHIELD_BASED_TARGET/MY_TEAM_LOWEST_H
 
 ## #694–696 장신구 개전 보호막·부활·피해 분담
 
+#711의 축제 장신구 1654는 GV802 `BID_FESTIVAL_UO_ACC_2`가 1782와 동일한 입장 확률 50/62.5/75/87.5/100%와 최대 HP 25% 보호막, 1턴 지속을 사용하므로 기존 Splendor 경로에 포함한다. 실게임 동치는 미관측이다.
+
 공개 GV1.11.802 [장비 정의·고유 옵션](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json), [효과 그룹과 단계](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json), [파생 단계 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)을 대조한 27개 원본 ID를 기존 장신구 등록에 연결했다.
 
 | 효과 / 원본 | ID | T0 / T1 / T2 / T3 / T4 |

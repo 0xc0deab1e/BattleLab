@@ -185,6 +185,7 @@ module internal NormalEquipment =
             | NormalEquipmentEffect.RecklessnessMystery -> [], damage ActionIsArea
             | NormalEquipmentEffect.WrathDetermination -> [], damage (ActionKindIs Counter)
             | NormalEquipmentEffect.Payoff -> [], damage (BattleModeIs PvP)
+            | NormalEquipmentEffect.VanityAggression -> [], damage (HasCombatTag(CurrentTarget, Irregular))
             | NormalEquipmentEffect.Daring -> [], damageFor OtherAlliesDamageRate (And(enemy, HasCombatTag(CurrentTarget, Boss)))
             | NormalEquipmentEffect.AmbitionPrecision ->
                 // User-adopted provisional wearer stat (see #741 source conflict).
