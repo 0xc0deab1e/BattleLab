@@ -2126,7 +2126,10 @@ module Battle =
 
         let rec run (followUps: (PendingReaction * ChainParticipation option) list) participants current =
             let current =
-                if current.PendingDeaths |> List.exists (fun context -> pendingForm current.State.Units[context.TargetId] |> Option.isSome) then
+                // Commit life outcomes between form-entry attacks. A previous
+                // entry can kill a second, already transformed queued actor.
+                if (not current.FormEntries.IsEmpty && not current.PendingDeaths.IsEmpty)
+                   || (current.PendingDeaths |> List.exists (fun context -> pendingForm current.State.Units[context.TargetId] |> Option.isSome)) then
                     settleDamage rules current
                 else current
             match current.Failure, current.FormEntries, followUps, current.FollowUps with
@@ -2137,7 +2140,13 @@ module Battle =
                 let action, parent = List.last entries
                 let ready = { current with FormEntries = List.take (entries.Length - 1) entries
                                            PendingActionsProcessed = current.PendingActionsProcessed + 1 }
-                runAction rules ready action parent [] None None |> Result.bind (run followUps participants)
+                let unit = ready.State.Units[action.ActorId]
+                if alive unit && unit.Hp > 0 then
+                    runAction rules ready action parent [] None None |> Result.bind (run followUps participants)
+                else
+                    // An entry is a special transition action, not a normal skill
+                    // reservation, but it still cannot be executed by a dead actor.
+                    run followUps participants (emit rules parent (ActionCancelled action) ready)
             | None, _, (pending, planned) :: rest, _ ->
                 let current = if planned.IsSome then settleDamage rules current else current
                 let chain = planned |> Option.map (fun plan ->

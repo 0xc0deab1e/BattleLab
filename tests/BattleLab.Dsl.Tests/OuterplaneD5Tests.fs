@@ -56,6 +56,26 @@ let bossAilmentImmunityMatchesDeclaredGroups boss blocksBleed =
     for id in ["gnosis-beth-everlasting-bleed"; "damage-only"; "outerplane-defense-down"] do
         eq true (statuses.ContainsKey id)
 
+[<TestCase("50% normal check", false)>]
+[<TestCase("skip ignore ignore", true)>]
+let semanticGroupImmunityPrecedesRngAndRespectsBypass profile passes =
+    let result = run [] [] $"""
+      (status novel-poison (semantic_group ordinary-poison) (category debuff))
+      (unit tester (stats (speed 100) (max_hp 1000))
+        (skill probe (input_targets enemies 1)
+          (effect probe (each chosen (attempt novel-poison {profile} (apply novel-poison))))))
+      (unit subject (stats (speed 1) (max_hp 1000))
+        (innate_immunity (group ordinary-poison)) (skill idle (input_targets none)))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a tester blue (gauge 100)) (fighter x subject red)
+        (act a probe x))"""
+    eq (if passes then [PassedApplication] else [ImmuneApplication])
+        (result.Events |> List.choose (function
+            | EffectApplicationChecked trace when trace.Kind = StatusEffect "novel-poison" -> Some trace.Result
+            | _ -> None))
+    eq 0I result.State.Random.DrawCount
+    eq passes (result.State.Units["x"].Statuses.ContainsKey "novel-poison")
+
 [<TestCase("higashiyama-master")>]
 [<TestCase("miasmic-restriction")>]
 let shichifujaUsesOrdinaryPoisonInsteadOfPeriodicFamily skill =
@@ -414,6 +434,38 @@ let saeranSecondLethalHitKillsAndRemovesSourcePunishment () =
         | StatusRemoved(id, "demiurge-saeran-permanent-punishment", _, SourceDeath) -> Some id
         | _ -> None)
     eq ["b"; "e"] (List.sort expired)
+
+[<Test>]
+let queuedFormEntryCannotExecuteAfterEarlierEntryKillsItsActor () =
+    // Two actors on opposite teams convert in the same damage settlement.
+    // The first entry kills the second before it can execute its reserved entry.
+    let result = run [] [] """
+      (unit form-user (stats (speed 1) (max_hp 1000))
+        (lethal_form changed arrive (replace arrive changed-arrive))
+        (skill arrive (selectable false) (input_targets none))
+        (skill changed-arrive (selectable false) (input_targets none)
+          (effect strike (targets enemies (damage 2000))))
+        (skill wait (input_targets none)))
+      (unit trigger (stats (speed 100) (max_hp 1000))
+        (skill both (input_targets none) (effect strike (sequence
+          (targets other_allies (damage 2000))
+          (targets enemies (damage 2000))))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter t trigger blue (gauge 100))
+        (fighter a form-user blue) (fighter b form-user red)
+        (act t both))"""
+    let changed = result.Events |> List.choose (function FormChanged(id, _) -> Some id | _ -> None)
+    let entries = result.Events |> List.choose (function
+        | SkillUsed trace when trace.Action.Kind = FollowUp && trace.Action.Choice.SkillId = "arrive" -> Some trace.Action.ActorId
+        | _ -> None)
+    let cancelled = result.Events |> List.choose (function
+        | ActionCancelled action when action.Choice.SkillId = "arrive" -> Some action.ActorId
+        | _ -> None)
+    eq ["a"; "b"] changed
+    eq ["a"] entries
+    eq ["b"] cancelled
+    eq (Some "changed", true, 1L) (result.State.Units["b"].Form, result.State.Units["b"].IsDead, result.State.Units["b"].DeathCount)
+    eq false result.State.Units["a"].IsDead
 
 [<TestCase(1, 1150, 700, 2230, 1550, 5)>]
 [<TestCase(2, 1250, 800, 2330, 1650, 5)>]

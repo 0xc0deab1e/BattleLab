@@ -7,10 +7,16 @@ open BattleLab.Engine
 open NUnit.Framework
 
 [<TestCase(false,1,200,3)>]
+[<TestCase(false,2,210,4)>]
+[<TestCase(false,3,220,4)>]
+[<TestCase(false,4,230,4)>]
 [<TestCase(false,5,240,5)>]
-[<TestCase(true,1,0,3)>]
-[<TestCase(true,5,0,5)>]
-let demiurgeLunaWhiteNightHasAConfirmedTwoHitClipButPolarNightRemainsUnquantified polar (level:int) (loss:int) (wg:int) =
+[<TestCase(true,1,260,3)>]
+[<TestCase(true,2,273,4)>]
+[<TestCase(true,3,286,4)>]
+[<TestCase(true,4,299,4)>]
+[<TestCase(true,5,312,5)>]
+let demiurgeLunaWhiteAndPolarNightUseRespectiveConfirmedChainClips polar (level:int) (loss:int) (wg:int) =
     let path = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
     let read file = (file,File.ReadAllText(file))
     let setup = if polar then "(act l abraxas) (act l heavens-fall x)" else ""
@@ -57,8 +63,9 @@ let demiurgeLunaWhiteNightHasAConfirmedTwoHitClipButPolarNightRemainsUnquantifie
         result.Events |> List.choose (function
            | UnquantifiedAttackHit(t,target,_) when t.Id = chain.Id -> Some target
            | _ -> None) |> List.sort
-    eq (if polar then [] else ["x",loss,Some 2L;"y",loss,Some 2L]) quantified
-    eq (if polar then ["x";"y"] else []) contactOnly
+    let count = if polar then 4L else 2L
+    eq ["x",loss,Some count;"y",loss,Some count] quantified
+    eq [] contactOnly
     eq (90000-loss) result.State.Units["y"].Hp
     eq (30-wg) result.State.Units["y"].WeaknessGauge.Value.Current
     eq 25 result.State.Units["l"].ActionPoints
