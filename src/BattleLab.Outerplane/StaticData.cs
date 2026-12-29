@@ -17,6 +17,7 @@ internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionar
 internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit, string? MainGroup);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
     bool CombatOnly, int? LevelThreshold, string? TargetElement = null);
+internal sealed record EquipmentPassiveSource(Option?[][] Stats, string?[] Text);
 internal sealed record SetCombatEffect(string Key, string? Type, string? Apply, string? Target, int? Value, string? Stat, string? Condition);
 internal sealed record SetTier(int Level, int[] Breakthroughs, Option? Two, Option? Four, bool IgnoreLowSet,
     SetCombatEffect[] TwoCombat, SetCombatEffect[] FourCombat);
@@ -61,7 +62,7 @@ public sealed class StaticData
     internal Dictionary<int, Option> SingularityOptions { get; init; } = [];
     internal Dictionary<string, Option?[]> Buffs { get; init; } = [];
     internal Dictionary<(string Stat, string Apply), (string Key, bool Percent)> StatKeys { get; init; } = [];
-    internal Dictionary<int, Option?[][]> EquipmentPassives { get; init; } = [];
+    internal Dictionary<int, EquipmentPassiveSource> EquipmentPassives { get; init; } = [];
     internal HashSet<int> CombatPassives { get; init; } = [];
     internal Dictionary<int, Option?[]> ExclusivePassives { get; init; } = [];
     internal Dictionary<string, SetTier[]> Sets { get; init; } = [];
@@ -356,7 +357,9 @@ public static class StaticImport
             MaxReforgeSegments = reforge.Property("maxTicksPerSub").Nonnegative(),
             Gems = OptionTable("gems"), SingularityOptions = OptionTable("singularity-options"),
             EquipmentPassives = ById(tables["equipment-passives"], "equipment-passives", (row, path) =>
-                row.Property("statsByTier").Rows().Select(tier => OptionRows(tier, path)).ToArray()),
+                new EquipmentPassiveSource(
+                    row.Property("statsByTier").Rows().Select(tier => OptionRows(tier, path)).ToArray(),
+                    row.Property("textByTier").Rows().Select(text => text.Text()).ToArray())),
             CombatPassives = ById(tables["multi-tier-passives"], "multi-tier-passives", (_, _) => true).Keys.ToHashSet(),
             ExclusivePassives = ById(tables["ee-passives"], "ee-passives", OptionRows),
             AffinityCandidates = tables["trust-buffs"].Rows()

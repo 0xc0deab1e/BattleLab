@@ -596,14 +596,20 @@ module Battle =
                         else
                             match signal.Origin, signal.SourceId, signal.TargetId with
                             | Some attack, Some attacker, Some target when
-                                attack.Action.Kind <> Counter && target = plan.OwnerId &&
-                                action.ActorId = plan.OwnerId && attacker <> target &&
+                                attack.Action.Kind <> Counter &&
+                                (target = plan.OwnerId || plan.IsEquipmentCounter) &&
+                                action.ActorId = plan.OwnerId && attacker <> plan.OwnerId &&
                                 (match signal.Event with
+                                 | UnquantifiedAttackHit(_, _, true)
+                                 | CriticalAttackContact(_, _, true, _)
+                                 | PolicyAttackContact(_, _, true, _, _) when target <> plan.OwnerId -> false
                                  | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> true
-                                 | AttackHit hit | DamageApplied hit -> hit.Result.Context.Profile.IsAttackHit
+                                 | AttackHit hit | DamageApplied hit ->
+                                     hit.Result.Context.Profile.IsAttackHit &&
+                                     (target = plan.OwnerId || hit.Result.Context.Transfer.IsNone)
                                  | _ -> false) ->
                                 execution.ActionContract
-                                |> Option.bind (fun contract -> contract.BasicSkill target)
+                                |> Option.bind (fun contract -> contract.BasicSkill plan.OwnerId)
                                 |> Option.map (fun skill -> { action with Choice = { action.Choice with SkillId = skill; Targets = [attacker] } })
                             | _ -> None
                     match plan.Observe execution.State roles |> Result.map (Option.bind resolveBasic) with
@@ -614,8 +620,7 @@ module Battle =
                         | Some consume ->
                             match triggerChance plan signal action roles current with
                             | Error error -> { current with Failure = Some(EffectFailed(action, error)) }
-                            // The armor set rolls once for the originating action even on failure.
-                            | Ok(false, rolled) when plan.IsArmorCounter -> consume rolled
+                            | Ok(false, rolled) when plan.IsEquipmentCounter -> consume rolled
                             | Ok(false, rolled) -> rolled
                             | Ok(true, rolled) ->
                                 let reserved = consume rolled
@@ -1976,14 +1981,14 @@ module Battle =
                             prepared, updated))
         | _ -> Ok(None, execution)
 
-    let private isArmorCounter (reaction: PendingReaction) =
-        reaction.Trigger |> Option.exists (fun (plan, _) -> plan.IsArmorCounter)
+    let private isEquipmentCounter (reaction: PendingReaction) =
+        reaction.Trigger |> Option.exists (fun (plan, _) -> plan.IsEquipmentCounter)
 
-    let private competesWithArmorCounter (counter: PendingReaction) (armor: PendingReaction) =
-        counter.Action.Kind = Counter && not (isArmorCounter counter)
-        && counter.Action.ActorId = armor.Action.ActorId
+    let private competesWithEquipmentCounter (counter: PendingReaction) (equipment: PendingReaction) =
+        counter.Action.Kind = Counter
+        && counter.Action.ActorId = equipment.Action.ActorId
         && (counter.ParentAction |> Option.exists (fun origin ->
-            armor.ParentAction |> Option.exists (fun source -> source.Id = origin.Id)))
+            equipment.ParentAction |> Option.exists (fun source -> source.Id = origin.Id)))
 
     let private nextReaction execution =
         let speed (pending: PendingReaction) =
@@ -1999,7 +2004,8 @@ module Battle =
                 candidate.Trigger
                 |> Option.forall (fun (plan, _) -> plan.Boundary = AfterAction || execution.IsSettled)
             let waitsForCounter =
-                isArmorCounter candidate && List.exists (fun other -> competesWithArmorCounter other candidate) execution.Reactions
+                isEquipmentCounter candidate &&
+                List.exists (fun other -> not (isEquipmentCounter other) && competesWithEquipmentCounter other candidate) execution.Reactions
             if not ready || waitsForCounter then selected
             else
                 match selected with
@@ -2095,10 +2101,10 @@ module Battle =
                     | None, Some(index, pending) ->
                         let ready = { settled with Reactions = List.removeAt index settled.Reactions }
                         match execute ready pending None with
-                        | Ok(next, true) when pending.Action.Kind = Counter && not (isArmorCounter pending) ->
+                        | Ok(next, true) when pending.Action.Kind = Counter ->
                             let reactions =
                                 next.Reactions |> List.filter (fun candidate ->
-                                    not (isArmorCounter candidate && competesWithArmorCounter pending candidate))
+                                    not (isEquipmentCounter candidate && competesWithEquipmentCounter pending candidate))
                             run [] [] { next with Reactions = reactions }
                         | Ok(next, _) -> run [] [] next
                         | Error error -> Error error

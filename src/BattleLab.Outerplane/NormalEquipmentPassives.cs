@@ -78,6 +78,8 @@ public enum NormalEquipmentEffect
     Courage,
     RecklessnessBlessing,
     Encumbrance = 68,
+    Preservation = 76,
+    Punishment = 77,
     IrregularInspection = 80,
     BladeSharpening = 81,
     ShiningBarrel = 82
@@ -98,6 +100,11 @@ public static class NormalEquipmentPassives
     // GV 1.11.802 equipment.json and equipment-passives.json. See the normal equipment guide.
     public static IReadOnlyList<NormalEquipmentPassive> Definitions { get; } = Array.AsReadOnly<NormalEquipmentPassive>(
     [
+        new(NormalEquipmentEffect.Preservation, "weapon",
+            Array.AsReadOnly<int>([24, 174, 324, 474, 624, 774, 92201, 92202, 92203, 93391, 93392, 93393]),
+            Array.AsReadOnly<int>([150, 175, 200, 225, 250])),
+        new(NormalEquipmentEffect.Punishment, "accessory",
+            Array.AsReadOnly<int>([1011, 1161, 1311, 1461, 1611, 1761, 93011, 93012, 93013]), ControlTiers),
         new(NormalEquipmentEffect.EventBurstDamage, "weapon", Array.AsReadOnly<int>([633]), EventDamageTiers),
         new(NormalEquipmentEffect.EventBurstDamage, "accessory", Array.AsReadOnly<int>([1650]), EventDamageTiers),
         new(NormalEquipmentEffect.EventOwnerBuffDamage, "weapon", Array.AsReadOnly<int>([637, 638]), EventDamageTiers),
@@ -342,4 +349,28 @@ public static class NormalEquipmentPassives
 
     public static bool Supports(string slot, int definitionId, int? breakthrough) =>
         breakthrough is >= 0 and <= 4 && ByDefinition.TryGetValue(definitionId, out var effect) && effect.Slot == slot;
+
+    internal static bool HasUnresolvedPassive(EquipmentIdentity identity, int? breakthrough, EquipmentPassiveSource? source)
+    {
+        ByDefinition.TryGetValue(identity.Id, out var definition);
+        if (definition?.Effect is not (NormalEquipmentEffect.Preservation or NormalEquipmentEffect.Punishment))
+            return source is { Stats.Length: 0 } && !Supports(identity.Slot, identity.Id, breakthrough);
+
+        if (!Supports(identity.Slot, identity.Id, breakthrough) || breakthrough is not { } tier)
+            return true;
+        var preservation = definition.Effect == NormalEquipmentEffect.Preservation;
+        if (source is null) return preservation;
+        if (source.Text.Length <= tier) return true;
+
+        var rate = FormattableString.Invariant($"{definition.TierPermille[tier] / 10m:0.#}%");
+        var marked = $"<color=#28d9ed>{rate}</color>";
+        var expected = preservation
+            ? $"Reduces Speed of the wielder by <color=#28d9ed>30%</color>, and reduces damage taken / increases Counterattack chance proportional to missing Health (Max: {marked}/{marked})"
+            : $"Has a {marked} chance to Counterattack when an ally is hit";
+        if (source.Text[tier] != expected) return true;
+
+        if (!preservation) return source.Stats.Length != 0;
+        return source.Stats.Length <= tier ||
+            source.Stats[tier] is not [{ Stat: "ST_SPEED", Apply: "OAT_RATE", Value: -300, Buff: null, CombatOnly: false }];
+    }
 }

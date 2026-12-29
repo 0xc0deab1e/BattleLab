@@ -304,6 +304,16 @@ module Content =
                 let equipmentTriggers =
                     equipped |> List.collect (fun gear ->
                         scopedPassives "equipment" gear.Id enabled gear.Contribution.Passives)
+                let setCounterRate = Number(Rational.ofDecimal (decimal input.CounterRatePermille / 1000m))
+                let isEquipmentSelfCounter (trigger: Trigger) =
+                    trigger.Payload = EquipmentCounter && trigger.Target = Owner
+                let equipmentTriggers =
+                    equipmentTriggers |> List.map (fun trigger ->
+                        if input.CounterRatePermille = 0 || not (isEquipmentSelfCounter trigger) then trigger
+                        else
+                            let total = Add(defaultArg trigger.Probability (number 0), setCounterRate)
+                            let one = number 1
+                            { trigger with Probability = Some(IfValue(Compare(total, Greater, one), one, total)) })
                 // Keep the set independent of dispellable buffs. Cap each enemy HP loss
                 // before it enters the common receiver-side Heal settlement.
                 let lifesteal =
@@ -318,12 +328,11 @@ module Content =
                                 Condition = Some(Compare(EventHpLost, Greater, ratio 0m))
                                 Limit = Unlimited } ]
                 let armorCounter =
-                    if input.CounterRatePermille = 0 then []
+                    if input.CounterRatePermille = 0 || List.exists isEquipmentSelfCounter equipmentTriggers then []
                     else
-                        let probability = Number(Rational.ofDecimal (decimal input.CounterRatePermille / 1000m))
-                        [ { Trigger.armorCounter "armor-set-counter" with
+                        [ { Trigger.equipmentCounter "armor-set-counter" with
                                 Source = Enemy; Target = Owner
-                                Probability = Some probability; Limit = PerAction 1 } ]
+                                Probability = Some setCounterRate; Limit = PerAction 1 } ]
                 let triggers = lifesteal @ passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers @ armorCounter
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else

@@ -139,6 +139,7 @@
   <Compile Include="EventGearDamageTests.fs" />
   <Compile Include="NormalEquipmentStatusTests.fs" />
   <Compile Include="EncumbranceTests.fs" />
+  <Compile Include="EquipmentCounterTests.fs" />
   <Compile Include="NormalEquipmentSurvivalTests.fs" />
   <Compile Include="NormalEquipmentDurationStealthTests.fs" />
   <Compile Include="NormalGearStackTests.fs" />
