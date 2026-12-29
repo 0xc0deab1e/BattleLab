@@ -101,6 +101,10 @@ module internal NormalEquipment =
             stack "organization" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None (Some probability)
         | NormalEquipmentEffect.Maturation ->
             stack "maturation" 5 AttackStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.IrregularInspection ->
+            stack "irregular-inspection" 5 CriticalRateStat permille OnTurnStarted Owner AnySubject None None
+        | NormalEquipmentEffect.BladeSharpening ->
+            stack "blade-sharpening" 8 AttackStat permille OnTurnStarted Owner AnySubject None None
         | _ -> None
 
     // Supply inactive definitions even before a candidate equips them:

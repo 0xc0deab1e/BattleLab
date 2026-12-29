@@ -156,3 +156,14 @@ GV802 무기 12개 ID를 지원한다. 돌파 0~4의 계수는 50/62/75/87/100�
 ## Encumbrance 장신구 (#722)
 
 GV802 장신구 9개 ID를 지원한다. `BID_ITEM_UO_ACC_22`는 적 팀 공격력을 75/95/115/135/150‰ 낮추는 확정 장비 패시브다. [원본 장비 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json) · [적 팀 공격력 정산](game/GAME_RULES.md#encumbrance의-적-팀-공격력)
+
+## 이벤트 누적 장신구 (#713)
+
+GV 1.11.802의 [장비 ID와 고유 옵션 그룹](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/equipment.json), [구조화 효과](https://github.com/Sevih/outerpedia/blob/6207d5964d5c5a0bf4e699b92163bdd9503bc275/data/generated/damage/buffs.json), [단계별 설명](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json)을 대조했다.
+
+| 장비 (ID → 고유 옵션 → 버프) | 돌파 T0–T4 | 효과·상한 |
+| --- | --- | --- |
+| Operating System / Irregular Inspection (1641 → 4007 → BID_EVENTITEM_UO_ACC_01) | 20/25/30/35/40‰ | 치확 가산(2/2.5/3/3.5/4%p), 최대 5스택 |
+| Innocent Play / Blade Sharpening (1644 → 4012 → BID_EVENTITEM_UO_ACC_04) | 25/31/37/43/50‰ | 공격력 비율(2.5/3.1/3.7/4.3/5%), 최대 8스택 |
+
+두 구조화 효과는 BT_STAT/ME, 발동률 1000‰, ON_TURN, 영구(-1)이며, 각각 OAT_ADD / OAT_RATE를 사용한다. #659의 AddStacks 계약과 자기 턴 시작 이벤트를 재사용하되 Organization/Maturation과 독립된 상태 ID 및 상한을 가진다. 자기 턴 시작 스택은 현재 공격에 반영하며 행동 불능으로 턴을 소모해도 부여된다. 기존 장비 영구·해제 불가·사망 제거 정책을 그대로 사용한다. 실제 실게임 턴 경계/해제·사망 처리와 양자화는 미관측 개발 가정이다.

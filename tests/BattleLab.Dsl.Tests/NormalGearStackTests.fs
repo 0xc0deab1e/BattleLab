@@ -8,7 +8,7 @@ open NUnit.Framework
 
 let private unitDefinitions = """
 (unit striker (stats (speed 100) (max_hp 100000) (attack 100)
-                     (critical_rate 0.1) (critical_damage 1.5) (penetration 0.05))
+                     (critical_rate 0.1) (critical_damage 1.5) (penetration 0.05) (resilience 120) (effectiveness 150))
  (skill hit (slot 1) (input_targets enemies 1)
   (effect strike (targets chosen (integer_damage 1000 normal))))
  (skill critical (input_targets enemies 1)
@@ -202,3 +202,105 @@ let internalStackPolicyCannotBeOverriddenByAuthoredStatus () =
     match Dsl.load "reserved.battle" source with
     | Error diagnostic -> eq "Reserved normal equipment stack status ID" diagnostic.Message
     | Ok _ -> Assert.Fail("Authored status collides with a normal equipment stack policy")
+
+[<TestCase(0, 20)>]
+[<TestCase(1, 25)>]
+[<TestCase(2, 30)>]
+[<TestCase(3, 35)>]
+[<TestCase(4, 40)>]
+let irregularInspectionGuaranteedOneStackPerOwnTurnAndFiveStackCap tier amount =
+    let equipped = gear "outerplane-accessory-1641" tier
+    let one = play (scenario equipped "wait" 1)
+    eq 1 (stackCount "a" "irregular-inspection" one)
+    eq (Rational.ofDecimal(0.1m + decimal amount / 1000m)) (stat "a" CriticalRateStat one)
+    let capped = play (scenario equipped "wait" 7)
+    eq 5 (stackCount "a" "irregular-inspection" capped)
+    eq (Rational.ofDecimal(0.1m + decimal (5 * amount) / 1000m)) (stat "a" CriticalRateStat capped)
+    eq 0 (stackCount "b" "irregular-inspection" capped)
+
+[<TestCase(0, 25)>]
+[<TestCase(1, 31)>]
+[<TestCase(2, 37)>]
+[<TestCase(3, 43)>]
+[<TestCase(4, 50)>]
+let bladeSharpeningIsAttackRateAtTurnStartAndCapsAtEight tier amount =
+    let equipped = gear "outerplane-accessory-1644" tier
+    let one = play (scenario equipped "wait" 1)
+    eq 1 (stackCount "a" "blade-sharpening" one)
+    eq (Rational.ofDecimal(100m * (1m + decimal amount / 1000m))) (stat "a" AttackStat one)
+    let capped = play (scenario equipped "wait" 10)
+    eq 8 (stackCount "a" "blade-sharpening" capped)
+    eq (Rational.ofDecimal(100m * (1m + decimal (8 * amount) / 1000m))) (stat "a" AttackStat capped)
+    eq 0 (stackCount "b" "blade-sharpening" capped)
+
+[<Test>]
+let eventStackFamiliesApplyInDifferentPhasesAndRemainIndependent () =
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let source = scenario both "wait" 1
+    match Scenario.prepare (Dsl.load "event-turn.battle" source |> ok) |> ok |> Scenario.advance |> ok with
+    | InputRequired decision ->
+        let actor = decision.Action.State.Units["a"]
+        eq (Rational.ofDecimal 0.14m) (EffectiveStats.value decision.Action.State actor CriticalRateStat)
+        eq false (actor.Statuses.ContainsKey "outerplane-normal-stack-minds-eye-60")
+        eq true (actor.Statuses.ContainsKey "outerplane-normal-stack-irregular-inspection-40")
+    | step -> failwithf "Expected an action decision, got %A" step
+    let endState = play source
+    eq (Rational.ofDecimal 0.20m) (stat "a" CriticalRateStat endState)
+    let capped = play (scenario both "wait" 7)
+    eq 5 (stackCount "a" "irregular-inspection" capped)
+    eq 5 (stackCount "a" "minds-eye" capped)
+    eq (Rational.ofDecimal 0.6m) (stat "a" CriticalRateStat capped)
+    let attack = play (scenario (gear "outerplane-accessory-1644" 4) "hit" 10)
+    let damage = attack.Events |> List.choose (function DamageResolved item -> Some item.HpLost | _ -> None)
+    eq [for n in 1..10 -> 100 + min n 8 * 5] damage
+
+[<Test>]
+let skippedOwnTurnStacksButEnemyTurnAndAbsentActionDoNot () =
+    let unitWithSkip = """
+      (status fixture-skip (blocks_action true))
+      (unit striker (stats (speed 100) (max_hp 1000))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply fixture-skip))))
+        (skill wait (slot 1) (input_targets none)))
+      (unit idle (stats (speed 1) (max_hp 1000))
+        (skill hit (slot 1) (input_targets enemies 1) (effect strike (targets chosen (damage 1)))))
+      """
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let result = play (unitWithSkip + $"""
+        (scenario (seed 42) (max_turns 2)
+          (fighter a striker blue (gauge 100) {both})
+          (fighter b idle red (gauge 100) (speed 1))
+          (act b hit a))
+        """)
+    eq true (result.Events |> List.exists (function ActionSkipped(turn, ActionBlocked) when turn.ActorId = "a" -> true | _ -> false))
+    eq 1 (stackCount "a" "irregular-inspection" result)
+    eq 0 (stackCount "a" "minds-eye" result)
+
+[<Test>]
+let eventStacksAreRemovedOnDeathAndNotOnReassemblyOfOriginalScenario () =
+    let definitions = """
+      (unit stacker (stats (speed 100) (max_hp 1000) (attack 100))
+        (skill wait (slot 1) (input_targets none)))
+      (unit killer (stats (speed 1) (max_hp 1000) (attack 100))
+        (skill defeat (slot 1) (input_targets enemies 1)
+          (effect end (targets chosen (defeat fixture)))))
+      """
+    let both = "(equipment (outerplane-accessory-1641 (breakthrough 4)) (outerplane-weapon-759 (breakthrough 4)))"
+    let result = play (definitions + $"""
+      (scenario (seed 42) (max_turns 2)
+        (fighter a stacker blue (gauge 100) {both})
+        (fighter reserve stacker blue (speed 1))
+        (fighter b killer red (gauge 100))
+        (act a wait) (act b defeat a))
+      """)
+    eq true result.State.Units["a"].IsDead
+    eq 0 (stackCount "a" "irregular-inspection" result)
+    eq 0 (stackCount "a" "minds-eye" result)
+    let raw = scenario "" "wait" 1
+    let baseline, change = Dsl.prepareParty ["base.battle", raw] |> ok
+    let configured = change ["a", "blue", "striker", $"(fighter a striker blue (gauge 100) {both})"] |> ok
+    let equipped = Scenario.run configured |> ok
+    eq 1 (stackCount "a" "irregular-inspection" equipped)
+    eq 1 (stackCount "a" "minds-eye" equipped)
+    let fresh = Scenario.run baseline |> ok
+    eq 0 (stackCount "a" "irregular-inspection" fresh)
+    eq 0 (stackCount "a" "minds-eye" fresh)

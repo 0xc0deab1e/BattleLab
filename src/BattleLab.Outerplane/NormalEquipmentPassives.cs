@@ -70,7 +70,9 @@ public enum NormalEquipmentEffect
     Shock,
     Courage,
     RecklessnessBlessing,
-    Encumbrance = 68
+    Encumbrance = 68,
+    IrregularInspection = 80,
+    BladeSharpening = 81
 }
 
 public sealed record NormalEquipmentPassive(NormalEquipmentEffect Effect, string Slot,
@@ -256,6 +258,12 @@ public static class NormalEquipmentPassives
         new(NormalEquipmentEffect.Maturation, "accessory",
             Array.AsReadOnly<int>([1023, 1173, 1323, 1473, 1623, 1773, 93131, 93132, 93133, 93521, 93522, 93523]),
             Array.AsReadOnly<int>([40, 50, 60, 70, 80])),
+        new(NormalEquipmentEffect.IrregularInspection, "accessory",
+            Array.AsReadOnly<int>([1641]),
+            Array.AsReadOnly<int>([20, 25, 30, 35, 40])),
+        new(NormalEquipmentEffect.BladeSharpening, "accessory",
+            Array.AsReadOnly<int>([1644]),
+            Array.AsReadOnly<int>([25, 31, 37, 43, 50])),
         new(NormalEquipmentEffect.Resonance, "weapon",
             Array.AsReadOnly<int>([18, 168, 318, 468, 618, 768, 92141, 92142, 92143]),
             Array.AsReadOnly<int>([150, 187, 225, 262, 300])),
