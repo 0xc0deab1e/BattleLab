@@ -12,6 +12,7 @@ import { verifyCounterArmor } from './verify-counter-armor.mjs';
 import { verifyNormalEquipmentRecovery } from './verify-normal-equipment-recovery.mjs';
 import { verifyNormalEquipmentStatusEffects } from './verify-normal-equipment-status.mjs';
 import { verifyNormalGearStacks } from './verify-normal-gear-stacks.mjs';
+import { verifyEventGearActions } from './verify-event-gear-actions.mjs';
 import { verifyNormalEquipmentShields } from './verify-normal-equipment-shields.mjs';
 import { verifyNormalEquipmentSurvival } from './verify-normal-equipment-survival.mjs';
 import { verifyNormalEquipmentDurationStealth } from './verify-normal-equipment-duration-stealth.mjs';
@@ -470,6 +471,7 @@ export async function verifyNormalEquipment(native, peers = [], healingOnly = fa
     await verifyNormalEquipmentRecovery(native, peers);
     await verifyNormalEquipmentStatusEffects(native, peers);
     await verifyNormalGearStacks(native, peers);
+    await verifyEventGearActions(native, peers);
     await verifyNormalEquipmentShields(native, peers);
     await verifyNormalEquipmentSurvival(native, peers);
     await verifyNormalEquipmentDurationStealth(native, peers);

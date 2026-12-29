@@ -17,6 +17,10 @@
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-taunt.battle" LogicalName="BattleLab.NormalEquipment.outerplane-taunt.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-stun.battle" LogicalName="BattleLab.NormalEquipment.outerplane-stun.battle" />
     <EmbeddedResource Include="../../content/packs/outerplane/statuses/fatal-stealth.battle" LogicalName="BattleLab.NormalEquipment.fatal-stealth.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-attack-down.battle" LogicalName="BattleLab.NormalEquipment.outerplane-attack-down.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/outerplane-defense-down.battle" LogicalName="BattleLab.NormalEquipment.outerplane-defense-down.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/core-fusion-notia-poison.battle" LogicalName="BattleLab.NormalEquipment.core-fusion-notia-poison.battle" />
+    <EmbeddedResource Include="../../content/packs/outerplane/statuses/sigma-shock.battle" LogicalName="BattleLab.NormalEquipment.sigma-shock.battle" />
     <Compile Include="Syntax.fs" />
     <Compile Include="NormalEquipment.fs" />
     <Compile Include="Dsl.fs" />

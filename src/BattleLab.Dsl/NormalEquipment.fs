@@ -163,6 +163,53 @@ module internal NormalEquipment =
                     { Trigger.equipmentCounter "counter" with
                         Source = Enemy; Target = OtherAlly; Limit = PerAction 1
                         Probability = Some(chance amount) })
+            | NormalEquipmentEffect.EventActionCritical
+            | NormalEquipmentEffect.EventBurstCriticalDamage ->
+                // Both crit-rate rows specify SKT_ALL despite 630's translated "after attacking".
+                let status, condition =
+                    if definition.Effect = NormalEquipmentEffect.EventActionCritical then "outerplane-critical-up", None
+                    else "outerplane-critical-damage-up", Some(And(burst, Compare(EventBurstLevel, LessOrEqual, number 3)))
+                recoveryPassive (fun amount ->
+                    // SkillUsed identifies genuine skills even when classification is absent;
+                    // equipment effects cannot recursively satisfy it. Reactions execute after
+                    // the originating body; roll on application there, not at reservation time.
+                    let policy = { ApplicationPolicy.create (StatusEffect status) with Activation = Some(chance amount) }
+                    let effect = ForEachTarget(self, Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number 1))))
+                    { Trigger.create "passive" OnSkillUsed effect with Source = Owner; Condition = condition; Limit = PerAction 1 })
+            | NormalEquipmentEffect.EventBeforeAttackDown
+            | NormalEquipmentEffect.EventAfterDefenseDown ->
+                let event, status =
+                    if definition.Effect = NormalEquipmentEffect.EventBeforeAttackDown then OnBeforeSkillEffects, "outerplane-attack-down"
+                    else OnActionFinished, "outerplane-defense-down"
+                let allowedType = Not(Or(EventChainOpener, Or(EventActionKindIs ChainMember, EventActionKindIs Assist)))
+                let condition = And(EventActionIsAttack, allowedType)
+                // Every actual enemy target has its own application roll; never a shared roll
+                // and never repeated for each clip.
+                let targets = { Target.create EventActionTargets with Filters = [enemy] }
+                recoveryPassive (fun amount ->
+                    let policy =
+                        { ApplicationPolicy.create (StatusEffect status) with
+                            Activation = Some(chance amount); ResistanceBonus = Some(number 0) }
+                    let effect = ForEachTarget(targets, Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number 1))))
+                    { Trigger.create "passive" event effect with Source = Owner; Condition = Some condition; Limit = PerAction 1 })
+            | NormalEquipmentEffect.EventRandomBleed
+            | NormalEquipmentEffect.EventRandomPoison
+            | NormalEquipmentEffect.EventSingleLightning ->
+                let status, turns, targets, condition =
+                    match definition.Effect with
+                    | NormalEquipmentEffect.EventRandomBleed ->
+                        "outerplane-bleed", 1, { Target.create Enemies with RandomOrder = true; Limit = Some 1 }, EventActionIsAttack
+                    | NormalEquipmentEffect.EventRandomPoison ->
+                        "core-fusion-notia-poison", 1, { Target.create Enemies with RandomOrder = true; Limit = Some 1 }, EventActionIsAttack
+                    | _ ->
+                        "sigma-shock", 2, { Target.create EventActionTargets with Filters = [enemy] },
+                        And(EventActionIsAttack, EventActionHasSingleTarget)
+                recoveryPassive (fun amount ->
+                    let policy =
+                        { ApplicationPolicy.create (StatusEffect status) with
+                            Activation = Some(chance amount); ResistanceBonus = Some(number 0) }
+                    let effect = ForEachTarget(targets, Attempt(policy, Execute(ApplyDefinedFor(status, number 0, number turns))))
+                    { Trigger.create "passive" OnActionFinished effect with Source = Owner; Condition = Some condition; Limit = PerAction 1 })
             | NormalEquipmentEffect.EventBurstDamage ->
                 [], damage (And(Compare(BurstLevel, GreaterOrEqual, number 1), Compare(BurstLevel, LessOrEqual, number 3)))
             | NormalEquipmentEffect.EventOwnerBuffDamage ->
@@ -523,7 +570,8 @@ module internal NormalEquipment =
         ["outerplane-burn"; "outerplane-chain-marked"; "outerplane-bleed"; "outerplane-defense-up"
          "outerplane-speed-up"; "outerplane-attack-up"; "outerplane-debuff-immunity"; "outerplane-effect-resistance"
          "outerplane-critical-damage-up"; "outerplane-critical-up"; "outerplane-critical-damage-down"
-         "outerplane-effectiveness-up"; "outerplane-penetration-up"; "outerplane-taunt"; "outerplane-stun"; "fatal-stealth"]
+         "outerplane-effectiveness-up"; "outerplane-penetration-up"; "outerplane-taunt"; "outerplane-stun"; "fatal-stealth"
+         "outerplane-attack-down"; "outerplane-defense-down"; "core-fusion-notia-poison"; "sigma-shock"]
         |> List.map (fun id ->
             let resource = $"BattleLab.NormalEquipment.{id}.battle"
             use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
