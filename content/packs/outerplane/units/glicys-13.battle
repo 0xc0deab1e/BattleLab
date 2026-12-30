@@ -1,5 +1,8 @@
 ; Ecology Study stage 13. https://outerpedia.com/guides/special-request/glicys
-; Outerpedia GV 1.11.802 (2026-12-13): turn-start element filter, status immunities, response suppression and single-target WG recovery.
+; Outerpedia GV 1.11.802 guide: stats, turn-start element filter, status immunities and WG recovery.
+; GV903 targets 407600162 (skills 130804/130805/130806) and buffs 4076001_1_1,
+; _2_1/_2_2, _3_1: public aggregate coefficients; clip factors not published.
+; See docs/OUTERPLANE_PVE_OPENINGS.md for provisional automatic-action timing.
 (unit glicys-13 (element water) (combat_tags boss)
   (stats (speed 181) (max_hp 236429) (attack 7297) (defense 3873)
     (critical_rate 10%) (critical_damage 150%) (damage_increase 19.5%) (damage_reduction 13%)
@@ -16,8 +19,26 @@
     (each (where enemies (or (element_is target fire) (element_is target water)))
       (attempt outerplane-speed-down skip normal check (apply_for outerplane-speed-down 1))
       (attempt outerplane-freeze skip normal check (apply_for outerplane-freeze 1)))))
+  ; The frozen condition is evaluated for each actual attack recipient. The
+  ; aggregate skill factor is represented as one clip until its hits are known.
   (skill come-forth-guards (slot 1) (display_name 근위병은 나오라) (input_targets enemies 1)
-    (effect contact (targets chosen (attack_contact prevent_responses))))
-  (skill receive-your-blessings (slot 2) (display_name 총애를 받으라) (input_targets none)
-    (cooldown 5) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact prevent_responses)))))
+    (skill_class attack) (prevents_enemy_responses true)
+    (effect contact (targets chosen (scaled_damage 1200 roll
+      (damage_rate (if (has_status target outerplane-freeze) 500 0))))))
+  (skill break-apart (slot 2) (display_name 깨져라) (selectable false) (input_targets none)
+    (skill_class attack) (prevents_enemy_responses true) (damage_policy area allow_revival)
+    (effect attack (targets enemies (scaled_damage 1200 roll
+      (damage_rate (if (has_status target outerplane-freeze) 500 0)))))
+    (effect gauge (each enemies (attempt gauge_reduction skip normal check (gauge -20%p)))))
+  (skill receive-your-blessings (slot 3) (display_name 총애를 받으라) (input_targets none)
+    (skill_class attack) (prevents_enemy_responses true) (cooldown 5) (damage_policy area allow_revival)
+    (effect contact (targets enemies (scaled_damage 1800 roll
+      (damage_rate (if (has_status target outerplane-freeze) 500 0)))))
+    (effect slow (each enemies
+      (attempt outerplane-speed-down skip normal check (apply_for outerplane-speed-down 2)))))
+  ; GV903 _2_1 is BT_RUN_PASSIVE_SKILL_ON_TURN_END. Reserve once for
+  ; a frozen recipient of a primary attack, and exclude the automatic action.
+  (passive (trigger queen-break-apart attack_hit owner (per_action 1)
+    (when (and (or (event_skill come-forth-guards) (event_skill receive-your-blessings))
+      (has_status event_target outerplane-freeze)))
+    (boundary after_turn_settlement) (use_skill break-apart effect))))

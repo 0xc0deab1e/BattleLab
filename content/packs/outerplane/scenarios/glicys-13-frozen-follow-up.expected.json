@@ -1,0 +1,17 @@
+{
+  "seed": "12",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "aer": 94600,
+    "snow": 95500,
+    "rhona": 97600,
+    "glicys": 236429
+  },
+  "skills": [
+    "receive-your-blessings",
+    "break-apart"
+  ]
+}
