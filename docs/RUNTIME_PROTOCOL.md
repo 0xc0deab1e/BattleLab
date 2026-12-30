@@ -35,6 +35,10 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 
 기보 호출은 `prepare`, `advance`, `submit`에 `observe: true`를 붙인다. 관측용 `advance`는 자동 소비 턴 하나를 `turn_advanced`로 반환할 수 있다. 관측 없는 호출은 계속 다음 결정 또는 종료까지 진행한다. `observations`의 `afterEvent`는 응답 사건 배열에 이미 들어간 사건 수다. 결정 응답에서는 `decisionEvents`, 제출에서는 선택 전 사건까지 포함한 전체 `events`가 기준이다. `action` 관측은 `ActionFinished` 직후, `settled` 관측은 사망 확정 직후 상태다. 최종 프레임은 후속 효과와 게이지 반영을 포함한 상태다. 관측은 이벤트 발행 지점의 불변 상태를 읽으며 실제 선택의 RNG를 진행시키지 않는다.
 
+콘텐츠가 `stage_turn_limit`을 선언한 경우 실행 프레임과 `inspect`의 `state.stage`에 `limit`(턴 수, 카운트 단위, 목표, 진영, 근거)과 `countedTurns`를 제공한다. 스테이지 종료 프레임에는 `result`가 있으며 `success` 또는 사유(`defeated`, `draw`, `turn_limit`)를 담은 `failure`다. 콘텐츠 한도 실패의 전투 종료 값은 `stage_turn_limit_failed`다. 분석 `turn_limit` 프레임에서는 스테이지 결과가 아직 없다. 이 필드는 저장 스냅샷과 기보 관측에 포함된다.
+
+같은 콘텐츠의 `analyze_conditions` 응답은 `stage`에 적용 규칙과 성공, 전투 패배, 무승부에 따른 실패, 제한 실패, 정산 전 분석 종료를 제공한다. Seed는 경로 수, 전체 Exact는 확률 질량을 반환한다. `unquantified`는 미산정 피해가 있는 경로 또는 그 질량이며 종료 집계와 중복될 수 있다. 탐색 완결성·정책 제외·실행 오류는 기존 `statistics`에서도 확인할 수 있다. 접두부에서 조건 평가를 조기에 마칠 수 있는 Exact `goal_only`는 스테이지 집계를 제공하지 않는다.
+
 관측용 `prepare`는 실행에 참여하는 어셈블리의 빌드 식별자를 `engine`으로 반환한다. 관측용 결정의 `presentation`은 슬롯·선언 순서, 표시 이름, 사용 불가 사유, 남은 쿨타임 및 자동 정책용 힌트를 제공한다. 기존 `options`와 엔진의 행동 순서는 그대로 사용된다. `analyze_prefix`는 기존 탐색에 복원된 결정과 앞선 이력을 전달한다. 브라우저 경계는 선택 깊이 5, 최대 5,000노드이며 완료 여부를 반환한다.
 
 `diagnose_analysis`의 `goals`는 고유한 `name`과 `event`를 가진 1~16개 조건이다. `skill_used`는 `actorId`와 선택적 `skillId`, `status_applied`와 `status_removed`는 `actorId`와 `statusId`를 받는다. `unquantified_contact`는 전체 비정량 접촉을 센다. 각 조건의 `minimum`은 기본 1이고 `requireQuantifiedDamage`는 기본 거짓이다. 모드는 `seed` 또는 `exact`다. 두 모드 모두 문서의 `act`를 우선 사용한다. 계획 이후 Seed는 선택지를 탐색하고 Exact는 첫 유효 선택을 사용한다. 깊이는 0~5이고 최대 5,000노드를 방문한다. Exact는 최대 5,000번의 시도와 128번의 확률 분기를 사용한다.

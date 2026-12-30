@@ -13,6 +13,7 @@ type private Metadata =
     { Definitions: Map<string,string>
       Seed: uint64
       Limit: int
+      StageTurnLimit: StageTurnLimit option
       DamageEvidenceReversed: BattleEvent list
       Presentation: Map<string, (string * int option * string option) list> option }
 
@@ -95,7 +96,8 @@ type RuntimeSession() =
 
     let metadata presentation (scenario: Scenario) =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
-          Seed = scenario.Seed; Limit = scenario.MaxTurns; DamageEvidenceReversed = []; Presentation = presentation }
+          Seed = scenario.Seed; Limit = scenario.MaxTurns; StageTurnLimit = scenario.StageTurnLimit
+          DamageEvidenceReversed = []; Presentation = presentation }
 
     let validateDepth (source: string) =
         let mutable depth = 0
@@ -279,6 +281,17 @@ type RuntimeSession() =
 
     let battle meta state = Projection.state meta.Definitions meta.Seed meta.Limit state
 
+    let stageBattle meta state outcome =
+        let projected = battle meta state
+        meta.StageTurnLimit |> Option.iter (fun limit ->
+            projected["stage"] <-
+                Projection.obj ["limit",Projection.stageTurnLimit limit
+                                "countedTurns",Projection.str (string (StageTurnLimit.count limit state))
+                                match StageTurnLimit.result limit outcome with
+                                | Some result -> "result",Projection.stageResult result
+                                | None -> ()])
+        projected
+
     let describe meta (decision: SimulationDecision) =
         let ordering =
             meta.Presentation |> Option.map (fun units ->
@@ -299,7 +312,7 @@ type RuntimeSession() =
 
     let batchResult meta (result: ScenarioResult) =
         Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
-                        "state",battle meta result.State; "outcome",Projection.outcome result.Outcome
+                        "state",stageBattle meta result.State result.Outcome; "outcome",Projection.outcome result.Outcome
                         "damageCoverage",result.Events |> DamageCoverage.ofEvents |> Projection.damageCoverage
                         "events",Projection.array Projection.event result.Events]
 
@@ -352,13 +365,13 @@ type RuntimeSession() =
     let simulationFrame kind (meta: Metadata) (simulation: Simulation) events =
         let id = save (SimulationValue(withDamageEvidence meta events,simulation))
         Projection.obj ["kind",Projection.str kind; "simulationId",Projection.str id
-                        "state",battle meta simulation.State; "outcome",Projection.outcome simulation.Result
+                        "state",stageBattle meta simulation.State simulation.Result; "outcome",Projection.outcome simulation.Result
                         "events",Projection.array Projection.event events]
 
     let decisionFrame (meta: Metadata) (decision: SimulationDecision) events =
         let id = save (DecisionValue(withDamageEvidence meta events,decision))
         Projection.obj ["kind",Projection.str "input_required"; "decisionId",Projection.str id
-                        "state",battle meta decision.Action.State; "decision",describe meta decision
+                        "state",stageBattle meta decision.Action.State Ongoing; "decision",describe meta decision
                         "events",Projection.array Projection.event events
                         "decisionEvents",Projection.array Projection.event decision.Action.Events]
 
@@ -629,10 +642,10 @@ type RuntimeSession() =
                         match get id with
                         | SimulationValue(meta,simulation) ->
                             Projection.obj ["kind",Projection.str "simulation"; "simulationId",Projection.str id
-                                            "state",battle meta simulation.State; "outcome",Projection.outcome simulation.Result]
+                                            "state",stageBattle meta simulation.State simulation.Result; "outcome",Projection.outcome simulation.Result]
                         | DecisionValue(meta,decision) ->
                             Projection.obj ["kind",Projection.str "decision"; "decisionId",Projection.str id
-                                            "state",battle meta decision.Action.State; "decision",describe meta decision
+                                            "state",stageBattle meta decision.Action.State Ongoing; "decision",describe meta decision
                                             "decisionEvents",Projection.array Projection.event decision.Action.Events]
                     | "release" ->
                         let id = text "id" request

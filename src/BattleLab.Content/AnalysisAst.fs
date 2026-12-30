@@ -127,7 +127,7 @@ module AnalysisAst =
         let at occurrence = occurrenceIndex occurrence events
         let atOrBattleEnd occurrence =
             match at occurrence, context.End with
-            | None, Some(PathEnd.BattleFinished (Victory _ | Draw)) -> Some events.Length
+            | None, Some(PathEnd.BattleFinished _) -> Some events.Length
             | observed, _ -> observed
         match range with
         | EventRange.ThroughCheckpoint -> Some(List.toSeq events)

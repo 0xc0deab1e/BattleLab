@@ -10,6 +10,7 @@ import type { Draft } from './draft';
 import { quantifiedVictoryGoal, pveVictorySummary } from './pveVictoryModel';
 import { captureComparisonCoverage, type ComparisonSideCoverage } from './pvpCoverage';
 import { ComparisonModelCoverage } from './ModelCoveragePanel';
+import { PveStageSummary } from './PveStageSummary';
 
 type Goal = 'break' | 'order' | 'damage' | 'victory';
 type Policy = 'free' | 'boss' | 'draft';
@@ -86,7 +87,7 @@ export function PveOwnedLineups({ id, depth, draft, catalog, busy, analyze, simu
                     const result = await analyze(row.request);
                     row.result = result;
                     if (!result) row.goalError = '목표를 평가하지 못했습니다. 실행 오류를 확인하세요.';
-                    else if (goal === 'victory') {
+                    else if (goal === 'victory' && !result.stage) {
                         row.lossResult = await analyze({ ...row.request, goals: [quantifiedVictoryGoal('red')] });
                         if (!pveVictorySummary(row.result, row.lossResult)) row.goalError = '동일 Seed 경로의 승리·패배 분류를 확인하지 못했습니다.';
                     }
@@ -147,6 +148,7 @@ export function PveOwnedLineups({ id, depth, draft, catalog, busy, analyze, simu
                 const bossState = state?.units.find(unit => unit.id === row.boss);
                 const wg = bossState?.weaknessGauge;
                 return <div key={i}><h4>{row.name}</h4>
+                    {row.victory && <PveStageSummary result={row.result}/>}
                     {victory && <div aria-label="모델상 격파 판정">
                         <p>승리 경로 {victory.wins} · 패배 경로 {victory.losses} · 미확정/무승부 경로 {victory.unresolved}</p>
                         <p>미산정 피해 포함 {victory.unquantified} · 미완료 {victory.incomplete} · 정책 제외 {victory.rejected}{victory.complete ? '' : ' · 미탐색 있음'}</p>

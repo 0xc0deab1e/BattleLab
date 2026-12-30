@@ -427,6 +427,7 @@ type BattleOutcome =
     | Ongoing
     | Victory of TeamId
     | Draw
+    | StageTurnLimitFailed
 
 type TurnSource =
     | Normal

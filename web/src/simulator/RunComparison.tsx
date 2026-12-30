@@ -9,6 +9,7 @@ import { combatNames, combatTeamName } from './presentation';
 import './run-comparison.css';
 import type { Comparison } from '../workspace/model';
 import { ComparisonModelCoverage } from '../scenario-builder/ModelCoveragePanel';
+import { PveStageSummary } from '../scenario-builder/PveStageSummary';
 
 type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
@@ -252,6 +253,9 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
                 <p className="muted">목표는 가져온 조건을 양쪽의 기록된 직접 행동과 Seed로 다시 평가합니다. 정확 모드의 확률 분기를 강제로 복원하는 기능은 아닙니다.</p>
                 {goal && <p>목표: {goal.goals.map(item => item.name).join(', ')}</p>}
                 {verdicts && <p>목표 재평가: A {goalLabel(verdicts[0])} / B {goalLabel(verdicts[1])}</p>}
+                {verdicts?.map((verdict, i) => verdict?.stage && <section key={i} aria-label={i ? '실행 B 스테이지' : '실행 A 스테이지'}>
+                    <h4>{i ? '실행 B' : '실행 A'}</h4><PveStageSummary result={verdict}/>
+                </section>)}
                 <details open={group !== undefined ? true : undefined}><summary>행동 연쇄 나란히 보기</summary>
                     <table className="run-compare-table"><thead><tr><th scope="col">구간</th><th scope="col">실행 A</th><th scope="col">실행 B</th></tr></thead>
                         <tbody>{result.groups.slice(0, limit).map((row, index) => <tr key={index} data-different={row.events.some(event => event.changed)}>

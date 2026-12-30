@@ -43,6 +43,7 @@ type DiagnosticSearchReport =
       IndeterminatePaths: int
       ConstraintExcludedPaths: int
       NoValidActionPaths: int
+      StagePaths: Map<StageResult option, int>
       Counterexamples: AnalysisCounterexample list }
 
 [<RequireQualifiedAccess>]
@@ -135,15 +136,33 @@ module AnalysisDiagnostics =
         issue |> Option.map (fun item ->
             counterexample scenario (DiagnosticReplay.Exact(leaf.Weight, leaf.Route)) item checks leaf.History)
 
+    let private stageResult limit (history: SearchHistory) =
+        match history.Path.End with
+        | PathEnd.BattleFinished outcome -> StageTurnLimit.result limit outcome
+        | _ -> None
+
+    let stageMasses limit leaves =
+        leaves |> Seq.fold (fun totals (leaf: ExactLeaf) ->
+            let result = leaf.History |> Option.bind (stageResult limit)
+            match result, leaf.Disposition with
+            | None, (ExactDisposition.PolicyRejected | ExactDisposition.ExecutionError _) -> totals
+            | _ ->
+                Map.change result (fun weight ->
+                    Some(Rational.add leaf.Weight (defaultArg weight (Rational.ofInt 0)))) totals) Map.empty
+
     let searchWithConstraints settings limits constraints conditions (scenario: Scenario) =
         Scenario.prepare scenario
         |> Result.bind (fun simulation ->
             let examples = ResizeArray<AnalysisCounterexample>()
             let mutable success, failure, indeterminate, excluded, noAction = 0, 0, 0, 0, 0
+            let mutable stagePaths = Map.empty
             let retain representative =
                 if not (examples |> Seq.exists (fun previous -> previous.Reason = representative.Reason)) then
                     examples.Add representative
-            let visit history =
+            let visit (history: SearchHistory) =
+                scenario.StageTurnLimit |> Option.iter (fun limit ->
+                    let result = stageResult limit history
+                    stagePaths <- Map.change result (fun count -> Some(defaultArg count 0 + 1)) stagePaths)
                 let eligibility = evidence constraints history
                 let replay = DiagnosticReplay.Seed scenario.Seed
                 let assessment, checks =
@@ -172,7 +191,7 @@ module AnalysisDiagnostics =
                     retain (counterexample scenario (DiagnosticReplay.Seed scenario.Seed) (DiagnosticReason.LimitReached "before_window") [] None)
                 { Statistics = stats; Counterexamples = List.ofSeq examples
                   SuccessPaths = success; FailurePaths = failure; IndeterminatePaths = indeterminate
-                  ConstraintExcludedPaths = excluded; NoValidActionPaths = noAction }))
+                  ConstraintExcludedPaths = excluded; NoValidActionPaths = noAction; StagePaths = stagePaths }))
 
     let search settings limits conditions scenario =
         searchWithConstraints settings limits [] conditions scenario
