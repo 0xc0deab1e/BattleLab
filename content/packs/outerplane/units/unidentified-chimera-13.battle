@@ -1,5 +1,5 @@
 ; Ecology Study stage 13 opening. https://outerpedia.com/guides/special-request/chimera
-; Synthetic starting gauges/ally stats. Boss hit damage and later phase are not quantified.
+; GV 1.11.903 targets/buffs: aggregate damage factors and skill effects; clip partition, rage and waves remain unknown.
 (unit unidentified-chimera-13 (element earth) (combat_tags boss)
   (stats (speed 176) (max_hp 167393) (attack 7756) (defense 5013)
     (critical_rate 10%) (critical_damage 150%) (penetration 2%) (damage_increase 18%) (damage_reduction 12%)
@@ -13,14 +13,25 @@
     (each enemies (apply chimera-13-critical-environment))))
   (passive (trigger priority-on-hit attack_hit enemy (per_action 1) (target owner)
     (targets self (gauge 10%p))))
+  (passive (trigger initial-skill-cooldowns entered_battle owner 1
+    (sequence
+      (targets self (set_cooldown who-are-you 2))
+      (targets self (set_cooldown thank-you-for-this-meal 1)))))
+  ; Single aggregate clip per target (source does not publish the hit split).
   (skill where-am-i (slot 1) (display_name 여기는 어디?)
     (input_targets (if (has_status actor outerplane-defense-up) (targets none) (targets enemies 2)))
     (effect contact (if (has_status actor outerplane-defense-up)
-      (targets enemies (with_damage_policy (scope area) (attack_contact)))
-      (targets chosen (attack_contact)))))
+      (targets enemies (with_damage_policy (scope area) (scaled_damage 1200 roll (stat_rate (stat actor defense) 100))))
+      (targets chosen (scaled_damage 1200 roll (stat_rate (stat actor defense) 100)))))
+    (effect burned-stun (each (where (contacts action) (> (dot_count target burn) 0))
+      (attempt outerplane-stun skip normal check (apply_for outerplane-stun 2)))))
   (skill who-are-you (slot 2) (display_name 당신은 누구?) (input_targets none) (cooldown 5) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact)))
+    (effect contact (targets enemies (scaled_damage 1500 roll)))
+    (effect burn (each (contacts action)
+      (attempt outerplane-burn skip ignore check (apply_for outerplane-burn 5))))
     (effect reinforced (targets self (apply_for outerplane-defense-up 5))))
   (skill thank-you-for-this-meal (slot 3) (display_name 잘 먹겠습니다) (input_targets none) (cooldown 4) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact)))
+    (effect contact (targets enemies (scaled_damage 1800 roll
+      (damage_rate (* (- 1 (hp_ratio actor)) 150)))))
+    (effect barrier (targets self (apply chimera-13-shield (* (stat actor max_hp) 10%))))
     (effect quickened (targets self (apply_for outerplane-speed-up 5)))))

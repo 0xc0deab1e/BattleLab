@@ -16,7 +16,7 @@ const damage = (target: string, value: number): GoalRequest['goals'][number] => 
 });
 const precedes: GoalRequest['goals'][number] = {
     name: '이터널이 키메라보다 먼저 공격',
-    condition: { kind: 'precedes', first: action('eternal', 'feast-of-the-dead'), last: action('chimera', 'who-are-you') }
+    condition: { kind: 'precedes', first: action('eternal', 'feast-of-the-dead'), last: action('chimera', 'where-am-i') }
 };
 const fromGlicys = (actorId: string, statusId: string) => ({
     kind: 'status_applied' as const, actorId, statusId, sourceId: 'glicys'

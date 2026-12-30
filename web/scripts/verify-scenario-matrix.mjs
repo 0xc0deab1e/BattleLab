@@ -88,7 +88,7 @@ try {
     assert.match(await rows[0].locator('td').nth(2).innerText(), /충족 1 · 실패 0/);
     assert.match(await rows[1].locator('td').nth(2).innerText(), /일괄 실행 실패/);
     assert.match(await rows[2].locator('td').nth(1).innerText(), /정산 HP 피해/);
-    assert.match(outputs[1], /정산 HP 피해 993/);
+    assert.match(outputs[1], /정산 HP 피해 1,091/);
     assert.match(outputs[1], /충족 0 · 실패 1/);
     assert.match(outputs[2], /정산 HP 피해 1,091/);
     assert.match(outputs[2], /별도 목표 평가 · Exact 첫 유효 행동/);

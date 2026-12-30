@@ -40,5 +40,70 @@ export async function verifyChimeraCritical(native, compare = null) {
             .map(unit => unit.id).sort();
         assert.deepEqual(affected, opponent === 'unidentified-chimera-13' ? ['high', 'low'] : []);
     }
-    return 'Chimera stage 13: 0% and 100% initial Crit Chance both crit; -85%p Crit DMG, ordinary control unchanged';
+    // Source aggregate factors, starting cooldowns and real-target scope in one deterministic plan.
+    const selectedSource = `
+        (unit ordinary (element earth) (stats (speed 1) (max_hp 50000) (defense 0))
+          (skill wait (input_targets none)))
+        (scenario (seed 12) (max_turns 4)
+          (fighter boss unidentified-chimera-13 blue (gauge 100) (speed 1000)
+            (max_hp 10000) (hp 5000) (attack 1000) (defense 1000)
+            (critical_rate 0%) (damage_increase 0%) (effectiveness 10000))
+          (fighter first ordinary red (resilience 100000) (weakness_gauge 15))
+          (fighter second ordinary red (weakness_gauge 15))
+          (fighter third ordinary red (weakness_gauge 15) (immunity outerplane-burn))
+          (act boss where-am-i first second)
+          (act boss thank-you-for-this-meal)
+          (act boss who-are-you)
+          (act boss where-am-i))
+    `;
+    const check = async request => {
+        const baseline = await native(request);
+        assert(baseline.ok, JSON.stringify(baseline.error));
+        const observed = compare ? await compare(request) : baseline;
+        assert(observed.ok, JSON.stringify(observed.error));
+        const { engine: nativeEngine, ...baselineData } = baseline.data;
+        const { engine: otherEngine, ...observedData } = observed.data;
+        assert.deepEqual(observedData, baselineData);
+        return observedData;
+    };
+    const documents = [...production, { file: 'chimera-selected.battle', source: selectedSource }];
+    const selected = await check({ op: 'batch', documents });
+    assert.deepEqual(selected.events.filter(e => e.kind === 'attack_hit').map(e =>
+        [e.data.context.targetId, e.data.hpLost]), [
+        ['first',1320],['second',1320], // two-target S1; DEF 1000 -> +100‰
+        ['first',1935],['second',1935],['third',1935], // half HP S3; +75‰
+        ['first',1500],['second',1500],['third',1500], // S2; burn and DEF-up after attack
+        ['first',1380],['second',1380],['third',1380], // DEF 1500 -> +150‰ and area
+    ]);
+    assert.equal(selected.events.filter(e => e.kind === 'unquantified_attack_hit').length, 0);
+    for (const [id, status, source, turns] of [
+        ['boss','chimera-13-shield','boss',3],
+        ['boss','outerplane-speed-up','boss',3],
+        ['boss','outerplane-defense-up','boss',4],
+        ['first','outerplane-burn','boss',5], ['second','outerplane-burn','boss',5]
+    ]) {
+        assert(selected.state.units.find(u => u.id === id).statuses.some(s =>
+            s.id === status && s.sourceId === source && s.remainingTurns === turns), status);
+    }
+    assert(!selected.state.units.find(u => u.id === 'third').statuses.some(s => s.id === 'outerplane-burn'));
+    assert(selected.state.units.filter(u => u.id !== 'boss').every(u => u.weaknessGauge.current === 15));
+    const burnSource = selectedSource
+        .replace('(fighter first ordinary red (resilience 100000)', '(fighter first ordinary red (speed 300) (gauge 30) (resilience 100000)')
+        .replace('(act boss where-am-i))', '(act first wait))');
+    const burnTick = await check({ op: 'batch', documents: [...production, { file: 'chimera-burn-tick.battle', source: burnSource }] });
+    assert.deepEqual(burnTick.events.filter(e => e.kind === 'damage_resolved' && e.data.context.dotFamily === 'burn')
+        .map(e => [e.data.context.actorId, e.data.context.targetId, e.data.hpLost]), [['boss','first',500]]);
+    assert(burnTick.state.units.find(u => u.id === 'first').statuses.some(s =>
+        s.id === 'outerplane-burn' && s.remainingTurns === 4));
+    // Exact uses the first legal S1 and the same named target-count contract.
+    const exact = await check({ op: 'analyze_conditions', mode: 'exact', documents,
+        horizon: { maxDepth: 1 },
+        goals: [{ name: 'Two selected S1 contacts', condition: {
+            kind: 'and', items: [['first',48680],['second',48680],['third',50000]].map(([actorId,value]) =>
+                ({ kind: 'compare', operator: 'eq', value, metric: { kind: 'state', field: 'hp', actorId } }))
+        } }]
+    });
+    assert.deepEqual(exact.statistics.success, { numerator: '1', denominator: '1' });
+    return 'Chimera stage 13: critical environment, selected attack damage, dynamic area and status settlement; Exact first S1';
+
 }

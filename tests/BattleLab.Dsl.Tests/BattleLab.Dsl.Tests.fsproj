@@ -15,6 +15,7 @@
   <Compile Include="EquipmentEffectTests.fs" />
   <Compile Include="SharedEquipmentTests.fs" />
   <Compile Include="SharedResourceRuleTests.fs" />
+  <Compile Include="ChimeraTests.fs" />
   <Compile Include="OuterplaneD5Tests.fs" />
   <Compile Include="OuterplaneTalismanTests.fs" />
   <Compile Include="OuterplaneDamagePolicyTests.fs" />

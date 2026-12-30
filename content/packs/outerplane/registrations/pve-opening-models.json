@@ -7,7 +7,7 @@
         "outerplane/unidentified-chimera-13",
         "outerplane/outerplane-defense-down"
       ],
-      "description": "키메라 13의 상태 면역과 무면역 대조군을 같은 조건에서 검산. 피해·클리어는 미산정."
+      "description": "키메라 13의 상태 면역과 무면역 대조군을 같은 조건에서 검산. 이 실험은 피해·클리어를 평가하지 않음."
     },
     {
       "id": "shichifuja-very-hard-poison-guard",
@@ -23,7 +23,7 @@
         "outerplane/aer",
         "outerplane/eternal"
       ],
-      "description": "생태 조사 13단계 미확인 키메라: 피격 게이지와 첫 행동 순서 비교. 보스 공격 피해·격노·클리어는 미모델링."
+      "description": "생태 조사 13단계 미확인 키메라: 피격 게이지와 정량 기본기를 사용한 첫 행동 순서 비교. 격노·웨이브·실전 클리어는 미모델링."
     },
     {
       "id": "shichifuja-very-hard-wg",
@@ -123,6 +123,9 @@
       "file": "units/unidentified-chimera-13.battle",
       "dependencies": [
         "outerplane/chimera-13-critical-environment",
+        "outerplane/chimera-13-shield",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-burn",
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-speed-up",
@@ -152,13 +155,19 @@
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
-        "https://outerpedia.com/guides/special-request/chimera"
+        "https://outerpedia.com/guides/special-request/chimera",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/targets.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
       ],
-      "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지, 공격 범위, 지정 상태 면역 및 적 치명 환경 검산.",
+      "baseline": "Outerpedia GV 1.11.802 스테이지 공개 스탯 및 GV 1.11.903 선택 스킬·효과",
+      "scope": "생태 조사 13단계 두 번째 웨이브의 보스 단일 부분 모델. 선택 스킬 정량 피해(합산 단일 클립), 화상·기절·방어/속도 증가·실드, 시작 CT, 피격 게이지, 상태 면역 및 적 치명 환경 검산.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 등록 상태의 면역",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "GV903 403400262의 131105/131106/131108 합산 계수 1200/1500/1800‰, CT 0/5/4, 시작 CT 0/2/1, WG 0 및 4076007_1_2/_1_3/_2_3/_2_4/_3_1/_3_2/_3_3의 강화·약화·실드 계수.",
           "level": "SourceDerived"
         },
         {
@@ -167,16 +176,17 @@
         }
       ],
       "limitations": [
-        "웨이브·격노·보호막·방어 스케일 계수, 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인.",
+        "실제 타격 분할 미공개: 공통 정량 피해의 단일 합산 클립 및 대상당 1회 화상/기절 판정 가정. 방어 및 손실 HP 비례는 기존 합산 피해율 계약 사용.",
+        "웨이브·격노·공통 갑옷/상성/WG/피해 상한(#756), 자신의 턴당 치명 확률 증가·약화 해제·적 CP 감소 및 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인.",
         "가이드는 치명 피해 감소율만 명시한다. 적의 치명 확률과 함께 설명된 환경 효과를 기존 공격자 치명 피해 스탯의 -85%p로 모델링한다. 치명 피해 배율을 0.15배로 만들거나 최종 피해에 곱하지 않는다. 정확한 정산 계층과 공급자 사망 시 종료는 실게임 미검증."
       ],
       "omissions": [
         {
           "subject": "보스 장기전 피해와 모드 정산",
           "specification": "공개 가이드에 모드 기믹이 기재됨.",
-          "missing": "완전한 효과 순서, 피해 계산 및 모드 종료·정산 계약 미확정.",
-          "required": "버전에 맞는 전투 데이터와 범용 모드 계약.",
-          "impact": "보스 접촉은 미산정. 생존·클리어·순위 점수 예측에 사용하지 않음.",
+          "missing": "격노·웨이브·공통 갑옷 및 정확한 타격 분할·모드 종료 정산 계약 미확정.",
+          "required": "버전에 맞는 전투 데이터 및 관측, 범용 모드 계약.",
+          "impact": "선택 공격의 합성 피해 및 부분 모델 생존·격파 비교는 가능하나 실전 전체 스테이지 클리어·순위 점수는 예측하지 않음.",
           "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
         }
       ]
@@ -229,6 +239,35 @@
           "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
         }
       ]
+    },
+    {
+      "id": "chimera-13-shield",
+      "kind": "status",
+      "name": "Chimera stage 13 shield",
+      "localizedNames": {
+        "ko": "키메라 13 S3 실드"
+      },
+      "statusCategory": "Buff",
+      "file": "statuses/chimera-13-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.903",
+      "scope": "S3 사용 후 시전자 최대 HP 100‰ 실드 5턴.",
+      "evidence": [
+        {
+          "rule": "4076007_3_3 BT_SHIELD_BASED_CASTER, 100‰, 5 turns.",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "반복 부여 시 기존 공통 실드 교체 정책, 정산 순서는 개발 가정.",
+        "실드 보유 시 WG 감소는 #756 범위."
+      ],
+      "omissions": []
     },
     {
       "id": "chimera-13-critical-environment",
