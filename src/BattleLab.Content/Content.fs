@@ -99,6 +99,7 @@ type UnitDefinition =
       AssistSkill: string option
       InnateImmunities: Set<ImmunityRule>
       LethalForm: (LethalForm * Map<string, string>) option
+      Rage: RageDefinition option
       Skills: Map<string, SkillDefinition>
       Passive: (Unlock option * Trigger) list
       Unlocks: (Unlock * string * SkillChange list) list }
@@ -853,6 +854,8 @@ module Scenario =
                                     Hp = hp[id]; ActionPoints = ap[id]; MaxActionPoints = maxAp[id]
                                     EntryActionPoints = ap[id]
                                     LethalForm = units[id].Definition.LethalForm |> Option.map fst
+                                    Rage = units[id].Definition.Rage |> Option.map (fun definition ->
+                                        { Rule = definition; ExpiresAtOwnTurn = None; HasEntered = false; WasBelowThreshold = false })
                                     CharacterBaseSpeed = characterBaseSpeed id unit
                                     WeaknessGauge = units[id].Input.InitialWeaknessGauge
                                     UltimateSkill = units[id].UltimateSkill

@@ -106,3 +106,12 @@ BattleLab은 피해 결과에 오버킬을 기록하며 HP는 0에서 멈춘다.
 `BID_ITEM_UO_ACC_22`는 `BT_STAT / ST_ATK / OAT_RATE`로, `ENEMY_TEAM`에 확정 적용한다. `DEBUFF_IGNORE_ALL` 장비 패시브이므로 저항·면역·해제 판정을 거치지 않는다. `isTypeOverlap`과 `additiveAttack` 표기를 근거로 장착자들의 감소량을 다른 공격력 비율과 같은 항에서 합산한다. 양팀 보유 시 각 장착자는 상대 팀에 영향을 준다. [클라이언트 효과 행](https://github.com/Sevih/outerpedia/blob/a11721e34249d23f6b0f29f09b2de766556b77c5/data/generated/damage/buffs.json)
 
 사망 후 존속은 미관측이다. 현재 모델은 생존 장착자가 공급하는 지속 효과로 보고 사망 시 멈추고 부활 시 재개한다. 입장 시 효과를 고정하거나 동일 효과 중 가장 큰 값만 쓰는 방식은 실게임에서 비교할 수 있는 대안이다. 팀 탈리스만의 최대값 규칙은 해당 계열에만 유지한다.
+
+
+## 보스 광폭화
+
+광폭화를 선언한 유닛은 생존 중일 때만 활성 상태를 갖는다. 자기 턴 카운트에는 일반, 추가 및 행동불능으로 소비한 자기 턴이 포함된다. 예약 행동과 타 유닛 턴은 카운트를 진행시키지 않는다. HP 임계는 입장 정산을 포함한 사건·반응 정산 경계의 생존 HP와 최대 HP를 비교한다. 한 정산 구간 내에서 임계 아래로 떨어졌다가 복귀하는 변동은 재교차로 세지 않는다. 활성 중에 관찰된 재교차나 도달한 자기 턴 배수는 예약으로 이월하지 않는다.
+
+확정 사망은 광폭화를 즉시 끝내고 종료 스킬을 생략한다. Break 취소를 선언한 경우 같은 정산 구간의 WG 고갈 예약은 새 HP 광폭화를 억제하고 Break가 확정되면 활성 광폭화가 끝난다. 턴 종료 만료와 Break가 겹치면 Break 종료가 우선한다. 만료와 진입의 예약 스킬은 생존 및 행동불능·스킬 봉인 판정을 받으며 상태 전이 자체는 유지된다. 종료 스킬은 정상 만료와 Break 취소에서 예약된다. 턴 마지막 정산까지 발생한 광폭화 상태와 사건은 실제 스테이지 제한 판정에 포함된다. 분석 예산 중단 시 마지막 정산 상태를 보존한다.
+
+GV904 대상 `403400262` 키메라의 원본 값은 `TURN_COUNT=4, duration=5`이고 `407600162` 글리시스는 `HP_RATE=600‰, duration=4`다. 두 행에는 `BID_BREAK_1/2/3` 참조가 있다. 공개 가이드의 활성 기간은 각각 4턴과 3턴이다. 합성 보스에서 원본 카운트인 5와 4를 각각 진입 후 N번째 자기 턴 시작 직전 만료에 사용해 N−1개의 완전한 활성 행동 턴을 재현했다. 실제 게임의 진입·종료 시점, 발동 턴 포함 여부, 행동불능·사망 및 Break 동시 정산은 미관측이며 이 순서는 개발 가정이다. [GV904 대상 원본](https://github.com/Sevih/outerpedia/blob/852658e4fcd3bcf8f90769c37b967ca0893674dc/data/generated/damage/targets.json), [효과 원본](https://github.com/Sevih/outerpedia/blob/852658e4fcd3bcf8f90769c37b967ca0893674dc/data/generated/damage/buffs.json), [키메라 가이드](https://kr.outerpedia.com/guides/special-request/chimera), [글리시스 가이드](https://kr.outerpedia.com/guides/special-request/glicys)

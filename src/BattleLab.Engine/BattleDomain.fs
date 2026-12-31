@@ -321,6 +321,27 @@ type LethalForm =
       EntrySkill: string
       RemovedStatuses: Set<string> }
 
+type RageTrigger = OwnTurns of int | HpThreshold of int
+
+type RageExpiry = BeforeOwnTurn | AfterOwnTurn
+
+type RageDefinition =
+    { Trigger: RageTrigger
+      OwnTurnDuration: int
+      Expiry: RageExpiry
+      Repeat: bool
+      CancelOnBreak: bool
+      EntrySkill: string option
+      ExitSkill: string option }
+
+type RageState =
+    { Rule: RageDefinition
+      ExpiresAtOwnTurn: int64 option
+      HasEntered: bool
+      WasBelowThreshold: bool }
+
+type RageEndReason = RageExpired | RageBroken | RageDied
+
 type WeaknessGauge = { Current: int; Maximum: int }
 
 type TeamStatEffect = TeamMaxHpRate | TeamStatRate of ModifierStat | TeamStatAdd of ModifierStat
@@ -342,6 +363,7 @@ type BattleUnit =
       MaxActionPoints: int option
       WeaknessGauge: WeaknessGauge option
       IsBreakActive: bool
+      Rage: RageState option
       IsDead: bool
       RevivalProhibited: bool
       Speed: Rational
@@ -359,6 +381,8 @@ type BattleUnit =
       EnemyAttackReductionPermille: int
       TeamStatOptions: TeamStatOption list
       TurnsConsumed: int64 }
+    member unit.IsRageActive =
+        not unit.IsDead && unit.Hp > 0 && (unit.Rage |> Option.exists (fun rage -> rage.ExpiresAtOwnTurn.IsSome))
     member unit.EffectiveElement =
         unit.Statuses
         |> StatusInstance.all
@@ -693,6 +717,8 @@ type BattleEvent =
     | EffectResisted of ApplicationTrace
     | ActionPointsChanged of unitId: string * before: int * after: int
     | WeaknessGaugeChanged of unitId: string * before: int * after: int * action: ActionId option
+    | RageEntered of unitId: string
+    | RageEnded of unitId: string * reason: RageEndReason
     | BreakEntered of unitId: string
     | BreakRecovered of unitId: string
     | ChainPointsChanged of team: TeamId * before: int * after: int

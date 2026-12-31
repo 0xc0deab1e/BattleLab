@@ -249,6 +249,10 @@ module internal Projection =
                 "action_points_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after]
             | WeaknessGaugeChanged(id,before,after,origin) ->
                 "weakness_gauge_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after; "actionId",optional actionId origin]
+            | RageEntered id -> "rage_entered",obj ["unitId",str id]
+            | RageEnded(id, reason) ->
+                let reason = match reason with RageExpired -> "expired" | RageBroken -> "break" | RageDied -> "death"
+                "rage_ended",obj ["unitId",str id; "reason",str reason]
             | BreakEntered id -> "break_entered",obj ["unitId",str id]
             | BreakRecovered id -> "break_recovered",obj ["unitId",str id]
             | ChainPointsChanged(team,before,after) ->
@@ -404,6 +408,12 @@ module internal Projection =
                  yield! item.WeaknessGauge |> Option.map (fun gauge ->
                     "weaknessGauge",obj ["current",intNode gauge.Current; "maximum",intNode gauge.Maximum]) |> Option.toList
                  if item.WeaknessGauge.IsSome then "isBreakActive",flag item.IsBreakActive
+                 match item.Rage with
+                 | Some rage ->
+                    "rage",obj ["active",flag item.IsRageActive; "hasEntered",flag rage.HasEntered
+                                "belowThreshold",flag rage.WasBelowThreshold
+                                "expiresAtOwnTurn",optional (string >> str) rage.ExpiresAtOwnTurn]
+                 | None -> ()
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)
                  "cooldowns",item.Cooldowns |> Map.toList |> List.map (fun (key,n) -> key,intNode n) |> obj

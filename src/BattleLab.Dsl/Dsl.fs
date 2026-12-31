@@ -218,6 +218,7 @@ module Dsl =
         | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
         | "same_element", [a;b] -> SameElement(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
+        | "is_rage_active", [who] -> IsRageActive(readRole statuses scoped who)
         | "is_break_active", [who] -> IsBreakActive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
@@ -782,6 +783,8 @@ module Dsl =
                 | "effect_activated" -> OnEffectActivated
                 | "entered_battle" -> OnEnteredBattle
                 | "attack_contact" -> OnAttackContact
+                | "rage_entered" -> OnRageEntered
+                | "rage_ended" -> OnRageEnded
                 | "break_entered" -> OnBreakEntered
                 | "break_recovered" -> OnBreakRecovered
                 | "attack_hit" -> OnAttackHit
@@ -1180,6 +1183,7 @@ module Dsl =
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
                 | "assist_skill", [_] | "wg_bonus", [_;_] | "wg_modifier", ([_;_] | [_;_;_])
                 | "equipment_family", _ :: _
+                | "rage", _
                 | "lethal_form", _ :: _ :: _
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
@@ -1479,6 +1483,38 @@ module Dsl =
                 | [] -> None
                 | [form] -> Some form
                 | _ -> fail n "Duplicate lethal_form"
+        let rage =
+            children |> List.choose (fun item ->
+                match parts item with
+                | "rage", trigger :: duration :: expiry :: repeat :: breakRule :: actions ->
+                    let trigger =
+                        match parts trigger with
+                        | "own_turns", [count] -> OwnTurns(integer 1 Int32.MaxValue count)
+                        | "hp_at_most", [threshold] -> HpThreshold(integer 1 1000 threshold)
+                        | _ -> fail trigger "Expected (own_turns COUNT) or (hp_at_most PERMILLE)"
+                    let expiry =
+                        match atom expiry with
+                        | "before_own_turn" -> BeforeOwnTurn
+                        | "after_own_turn" -> AfterOwnTurn
+                        | _ -> fail expiry "Expected before_own_turn or after_own_turn"
+                    let toggle yes no node =
+                        match atom node with
+                        | value when value = yes -> true
+                        | value when value = no -> false
+                        | _ -> fail node $"Expected {yes} or {no}"
+                    let options = byName ["enter"; "exit"] actions
+                    let skill key =
+                        arg item key options |> Option.map (fun node ->
+                            let id = reference skills node
+                            if definitions[id].Base.Selectable || definitions[id].Base.InputTargets <> NoInput then
+                                fail node "Rage transition skill must be hidden and take no input targets"
+                            id)
+                    Some { Trigger = trigger; OwnTurnDuration = integer 1 Int32.MaxValue duration; Expiry = expiry
+                           Repeat = toggle "repeat" "once" repeat; CancelOnBreak = toggle "cancel_on_break" "keep_on_break" breakRule
+                           EntrySkill = skill "enter"; ExitSkill = skill "exit" }
+                | "rage", _ -> fail item "Expected (rage TRIGGER DURATION EXPIRY REENTRY BREAK_RULE [(enter SKILL)] [(exit SKILL)])"
+                | _ -> None)
+            |> function [] -> None | [rage] -> Some rage | _ -> fail n "Duplicate rage"
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentMaxHp; WeaknessBonuses = weaknessBonuses
           WeaknessModifiers = weaknessModifiers
           EquipmentDefense = equipmentDefense; EquipmentFamilies = equipmentFamilies; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
@@ -1488,7 +1524,7 @@ module Dsl =
           BattleType = battleType
           CombatTags = combatTags
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
-          InnateImmunities = immunities; LethalForm = lethalForm; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
+          InnateImmunities = immunities; LethalForm = lethalForm; Rage = rage; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
         let attackStartRewards key fields =

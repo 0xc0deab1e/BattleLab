@@ -7,6 +7,8 @@ module TriggerEvaluator =
     let private eventKind = function
         | EnteredBattle _ -> Some OnEnteredBattle
         | InitialGaugeRolled _ -> None
+        | RageEntered _ -> Some OnRageEntered
+        | RageEnded _ -> Some OnRageEnded
         | BreakEntered _ -> Some OnBreakEntered
         | BreakRecovered _ -> Some OnBreakRecovered
         | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> Some OnAttackContact

@@ -383,6 +383,7 @@ module EffectEvaluator =
             resolveUnit context left |> Result.bind (fun a ->
                 resolveUnit context right |> Result.map (fun b -> a.Team <> b.Team))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
+        | IsRageActive reference -> resolveUnit context reference |> Result.map _.IsRageActive
         | IsBreakActive reference ->
             resolveUnit context reference |> Result.map (fun unit -> unit.IsBreakActive && not unit.IsDead && unit.Hp > 0)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
