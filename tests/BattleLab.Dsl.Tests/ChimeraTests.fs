@@ -150,3 +150,170 @@ let stage13S3ShieldAbsorbsSubsequentDamageUsingTheCommonContract () =
     eq [800,0] damage
     eq (Rational.ofInt 200) result.State.Units["boss"].Statuses["chimera-13-shield"].Head.Value
     eq 10000 result.State.Units["boss"].Hp
+
+let private criticalStacks = "chimera-13-critical-stacks"
+let private stackCount (r: ScenarioResult) =
+    r.State.Units["boss"].Statuses |> Map.tryFind criticalStacks
+    |> Option.defaultValue [] |> List.sumBy _.Stacks
+let private critRate (r: ScenarioResult) =
+    EffectiveStats.value r.State r.State.Units["boss"] CriticalRateStat
+let private cp team (r: ScenarioResult) = Map.tryFind team r.State.TeamChainPoints |> Option.defaultValue 0
+let private cpChanges (r: ScenarioResult) =
+    r.Events |> List.choose (function ChainPointsChanged(team, before, after) -> Some(team,before,after) | _ -> None)
+
+[<TestCase(0, 0)>]
+[<TestCase(1, 1)>]
+[<TestCase(2, 2)>]
+[<TestCase(3, 2)>]
+let stage13TurnStartClearsAtMostTwoDispellableDebuffs count expected =
+    let effects = [for id in 1..count -> $"(targets enemies (apply removable-{id}))"] |> String.concat " "
+    let result = run $"""
+    {targets}
+    (status removable-1 (category debuff) (duration permanent))
+    (status removable-2 (category debuff) (duration permanent))
+    (status removable-3 (category debuff) (duration permanent))
+    (status locked (category debuff) (duration permanent) (dispellable false))
+    (status friendly (category buff) (duration permanent))
+    (unit source (stats (speed 2000) (max_hp 50000))
+      (skill setup (input_targets none)
+        (effect debuffs (sequence (targets enemies (apply locked)) (targets enemies (apply friendly)) {effects}))))
+    (scenario (seed 12) (max_turns 2)
+      (fighter boss unidentified-chimera-13 blue {bossStats})
+      (fighter caster source red (gauge 110))
+      (fighter a plain red)
+      (act caster setup)
+      (act boss where-am-i caster a))
+    """
+    let removed = result.Events |> List.choose (function
+        | StatusRemoved("boss", id, _, Dispelled) -> Some id
+        | _ -> None)
+    eq [for id in 1..expected -> $"removable-{id}"] removed
+    let actual = result.State.Units["boss"].Statuses
+    eq true (actual.ContainsKey "locked")
+    eq true (actual.ContainsKey "friendly")
+    eq true (actual.ContainsKey criticalStacks)
+    for id in 1..count do
+        eq (id > expected) (actual.ContainsKey $"removable-{id}")
+
+[<TestCase(1, 1, 13)>]
+[<TestCase(2, 2, 16)>]
+[<TestCase(31, 30, 100)>]
+let stage13OwnTurnCriticalStacksArePermanentAdditiveAndCapped turns stacks rate =
+    let actions = List.replicate turns "(act boss where-am-i a b)" |> String.concat "\n"
+    let result = run $"""
+    {targets}
+    (scenario (seed 12) (max_turns {turns})
+      (fighter boss unidentified-chimera-13 blue (speed 1000) (gauge 100) (attack 1) (defense 0))
+      (fighter a plain red) (fighter b plain red)
+      {actions})
+    """
+    eq stacks (stackCount result)
+    eq (Rational.ofDecimal(decimal rate / 100m)) (critRate result)
+    let instance = result.State.Units["boss"].Statuses[criticalStacks].Head
+    eq None instance.RemainingTurns
+    eq false instance.Definition.Dispellable
+    eq [for _ in 1..turns -> "boss"] (result.Events |> List.choose (function TurnStarted turn -> Some turn.ActorId | _ -> None))
+    // Enemy-side critical environment is still separate and not incremented.
+    for id in ["a"; "b"] do
+        let enemy = result.State.Units[id]
+        eq false (enemy.Statuses.ContainsKey criticalStacks)
+        eq (Rational.ofInt 1) (EffectiveStats.value result.State enemy CriticalRateStat)
+
+[<TestCase(0, 0)>]
+[<TestCase(10, 0)>]
+[<TestCase(15, 0)>]
+[<TestCase(50, 35)>]
+let stage13DrainsOpposingTeamCpOncePerCompletedSkill initial remaining =
+    let result = run $"""
+    {targets}
+    (scenario (seed 12) (max_turns 1)
+      (team_cp blue 40) (team_cp red {initial})
+      (fighter boss unidentified-chimera-13 blue {bossStats})
+      (fighter a plain red) (fighter b plain red) (fighter c plain red)
+      (act boss where-am-i a b))
+    """
+    eq remaining (cp "red" result)
+    eq 40 (cp "blue" result)
+    eq (if initial = remaining then [] else ["red", initial, remaining]) (cpChanges result)
+    eq 2 (targetResult result).Length
+
+[<Test>]
+let stage13AreaAndInitialTurnEffectsNeverDrainPerTargetOrRecurse () =
+    let result = run $"""
+    {targets}
+    (scenario (seed 12) (max_turns 3)
+      (team_cp blue 40) (team_cp red 50)
+      (fighter boss unidentified-chimera-13 blue {bossStats})
+      (fighter a plain red) (fighter b plain red) (fighter c plain red)
+      (act boss where-am-i a b)
+      (act boss thank-you-for-this-meal)
+      (act boss who-are-you))
+    """
+    eq ["red",50,35; "red",35,20; "red",20,5] (cpChanges result)
+    eq [2;3;3] (["where-am-i";"thank-you-for-this-meal";"who-are-you"] |> List.map (fun skill -> (bySkill skill result).Length))
+    eq 3 (stackCount result)
+
+[<TestCase(true)>]
+[<TestCase(false)>]
+let stage13OwnTurnPassiveCanCleanseBeforeActionAndDoesNotSpendCpOnSkip locked =
+    let acts = if locked then "" else "(act boss where-am-i caster a)"
+    let dispellable = if locked then "false" else "true"
+    let result = run $"""
+    {targets}
+    (status blocked (category debuff) (duration permanent) (blocks_action true) (dispellable {dispellable}))
+    (unit source (stats (speed 2000) (max_hp 50000))
+      (skill setup (input_targets none) (effect debuff (targets enemies (apply blocked)))))
+    (scenario (seed 12) (max_turns 2)
+      (team_cp red 50)
+      (fighter boss unidentified-chimera-13 blue {bossStats})
+      (fighter caster source red (gauge 110)) (fighter a plain red)
+      (act caster setup)
+      {acts})
+    """
+    eq 1 (stackCount result)
+    eq locked (result.State.Units["boss"].Statuses.ContainsKey "blocked")
+    eq locked (result.Events |> List.exists (function ActionSkipped(t,ActionBlocked) when t.ActorId="boss" -> true | _ -> false))
+    eq (if locked then 50 else 35) (cp "red" result)
+
+[<Test>]
+let stage13EnemyAttackGaugeReactionAndInvokedSkillHaveDifferentBoundaries () =
+    let result = run $"""
+    {targets}
+    (unit helper (stats (speed 1000) (max_hp 50000))
+      (skill call (input_targets none) (effect call (targets other_allies (invoke where-am-i (limit enemies 2))))))
+    (unit enemy (element earth) (stats (speed 2000) (max_hp 50000) (attack 10))
+      (skill poke (input_targets enemies 1) (effect hit (targets chosen (scaled_damage 1000 normal)))))
+    (scenario (seed 12) (max_turns 2)
+      (team_cp blue 40) (team_cp red 50)
+      (fighter boss unidentified-chimera-13 blue (gauge 5) (speed 1))
+      (fighter caller helper blue (gauge 100))
+      (fighter caster enemy red (gauge 110)) (fighter a plain red)
+      (act caster poke boss)
+      (act caller call))
+    """
+    eq 0 (stackCount result)
+    eq (Rational.ofInt 15) result.State.Units["boss"].Gauge
+    eq ["red",50,35] (cpChanges result)
+    eq [(Invoked, "where-am-i")] (result.Events |> List.choose (function
+        | SkillUsed trace when trace.Action.ActorId="boss" -> Some(trace.Action.Kind, trace.Action.Choice.SkillId)
+        | _ -> None))
+
+[<TestCase(false, 35)>]
+[<TestCase(true, 50)>]
+let stage13CpDrainUsesOneLivingOpponentEvenWhenSelectedTargetsDefeated allDefeated expected =
+    let other = if allDefeated then "" else "(fighter c plain red)"
+    let result = run $"""
+    {targets}
+    (scenario (seed 12) (max_turns 1)
+      (team_cp red 50)
+      (fighter boss unidentified-chimera-13 blue {bossStats})
+      (fighter a plain red (hp 1)) (fighter b plain red (hp 1)) {other}
+      (act boss where-am-i a b))
+    """
+    eq true result.State.Units["a"].IsDead
+    eq true result.State.Units["b"].IsDead
+    eq expected (cp "red" result)
+    eq (if allDefeated then [] else ["red",50,35]) (cpChanges result)
+    eq false (result.Events |> List.exists (function
+        | RandomDecision { Outcome = TargetSelected _ } -> true
+        | _ -> false))

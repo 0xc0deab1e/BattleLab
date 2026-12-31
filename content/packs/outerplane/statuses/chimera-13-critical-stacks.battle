@@ -1,0 +1,6 @@
+; GV903/904 4076007_15_4: permanent +30‰ critical rate per own turn, max 30.
+; Tooltip-free passive stats are represented by a holder-bound unique status.
+(status chimera-13-critical-stacks
+  (category unique) (dispellable false) (duration permanent)
+  (stacking add_stacks 30) (ends_on_holder_death true)
+  (modifier critical_rate flat 0.03 always dynamic))

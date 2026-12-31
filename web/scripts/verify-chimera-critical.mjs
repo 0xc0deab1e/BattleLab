@@ -44,7 +44,7 @@ export async function verifyChimeraCritical(native, compare = null) {
     const selectedSource = `
         (unit ordinary (element earth) (stats (speed 1) (max_hp 50000) (defense 0))
           (skill wait (input_targets none)))
-        (scenario (seed 12) (max_turns 4)
+        (scenario (seed 12) (max_turns 4) (team_cp blue 40) (team_cp red 50)
           (fighter boss unidentified-chimera-13 blue (gauge 100) (speed 1000)
             (max_hp 10000) (hp 5000) (attack 1000) (defense 1000)
             (critical_rate 0%) (damage_increase 0%) (effectiveness 10000))
@@ -76,6 +76,18 @@ export async function verifyChimeraCritical(native, compare = null) {
         ['first',1380],['second',1380],['third',1380], // DEF 1500 -> +150‰ and area
     ]);
     assert.equal(selected.events.filter(e => e.kind === 'unquantified_attack_hit').length, 0);
+    const bossAfter = selected.state.units.find(unit => unit.id === 'boss');
+    assert.deepEqual(bossAfter.effectiveStats.criticalRate, { numerator: '3', denominator: '25' });
+    const stacks = bossAfter.statuses.find(status => status.id === 'chimera-13-critical-stacks');
+    assert.equal(stacks.stacks, 4);
+    assert.equal(stacks.remainingTurns, null);
+    // S1/S3/S2/dynamic-area S1 each drain the opposing pool exactly once;
+    // the fourth clamps CP 5 -> 0 rather than applying once per target.
+    assert.deepEqual(selected.events.filter(e => e.kind === 'chain_points_changed').map(e =>
+        [e.data.team, e.data.before, e.data.after]), [
+        ['red', 50, 35], ['red', 35, 20], ['red', 20, 5], ['red', 5, 0],
+    ]);
+    assert.equal(selected.state.teamChainPoints.blue, 40);
     for (const [id, status, source, turns] of [
         ['boss','chimera-13-shield','boss',3],
         ['boss','outerplane-speed-up','boss',3],
@@ -95,7 +107,9 @@ export async function verifyChimeraCritical(native, compare = null) {
         .map(e => [e.data.context.actorId, e.data.context.targetId, e.data.hpLost]), [['boss','first',500]]);
     assert(burnTick.state.units.find(u => u.id === 'first').statuses.some(s =>
         s.id === 'outerplane-burn' && s.remainingTurns === 4));
-    // Exact uses the first legal S1 and the same named target-count contract.
+    // At the boss's first turn, each S1 clip has a 3% critical chance.
+    // Both selected targets take the non-critical 1320 only with (97/100)^2.
+    // The CP drain is deterministic and introduces no separate target RNG.
     const exact = await check({ op: 'analyze_conditions', mode: 'exact', documents,
         horizon: { maxDepth: 1 },
         goals: [{ name: 'Two selected S1 contacts', condition: {
@@ -103,7 +117,7 @@ export async function verifyChimeraCritical(native, compare = null) {
                 ({ kind: 'compare', operator: 'eq', value, metric: { kind: 'state', field: 'hp', actorId } }))
         } }]
     });
-    assert.deepEqual(exact.statistics.success, { numerator: '1', denominator: '1' });
-    return 'Chimera stage 13: critical environment, selected attack damage, dynamic area and status settlement; Exact first S1';
+    assert.deepEqual(exact.statistics.success, { numerator: '9409', denominator: '10000' });
+    return 'Chimera stage 13: critical environment and turn stacks, selected attack damage, dynamic area and status settlement, shared CP drain; Exact first S1';
 
 }
