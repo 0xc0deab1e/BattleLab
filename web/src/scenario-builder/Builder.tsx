@@ -511,7 +511,8 @@ export function Builder(props: Props) {
                         <Button size="compact" variant="outline" disabled={unsupported || draft.participants.filter(row => row.team === current.team).length >= 4} onClick={() => add(current)}><Copy/>객체 복제</Button>
                         <Button size="icon" variant="ghost" aria-label="참가 객체 제거" onClick={() => {
                             setSelected(Math.max(0, selected - 1));
-                            setDraft({ ...draft, participants: draft.participants.filter((_, i) => i !== selected) });
+                            setDraft({ ...draft, dailyGiftActor: draft.dailyGiftActor === current.id ? undefined : draft.dailyGiftActor,
+                                participants: draft.participants.filter((_, i) => i !== selected) });
                         }}><Trash2/></Button>
                     </div>}
                 </div>
@@ -614,6 +615,18 @@ export function Builder(props: Props) {
                     </select></label>
                     {draft.mode === 'pve-observed' && <label>아군 초기 CP<input inputMode="numeric" value={draft.pveInitialCp ?? '0'}
                         onChange={e => setDraft({ ...draft, pveInitialCp: e.target.value })}/></label>}
+                    {draft.mode === 'pve-observed' && <label>PvE 종류<select value={draft.pveStageMode ?? ''}
+                        onChange={e => setDraft({ ...draft, pveStageMode: (e.target.value || undefined) as Draft['pveStageMode'] })}>
+                        <option value="">일반 PvE</option><option value="monad_gate">일반 모나드 게이트</option>
+                        <option value="dimensional_singularity">차원 특이점</option>
+                    </select></label>}
+                    {draft.mode !== 'pvp' && draft.participants.some(p => p.stats.daily_gift_eligible) &&
+                        <label>일일 교감<select value={draft.dailyGiftActor ?? ''}
+                            onChange={e => setDraft({ ...draft, dailyGiftActor: e.target.value || undefined })}>
+                            <option value="">활성 대상 미지정</option>
+                            {draft.participants.filter(p => p.stats.daily_gift_eligible).map(p =>
+                                <option key={p.id} value={p.id}>{actorName(p)}</option>)}
+                        </select></label>}
                     <label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label></div>
                 {draft.mode === 'pve-observed' && <p className="muted">기존 단독 속성 CP 모델과 50 CP 체인 예시만 적용합니다. 네 명 모두 체인 스킬을 보유해야 체인을 선택할 수 있습니다.</p>}
                 <details><summary>일괄 실행용 행동 계획 {draft.actions.length}개</summary>

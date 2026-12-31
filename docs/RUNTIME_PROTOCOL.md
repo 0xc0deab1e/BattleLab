@@ -73,6 +73,8 @@ WG가 있는 유닛은 `weaknessGauge.current`와 `isBreakActive`를 함께 제�
 
 Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTERPLANE_IMPORT.md#runtime-요청)을 따른다.
 
+애정도 보상이 매핑된 Import 응답의 편성용 `stats`에는 해당 축의 `affinity_attack`, `affinity_defense` 또는 `affinity_hp` 전투 차이가 포함될 수 있다. `daily_gift_eligible`은 200 또는 400‰ 자격을 전달한다. 전투 입력의 모드와 단일 `daily_gift` 선언이 적용 범위를 결정한다. 표시 전투력은 기존 계산을 사용한다.
+
 ### 복수 상대 가설 평가
 
 `evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, `fighters` 교체 목록과 상대 정책을 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. `actors`는 해당 정책이 제어하는 참가자 전체의 명시 우선순위다.

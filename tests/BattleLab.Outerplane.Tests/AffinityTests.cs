@@ -8,7 +8,7 @@ namespace BattleLab.Outerplane.Tests;
 [TestFixture]
 public sealed class AffinityTests
 {
-    private static StaticData Tables(string resource, bool includeRewards = true, int? gift = 200)
+    private static StaticData Tables(string resource, bool includeRewards = true, int? gift = 200, string axis = "atk", int amount = 60)
     {
         var input = Fixture.Input();
         var version = new TableVersion(2, resource, "synthetic-affinity");
@@ -16,7 +16,11 @@ public sealed class AffinityTests
         // Synthetic, strictly increasing cumulative XP curve. Level 20 = 1900.
         input["trust-character.json"] = JsonSerializer.Serialize(Enumerable.Range(0, 101).Select(i => Math.Max(0, i - 1) * 100));
         var characters = JsonNode.Parse(input["characters.json"])!;
-        const string rewards = """{"stat":"atk","steps":[[20,60],[40,60],[60,60],[80,60],[100,60]]}""";
+        var rewards = JsonSerializer.Serialize(new { stat = axis,
+            steps = new[] { 20, 40, 60, 80, 100 }.Select(level => new[] { level, amount }) });
+        characters["1"]!["ingredients"]!["classPassive"] = JsonNode.Parse("""{"defPct":30}""");
+        characters["1"]!["ingredients"]!["base"]!["def"] = JsonNode.Parse("""{"min":100,"max":100}""");
+        input["codex-curve.json"] = """[{},{"atkPct":10,"defPct":50,"hpPct":100},{"atkPct":18}]""";
         if (includeRewards)
             characters["1"]!["trust"] = JsonNode.Parse(rewards);
         if (resource == "1.11.903")
@@ -32,7 +36,7 @@ public sealed class AffinityTests
         var original = account.Characters[101];
         return StatAssembly.Compose(tables, account with { Characters = new Dictionary<ulong, CharacterInstance> {
             [101] = original with { TrustExperience = xp, TrustResetLevel = reset, Skills = new(1,1,1,1) }
-        } }, 101, null, true);
+        } }, 101, new AssemblyOptions(1, null, null), true);
     }
 
     [TestCase(1899, 19, 0)]
@@ -52,10 +56,34 @@ public sealed class AffinityTests
         Assert.That(result.Stats, Is.EqualTo(baseline.Stats));
         Assert.That(result.DisplayPower!.Value, Is.EqualTo(baseline.DisplayPower!.Value));
         Assert.That(result.DisplayPower.Omissions, Does.Not.Contain("affinity-display-layer-unverified"));
-        Assert.That(result.DeferredEffectsFor(false).Select(x => x.Key).Contains("trust-combat-effects"), Is.EqualTo(flat > 0));
+        Assert.That(result.DeferredEffectsFor(false).Select(x => x.Key), Does.Not.Contain("trust-combat-effects"));
+        Assert.That(BattleStatInput.FromAssembly(result, true)!.AffinityAttackDelta, Is.EqualTo(flat));
         Assert.That(result.DeferredEffectsFor(false).Select(x => x.Key), Does.Contain("daily-gift-activation-unverified"));
         Assert.That(result.DeferredEffectsFor(true).Select(x => x.Key), Does.Not.Contain("trust-combat-effects"));
         Assert.That(result.DeferredEffectsFor(true).Select(x => x.Key), Does.Not.Contain("daily-gift-activation-unverified"));
+    }
+
+    [TestCase("def", 1899, 0)]
+    [TestCase("def", 1900, 260)]
+    [TestCase("def", 9900, 1300)]
+    [TestCase("hp", 1899, 0)]
+    [TestCase("hp", 1900, 200)]
+    [TestCase("hp", 9900, 1000)]
+    public void ComposeRewardBeforePremiumRateAndArchive(string axis, int xp, int expected)
+    {
+        var tables = Tables("1.11.903", gift: 400, axis: axis, amount: 200);
+        var initial = Compose(tables, 0);
+        var result = Compose(tables, xp);
+        var battle = BattleStatInput.FromAssembly(result, true)!;
+        Assert.That(result.Stats, Is.EqualTo(initial.Stats));
+        Assert.That(result.DisplayPower!.Value, Is.EqualTo(initial.DisplayPower!.Value));
+        Assert.That(battle.Defense, Is.EqualTo(180));
+        Assert.That(battle.AffinityDefenseDelta, Is.EqualTo(axis == "def" ? expected : 0));
+        Assert.That(battle.AffinityHpDelta, Is.EqualTo(axis == "hp" ? expected : 0));
+        Assert.That(battle.DailyGiftEligibilityPermille, Is.EqualTo(400));
+        Assert.That(BattleStatInput.FromDisplayAssembly(result)!.ToDslFields(), Does.Not.ContainKey("daily_gift_eligible"));
+        Assert.That(result.CombatDeferredEffects(false, false, true).Select(x => x.Key),
+            Does.Not.Contain("daily-gift-activation-unverified"));
     }
 
     [Test]

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyPartyUi } from './verify-party-ui.mjs';
+import { verifyPveAffinity } from './verify-pve-affinity.mjs';
 import { verifyAssembledCards } from './verify-assembled-cards.mjs';
 import { verifyExecutionLocationUi } from './verify-execution-location-ui.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
@@ -118,6 +119,7 @@ try {
         await execution.wasm.close();
     });
     await verifyAssembledCards(browser, host.resolvedUrls.local[0]);
+    await verifyPveAffinity(browser, host.resolvedUrls.local[0], native.request);
     await verifyExecutionLocationUi(browser, host.resolvedUrls.local[0]);
     await verifyGrowthBattleUi(browser, host.resolvedUrls.local[0]);
     await verifyTrainingUi(browser, host.resolvedUrls.local[0]);

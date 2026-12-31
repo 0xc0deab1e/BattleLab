@@ -436,6 +436,7 @@ module EffectEvaluator =
                         signal.ActionTargets |> Option.exists _.IsArea
                     | _ -> signal.Origin |> Option.exists _.IsArea) |> Ok
         | ActionIsArea -> Ok context.IsArea
+        | BattleModeIs PvE -> Ok(BattleMode.isPve context.State.Mode)
         | BattleModeIs mode -> Ok(context.State.Mode = mode)
         | ActionIsBasicSkill -> Ok context.IsBasicSkill
         | EventActionHasSingleTarget ->

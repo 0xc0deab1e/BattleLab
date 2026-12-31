@@ -9,7 +9,7 @@ internal sealed record AffinityDefinition(string Stat, (int Level, int Amount)[]
 public sealed record AffinityCombatEvidence(int? Level, string? Stat, int? Flat,
     int? DailyGiftInfusionPermille, string Status)
 {
-    public bool RequiresCombatImplementation => Status == "unresolved" || Flat is > 0;
+    public bool IsRewardUnresolved => Status == "unresolved";
     public string Description => FormattableString.Invariant(
         $"affinity: {Status}; level={Level?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}; {Stat ?? "axis-unknown"} flat={Flat?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}; daily-gift-eligibility={DailyGiftInfusionPermille?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}; not applied to mode-independent sheet");
 }

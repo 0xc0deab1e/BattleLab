@@ -20,10 +20,24 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
     public int LifestealPermille { get; init; }
     public int CounterRatePermille { get; init; }
     public int ArmorDamageReductionPermille { get; init; }
+    public int AffinityAttackDelta { get; init; }
+    public int AffinityDefenseDelta { get; init; }
+    public int AffinityHpDelta { get; init; }
+    public int DailyGiftEligibilityPermille { get; init; }
     public IReadOnlyList<TalismanTeamOption> TeamTalismanOptions { get; init; } = [];
 
     public static BattleStatInput? FromAssembly(AssemblyResult result, bool allowPartial = false) =>
-        FromSheet(result, result.PersonalBattleStats ?? result.Stats, allowPartial, result.TeamTalismanOptions);
+        FromSheet(result, result.PersonalBattleStats ?? result.Stats, allowPartial, result.TeamTalismanOptions) is { } stats
+            ? stats with
+            {
+                AffinityAttackDelta = result.AffinityAttackDelta,
+                AffinityDefenseDelta = result.AffinityDefenseDelta,
+                AffinityHpDelta = result.AffinityHpDelta,
+                DailyGiftEligibilityPermille = result.Version.Resource == "1.11.903" &&
+                    result.Affinity?.DailyGiftInfusionPermille is (200 or 400) and var gift
+                    ? gift : 0
+            }
+            : null;
 
     public static BattleStatInput? FromDisplayAssembly(AssemblyResult result) =>
         FromSheet(result, result.Stats, true, []);
@@ -88,6 +102,14 @@ public sealed record BattleStatInput(int MaxHp, int Attack, int Defense, int Spe
             result.Add("counter_rate", CounterRatePermille.ToString(CultureInfo.InvariantCulture));
         if (ArmorDamageReductionPermille != 0)
             result.Add("armor_damage_reduction", ArmorDamageReductionPermille.ToString(CultureInfo.InvariantCulture));
+        if (AffinityAttackDelta != 0)
+            result.Add("affinity_attack", AffinityAttackDelta.ToString(CultureInfo.InvariantCulture));
+        if (AffinityDefenseDelta != 0)
+            result.Add("affinity_defense", AffinityDefenseDelta.ToString(CultureInfo.InvariantCulture));
+        if (AffinityHpDelta != 0)
+            result.Add("affinity_hp", AffinityHpDelta.ToString(CultureInfo.InvariantCulture));
+        if (DailyGiftEligibilityPermille != 0)
+            result.Add("daily_gift_eligible", DailyGiftEligibilityPermille.ToString(CultureInfo.InvariantCulture));
         if (TeamTalismanOptions.Count != 0)
             result.Add("team_talisman", string.Join(" ", TeamTalismanOptions
                 .Select(option => FormattableString.Invariant($"({option.Stat} {option.OptionId} {option.Permille})"))));

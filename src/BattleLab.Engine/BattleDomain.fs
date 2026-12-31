@@ -407,7 +407,12 @@ module internal BuffApplication =
             | _ -> Set.singleton NewBuff
         blocked target definition.Category changes
 
-type BattleMode = PvE | PvP
+type BattleMode = PvE | PvP | MonadGate | DimensionalSingularity
+
+[<RequireQualifiedAccess>]
+module BattleMode =
+    let isPve mode = mode <> PvP
+    let appliesAffinity mode = mode = PvE || mode = DimensionalSingularity
 
 type BattleState =
     { Mode: BattleMode

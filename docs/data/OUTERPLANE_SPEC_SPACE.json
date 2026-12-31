@@ -366,8 +366,8 @@
     {
       "id": "character.account",
       "reference": "synchro, archive, fusion, geas, trust",
-      "represented": "some explicit inputs compose; unresolved effective synchro and deferred trust remain",
-      "unverified": "system-specific unlock/cost and account sharing constraints; affinity and EE coverage",
+      "represented": "explicit account inputs; mapped affinity combat flats by mode and explicitly selected daily gift",
+      "unverified": "system-specific unlock/cost and account sharing constraints; effective synchro, unmapped trust/reset, captured daily activation, and EE coverage",
       "evidence": [
         {
           "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/characters.json",
