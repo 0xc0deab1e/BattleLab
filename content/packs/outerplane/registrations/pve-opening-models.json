@@ -123,6 +123,7 @@
       "file": "units/unidentified-chimera-13.battle",
       "dependencies": [
         "outerplane/chimera-13-critical-environment",
+        "outerplane/chimera-13-critical-stacks",
         "outerplane/chimera-13-shield",
         "outerplane/outerplane-stun",
         "outerplane/outerplane-burn",
@@ -157,10 +158,11 @@
       "sources": [
         "https://outerpedia.com/guides/special-request/chimera",
         "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/targets.json",
-        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/852658e4fcd3bcf8f90769c37b967ca0893674dc/data/generated/damage/buffs.json"
       ],
-      "baseline": "Outerpedia GV 1.11.802 스테이지 공개 스탯 및 GV 1.11.903 선택 스킬·효과",
-      "scope": "생태 조사 13단계 두 번째 웨이브의 보스 단일 부분 모델. 선택 스킬 정량 피해(합산 단일 클립), 화상·기절·방어/속도 증가·실드, 시작 CT, 피격 게이지, 상태 면역 및 적 치명 환경 검산.",
+      "baseline": "Outerpedia GV 1.11.802 스테이지 공개 스탯 및 GV 1.11.903/904 선택 스킬·효과",
+      "scope": "생태 조사 13단계 두 번째 웨이브의 보스 단일 부분 모델. 선택 스킬 정량 피해(합산 단일 클립), 화상·기절·방어/속도 증가·실드, 시작 CT, 피격 게이지, 상태 면역 및 적 치명 환경, 자기 턴 약화 해제·치명 확률 누적 및 스킬 후 적 팀 CP 차감 검산.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 등록 상태의 면역",
@@ -171,13 +173,18 @@
           "level": "SourceDerived"
         },
         {
+          "rule": "GV903/904 4076007_11_6 ON_TURN 약화 해제 2, _15_4 ON_TURN 치명 확률 +30‰ 영속 30중첩, _15_6 SKILL_FINISH 적 팀 CP -15.",
+          "level": "SourceDerived"
+        },
+        {
           "rule": "Starving Devil: Increases Critical Hit Chance of all enemies by 100% and reduces Critical Damage by 85%.",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
         "실제 타격 분할 미공개: 공통 정량 피해의 단일 합산 클립 및 대상당 1회 화상/기절 판정 가정. 방어 및 손실 HP 비례는 기존 합산 피해율 계약 사용.",
-        "웨이브·격노·공통 갑옷/상성/WG/피해 상한(#756), 자신의 턴당 치명 확률 증가·약화 해제·적 CP 감소 및 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인.",
+        "웨이브·격노·공통 갑옷/상성/WG/피해 상한(#756), 행동 게이지 감소 면역은 재현하지 않음. 별도 종류인 영원한 출혈의 면역은 미확인.",
+        "자기 턴 시작 공용 해제/누적과 실제 스킬 완료 기준 CP 차감을 사용. 해제 순서, 행동불능/추가 턴/자동 스킬, 광역 대상 선택 RNG의 실제 경계는 미관측.",
         "가이드는 치명 피해 감소율만 명시한다. 적의 치명 확률과 함께 설명된 환경 효과를 기존 공격자 치명 피해 스탯의 -85%p로 모델링한다. 치명 피해 배율을 0.15배로 만들거나 최종 피해에 곱하지 않는다. 정확한 정산 계층과 공급자 사망 시 종료는 실게임 미검증."
       ],
       "omissions": [
@@ -294,6 +301,34 @@
       ],
       "limitations": [
         "치명 피해 -85%p 평탄 보정, 해제 불가 및 공급자 사망 시 종료는 부분 모델의 가정. 최종 피해 자체를 85% 줄이지 않음."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "chimera-13-critical-stacks",
+      "kind": "status",
+      "name": "Starving Devil critical stacks",
+      "localizedNames": {
+        "ko": "키메라 치명 확률 누적"
+      },
+      "statusCategory": "Unique",
+      "file": "statuses/chimera-13-critical-stacks.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/852658e4fcd3bcf8f90769c37b967ca0893674dc/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.904 (GV903 동일)",
+      "scope": "자기 턴에 치명 확률 +3%p, 최대 30중첩, 영속. 적 치명 환경과 별개.",
+      "evidence": [
+        {
+          "rule": "4076007_15_4 BT_STAT, ST_CRITICAL_RATE, OAT_ADD 30‰, ON_TURN, stackCount 30, turnDuration -1.",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "툴팁 없는 패시브 스탯을 해제 불가 Unique로 표현하며 보유자 사망 시 제거는 개발 가정. 턴 시작의 실제 정산 시점은 미관측."
       ],
       "omissions": []
     },

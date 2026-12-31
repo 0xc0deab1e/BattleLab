@@ -1,5 +1,5 @@
 ; Ecology Study stage 13 opening. https://outerpedia.com/guides/special-request/chimera
-; GV 1.11.903 targets/buffs: aggregate damage factors and skill effects; clip partition, rage and waves remain unknown.
+; GV 1.11.903/904 targets/buffs: aggregate damage factors, skill effects and turn passives; clip partition, rage and waves remain unknown.
 (unit unidentified-chimera-13 (element earth) (combat_tags boss)
   (stats (speed 176) (max_hp 167393) (attack 7756) (defense 5013)
     (critical_rate 10%) (critical_damage 150%) (penetration 2%) (damage_increase 18%) (damage_reduction 12%)
@@ -13,6 +13,21 @@
     (each enemies (apply chimera-13-critical-environment))))
   (passive (trigger priority-on-hit attack_hit enemy (per_action 1) (target owner)
     (targets self (gauge 10%p))))
+  ; GV903/904 4076007_11_6 (OWNER_HAS_BUFF 9997 = debuff group) and _15_4.
+  ; The shared cleanse removes up to two dispellable debuff instances in age order.
+  ; Both turn-start passives run even when action is blocked, while the owner lives.
+  (passive (trigger starving-devil-turn-stacks turn_started owner unlimited
+    (eligibility living false false)
+    (sequence (targets self (clear_debuffs 2))
+      (targets self (apply chimera-13-critical-stacks)))))
+  ; 4076007_15_6 SKILL_FINISH: CP is a shared team pool.
+  ; One deterministic living enemy represents the pool (no target lottery).
+  ; Only actual skills finish, not the passive's own independent effects.
+  (passive (trigger starving-devil-drain-cp action_finished owner (per_action 1)
+    (eligibility living false false)
+    (when (or (event_skill where-am-i) (or (event_skill who-are-you)
+      (event_skill thank-you-for-this-meal))))
+    (targets (limit enemies 1) (cp -15))))
   (passive (trigger initial-skill-cooldowns entered_battle owner 1
     (sequence
       (targets self (set_cooldown who-are-you 2))
