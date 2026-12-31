@@ -4,4 +4,4 @@
   (fighter chimera unidentified-chimera-13 red (gauge 82) (weakness_gauge 63))
   (act aer whatever chimera)
   (act eternal feast-of-the-dead chimera)
-  (act chimera who-are-you))
+  (act chimera where-am-i aer eternal))

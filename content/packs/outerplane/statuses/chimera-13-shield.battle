@@ -1,0 +1,4 @@
+; Stage 13 S3: 10% of caster maximum HP; replacement and duration follow the common shield contract.
+(status chimera-13-shield
+ (category buff) (duration owner_turn_end 5) (duration_tick skip_holder_grant_turn)
+ (stacking replace) (interceptor incoming 10 (shield)))
