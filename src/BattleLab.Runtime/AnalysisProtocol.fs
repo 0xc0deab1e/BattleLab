@@ -632,10 +632,21 @@ module internal AnalysisProtocol =
         let limits = { MaxDepth = integer 0 250 "maxDepth" horizon; MaxNodes = Some(budget "maxNodes" 1 50000 5000) }
         let plan = RecordedPlan.binding PolicyScope.Battle scenario.Actions ActionPolicy.Exhaustive
         let settings = { SearchSettings.Default with Policies = [plan] }
-        let output statistics examples =
+        let output statistics examples stage =
             Projection.obj ["kind",Projection.str "analysis_conditions"; "engine",Projection.str engineVersion
                             "input",request.DeepClone(); "statistics",statistics
-                            "counterexamples",Projection.array Projection.analysisCounterexample examples]
+                            "counterexamples",Projection.array Projection.analysisCounterexample examples
+                            match scenario.StageTurnLimit, stage with
+                            | Some limit, Some(count, unquantified) ->
+                                "stage",Projection.obj ["mode",Projection.str (text "mode" request)
+                                                        "limit",Projection.stageTurnLimit limit
+                                                        "success",count (Some StageResult.Success)
+                                                        "defeated",count (Some StageResult.Defeated)
+                                                        "draw",count (Some StageResult.Draw)
+                                                        "turnLimit",count (Some StageResult.TurnLimit)
+                                                        "unresolved",count None
+                                                        "unquantified",unquantified]
+                            | _ -> ()]
         let unwrap = function Ok value -> value | Error message -> raise (AnalysisExecutionError message)
         match text "mode" request with
         | "seed" ->
@@ -652,6 +663,8 @@ module internal AnalysisProtocol =
                                     "constraintExcludedPaths",Projection.intNode result.ConstraintExcludedPaths
                                     "noValidActionPaths",Projection.intNode result.NoValidActionPaths])
                 result.Counterexamples
+                (Some((fun key -> Map.tryFind key result.StagePaths |> Option.defaultValue 0 |> Projection.intNode),
+                      Projection.intNode stats.PathsWithUnquantifiedDamage))
         | "exact" when detail = Some "goal_only" ->
             let caps = { MaxAttempts = Some(budget "maxAttempts" 1 50000 5000)
                          MaxSplits = Some(budget "maxSplits" 0 5000 128) }
@@ -669,7 +682,7 @@ module internal AnalysisProtocol =
                 "successLowerBound",Projection.rational report.Lower; "successUpperBound",Projection.rational report.Upper
                 "stoppedMass",Projection.rational report.StoppedMass; "attempts",count report.Attempts
                 "splits",count report.Splits; "choiceNodes",count report.ChoiceNodes
-                "settledTurns",count report.SettledTurns; "settledEvents",count report.SettledEvents ]) []
+                "settledTurns",count report.SettledTurns; "settledEvents",count report.SettledEvents ]) [] None
         | "exact" ->
             let configured : Constraint =
                 { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
@@ -682,6 +695,11 @@ module internal AnalysisProtocol =
             let eligible = assessAll constraints
             let report = ExactAnalysis.runWithEligibility eligible (fun history -> assessAll goals history, None) exact scenario |> unwrap
             let summary = report.Summary.Value
+            let stage =
+                scenario.StageTurnLimit |> Option.map (fun limit ->
+                    let masses = AnalysisDiagnostics.stageMasses limit report.Leaves
+                    (fun key -> Map.tryFind key masses |> Option.defaultValue (Rational.ofInt 0) |> Projection.rational),
+                    Projection.rational summary.UnquantifiedDamageMass)
             let examples =
                 report.Leaves |> Seq.choose (fun leaf ->
                     let inspected =
@@ -698,7 +716,7 @@ module internal AnalysisProtocol =
                                     "constraintExcluded",Projection.rational summary.ConstraintExcluded
                                     "successLowerBound",Projection.rational summary.SuccessLowerBound
                                     "successUpperBound",Projection.rational summary.SuccessUpperBound])
-                examples
+                examples stage
         | _ -> invalid "Analysis mode must be seed or exact."
 
     let private decimalValue (node: JsonNode) =

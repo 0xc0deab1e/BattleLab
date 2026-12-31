@@ -149,10 +149,17 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
         changes.push(`추가 턴 · ${actorName(current.state.extraTurn)}`);
 
     const finalOutcome = record ? current?.outcome : snapshot?.outcome;
-    const status = ended === 'victory' ? (finalOutcome?.kind === 'victory' ? combatTeamName(finalOutcome.team) + ' 승리' : '무승부')
+    const stage = state?.stage;
+    const stageStatus = stage?.result?.kind === 'success' ? '스테이지 격파 성공'
+        : stage?.result?.kind === 'failure' && {
+            turn_limit: '스테이지 실패 · 콘텐츠 제한 도달',
+            defeated: '스테이지 실패 · 전투 패배',
+            draw: '스테이지 실패 · 무승부'
+        }[stage.result.reason];
+    const status = stageStatus || (ended === 'victory' ? (finalOutcome?.kind === 'victory' ? combatTeamName(finalOutcome.team) + ' 승리' : '무승부')
         : ended === 'limit' ? '안전 한도 도달'
         : s.error ? '실행 오류' : playback !== 'paused' ? '재생 중'
-        : input ? '행동 선택 대기' : record ? '일시정지' : '대기';
+        : input ? '행동 선택 대기' : record ? '일시정지' : '대기');
 
     return <>
         <section className="panel battle-panel" aria-label="전투 현황">
@@ -162,6 +169,7 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                 <span>시각<strong title={exact(state?.time)}>{state ? decimal(state.time) : '–'}</strong></span>
                 <span>Seed<strong>{state?.seed ?? '–'}</strong></span>
             </div>
+            {stage && <p>콘텐츠 제한 {stage.countedTurns}/{stage.limit.turns}턴 · 정산 완료 턴 기준 · 근거 {stage.limit.evidence}</p>}
             {s.executed && s.executed !== s.documents && <p className="snapshot-note">현재 전투는 준비 당시의 입력을 사용합니다.</p>}
             {snapshot?.provenance && !record && <ExecutionSource snapshot={snapshot}/>}
             <Battlefield state={state} actor={actor?.id ?? (current?.kind === 'action' ? String(current.events.at(-1)?.data.actorId ?? '') : undefined)}

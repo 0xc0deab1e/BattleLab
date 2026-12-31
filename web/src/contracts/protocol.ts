@@ -89,6 +89,14 @@ const analysis = z.object({
 export type Catalog = z.infer<typeof catalog>;
 export type TurnAnalysis = z.infer<typeof analysis>;
 export type TurnParticipant = { id: string; team: string; speed: string; gauge: string };
+const stageTurnLimit = z.object({
+    turns: z.int().positive(), count: z.literal('settled_turns'), objective: z.literal('defeat_enemies'),
+    team: z.string(), evidence: z.string().min(1)
+});
+const stageResult = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('success') }),
+    z.object({ kind: z.literal('failure'), reason: z.enum(['defeated', 'draw', 'turn_limit']) })
+]);
 export const stateSchema = z.object({
     units: z.array(z.object({
         id: z.string(), definitionId: z.string(), team: z.string(), hp: z.int(), maxHp: z.int().positive(),
@@ -106,12 +114,13 @@ export const stateSchema = z.object({
     turnsConsumed: natural, time: rationalSchema, nextStatusId: natural, drawCount: natural,
     teamChainPoints: integers.optional(),
     teamChainPointLimits: z.record(z.string(), z.int().nonnegative()).optional(),
-    extraTurn: z.string().nullable(), seed: natural, turnLimit: z.int()
+    extraTurn: z.string().nullable(), seed: natural, turnLimit: z.int(),
+    stage: z.object({ limit: stageTurnLimit, countedTurns: natural, result: stageResult.optional() }).optional()
 });
 export const eventSchema = z.object({ kind: z.string().min(1), data: z.record(z.string(), z.unknown()) });
 export const outcomeSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('victory'), team: z.string() }),
-    z.object({ kind: z.enum(['ongoing', 'draw']) })
+    z.object({ kind: z.enum(['ongoing', 'draw', 'stage_turn_limit_failed']) })
 ]);
 const actionOption = z.object({
     skillId: z.string(), policy: z.enum(['none', 'unrestricted', 'select']),
@@ -231,8 +240,16 @@ export const analyzeConditionsSchema = z.object({
     conditionResult: z.literal('goal_only').optional(),
     goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
 });
+const stageTotals = <T extends z.ZodType>(amount: T) => z.object({
+    limit: stageTurnLimit, success: amount, defeated: amount, draw: amount, turnLimit: amount,
+    unresolved: amount, unquantified: amount
+});
 export const analysisConditionsResult = analysisDiagnostics.extend({
     kind: z.literal('analysis_conditions'), input: analyzeConditionsSchema,
+    stage: z.discriminatedUnion('mode', [
+        stageTotals(z.int().nonnegative()).extend({ mode: z.literal('seed') }),
+        stageTotals(rationalSchema).extend({ mode: z.literal('exact') })
+    ]).optional(),
     statistics: z.union([
         z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
             policyRejectedPaths: z.int(), pathsWithUnquantifiedDamage: z.int(), successPaths: z.int(),

@@ -10,6 +10,7 @@ export function quantifiedVictoryGoal(teamId: 'blue' | 'red'): GoalRequest['goal
 // turn/depth boundary also fails it. Evaluate the opposite victory predicate on
 // precisely the same deterministic Seed tree and treat the remainder as unknown.
 export function pveVictorySummary(ally?: GoalResult, enemy?: GoalResult) {
+    if (ally?.stage || enemy?.stage) return undefined; // Actual stage outcomes have their own exhaustive classification.
     const a = ally?.statistics, b = enemy?.statistics;
     if (!a || !b || !('successPaths' in a) || !('successPaths' in b)) return undefined;
     const common: (keyof SeedStats)[] = ['complete', 'visited', 'completedPaths', 'incompletePaths',

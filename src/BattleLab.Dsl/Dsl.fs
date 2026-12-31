@@ -1680,7 +1680,7 @@ module Dsl =
             let recovery = NormalEquipment.recoveryStatuses |> List.filter (fun item -> not (Set.contains item.Policy.Id knownStatuses))
             let statuses = authoredStatuses @ fallbacks @ recovery @ NormalEquipment.stackStatuses
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
-            let opts = byName ["seed";"max_turns";"initial_gauge_random";"battle_mode"] plain
+            let opts = byName ["seed";"max_turns";"initial_gauge_random";"battle_mode";"stage_turn_limit"] plain
             let randomizeGauge =
                 arg loc "initial_gauge_random" opts
                 |> Option.map (fun node ->
@@ -1694,6 +1694,20 @@ module Dsl =
                 match UInt64.TryParse(atom seedArg, NumberStyles.None, CultureInfo.InvariantCulture) with
                 | true,x -> x | _ -> fail seedArg "Invalid unsigned 64-bit seed"
             let maxTurns = integer 0 100000 (required loc "max_turns" opts)
+            let stageTurnLimit =
+                match Map.tryFind "stage_turn_limit" opts with
+                | None -> None
+                | Some [turns; count; objective; evidence] ->
+                    let count =
+                        match atom count with
+                        | "settled_turns" -> StageTurnCount.SettledTurns
+                        | _ -> fail count "Expected settled_turns"
+                    let objective =
+                        match parts objective with
+                        | "defeat_enemies", [team] -> StageTurnLimitObjective.DefeatEnemies(atom team)
+                        | _ -> fail objective "Expected (defeat_enemies TEAM)"
+                    Some { Turns = integer 1 100000 turns; Count = count; Objective = objective; Evidence = atom evidence }
+                | _ -> fail loc "Expected (stage_turn_limit TURNS settled_turns (defeat_enemies TEAM) EVIDENCE)"
             let units =
                 children |> List.choose (fun n ->
                     match parts n with
@@ -1908,6 +1922,7 @@ module Dsl =
                     | _ -> None)
             let mode = arg loc "battle_mode" opts |> Option.map battleMode |> Option.defaultValue PvE
             Result.Ok { Seed = seed; Mode = mode; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
+                        StageTurnLimit = stageTurnLimit
                         ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
                         EnabledChainOpeners = enabledChains; Statuses = statuses; Actions = actions }
 

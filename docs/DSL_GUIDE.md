@@ -40,6 +40,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(battle_mode pvp)`는 PvP 전투 문맥을 선언한다. `(battle_mode pve)`와 생략은 PvE로 해석한다. 모드 프리셋은 해당 모드를 선언하며, CP 상한과 AP 규칙은 독립적으로 설정한다. 이 문맥은 장비 후보나 상대 가설을 재조립할 때도 적용된다.
 
+`(stage_turn_limit 3 settled_turns (defeat_enemies blue) synthetic-763)`은 합성 PvE 콘텐츠의 종료 규칙 예시다. 순서대로 양의 제한 턴 수, 카운트 단위, 판정 목표와 목표 진영, 근거 식별자를 선언한다. `settled_turns`는 양측이 소비한 턴을 후속 효과·사망까지 정산한 뒤 센다. 마지막 허용 턴의 정산에서 목표 진영이 승리하면 성공이다. 상대 승리나 무승부는 각각의 전투 결과를 유지한다. 정산 뒤 전투가 진행 중이면 콘텐츠 제한으로 격파 실패가 확정되며, 추가 승리·사망 사건은 발생하지 않는다. `max_turns`는 별도의 분석 안전 한도다.
+
 ## 효과와 상태
 
 `(targets self (spend_hp VALUE))`는 행동자의 HP를 직접 지불하고 `hp_cost_paid`와 `hp_changed`를 남긴다. 성공 뒤 HP가 1 이상이어야 하며 지불할 수 없으면 행동 실행에 오류를 반환한다. 스킬 사용 가능 조건에는 `select_when`으로 필요한 HP를 지정할 수 있다. 이 비용에는 실드, 피해 감소, 피해 분담 및 공격 반응을 적용하지 않는다.

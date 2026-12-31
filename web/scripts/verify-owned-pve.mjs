@@ -28,6 +28,146 @@ const models = [
     ['gustav-very-hard-wg-opening', 'gustav'], ['chimera-13-turn-order', 'chimera'],
     ['glicys-13-boss-first', 'glicys']
 ];
+
+async function verifyStageEnd(page, native, location) {
+    const results = await page.evaluate(async location => {
+        const { WasmExecutionClient, ServerExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+        const { makeStore } = await import('/src/simulator/store.ts');
+        const { compactRecord } = await import('/src/simulator/kifu.ts');
+        const { fromKifu } = await import('/src/simulator/compare.ts');
+        const { imported } = await import('/src/workspace/model.ts');
+        const { matrixConditionDetail } = await import('/src/scenario-builder/scenarioMatrixModel.ts');
+        const { stageBattleStatus } = await import('/src/scenario-builder/stageBattleModel.ts');
+        const { pveVictorySummary } = await import('/src/scenario-builder/pveVictoryModel.ts');
+        const factory = () => location === 'wasm' ? new WasmExecutionClient() : new ServerExecutionClient();
+        const client = factory();
+        const pairs = [];
+        const run = async request => {
+            const { response } = await client.request(request);
+            if (!response.ok) throw Error(JSON.stringify(response.error));
+            pairs.push([request, comparableResponse(response)]);
+            return response.data;
+        };
+        const fixture = ({ hp, budget, actions, rule = true, hit = '(damage 10)' }) => [{
+            file: 'synthetic-763.battle',
+            source: `(unit hero (stats (speed 1000) (max_hp 100))
+  (skill hit (input_targets enemies 1) (effect hit (targets chosen ${hit}))))
+(unit boss (stats (speed 1) (max_hp ${hp}))
+  (skill tap (input_targets enemies 1) (effect hit (targets chosen (damage 1)))))
+(scenario (seed 42) (max_turns ${budget})
+  ${rule ? '(stage_turn_limit 3 settled_turns (defeat_enemies blue) synthetic-763)' : ''}
+  (fighter a hero blue (gauge 101)) (fighter b boss red)
+  ${'(act a hit b) '.repeat(actions)})`
+        }];
+        const cases = [
+            ['early', { hp: 20, budget: 3, actions: 2 }, 3],
+            ['last', { hp: 30, budget: 3, actions: 3 }, 3],
+            ['timeout', { hp: 40, budget: 3, actions: 3 }, 3],
+            ['turn-budget', { hp: 30, budget: 2, actions: 2 }, 3],
+            ['choice-budget', { hp: 30, budget: 3, actions: 3 }, 2],
+            ['node-budget', { hp: 30, budget: 3, actions: 3 }, 3, 3],
+            ['unquantified', { hp: 30, budget: 3, actions: 3, hit: '(attack_contact)' }, 3],
+            ['no-rule', { hp: 40, budget: 3, actions: 3, rule: false }, 3]
+        ];
+        try {
+            const rows = {};
+            for (const [id, options, maxDepth, maxNodes = 4] of cases) {
+                const documents = fixture(options);
+                const batch = await run({ op: 'batch', documents });
+                const analyze = (mode, teamId = 'blue') => run({ op: 'analyze_conditions', mode, documents,
+                    horizon: { maxDepth }, budget: { maxNodes },
+                    ...matrixConditionDetail(mode, documents),
+                    goals: [{ name: 'victory', condition: { kind: 'victory', teamId } }] });
+                rows[id] = { batch, seed: await analyze('seed'), exact: await analyze('exact') };
+                if (id === 'timeout') rows[id].enemy = await analyze('seed', 'red');
+            }
+            const storage = new Map();
+            const adapter = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
+                removeItem: key => storage.delete(key) };
+            const documents = rows.timeout.seed.input.documents;
+            const simulator = makeStore(adapter, factory);
+            await simulator.start('batch', documents);
+            const batchRestored = makeStore(adapter, factory).getState().last?.state.stage;
+            await simulator.start('prepare', documents);
+            const turns = [];
+            for (let i = 0; i < 3; i++) {
+                await simulator.advance();
+                turns.push(simulator.getState().live?.snapshot.state.stage);
+                await simulator.submit({ skillId: 'hit', burstLevel: 0, targets: ['b'] }, 'manual', true);
+                const problem = simulator.getState().error;
+                if (problem) throw Error(problem.message);
+            }
+            const restored = makeStore(adapter, factory);
+            const record = restored.getState().record;
+            const fullRun = fromKifu(record, record.live.parent);
+            const rebuiltRecord = await restored.fullRecording(compactRecord(record));
+            const rebuiltRun = fromKifu(rebuiltRecord, rebuiltRecord.live.parent);
+            const comparison = imported(JSON.parse(JSON.stringify({
+                format: 'battlelab-run-comparison', version: 1, runs: [fullRun, rebuiltRun],
+                goal: { goals: rows.timeout.seed.input.goals, verdicts: [rows.timeout.seed, rows.timeout.exact] }
+            })), documents).payload;
+            const stageOf = item => item.checkpoints.at(-1).state.stage;
+            simulator.terminate();
+            restored.terminate();
+            return { pairs, rows, turns, batchRestored, saved: comparison.runs.map(stageOf),
+                outcome: fullRun.outcome, events: fullRun.events, verdicts: comparison.verdicts.map(item => item.stage),
+                batchLabels: Object.fromEntries(Object.entries(rows).map(([name, row]) => [name, stageBattleStatus(row.batch.state)])),
+                legacyStageSummary: pveVictorySummary(rows.timeout.seed, rows.timeout.enemy) };
+        } finally {
+            await client.close();
+        }
+    }, location);
+    const { rows } = results;
+    for (const [request, response] of results.pairs) {
+        const reply = await native(request);
+        assert(reply.ok, JSON.stringify(reply.error));
+        const normalized = await page.evaluate(async value => (await import('/src/execution/client.ts')).comparableResponse(value), reply);
+        assert.deepEqual(response, normalized);
+    }
+    const limit = { turns: 3, count: 'settled_turns', objective: 'defeat_enemies', team: 'blue', evidence: 'synthetic-763' };
+    for (const [name, count] of [['early', '2'], ['last', '3']]) {
+        assert.deepEqual(rows[name].batch.state.stage, { limit, countedTurns: count, result: { kind: 'success' } });
+        assert.deepEqual(rows[name].batch.outcome, { kind: 'victory', team: 'blue' });
+    }
+    const failed = { limit, countedTurns: '3', result: { kind: 'failure', reason: 'turn_limit' } };
+    assert.deepEqual(rows.timeout.batch.state.stage, failed);
+    assert.deepEqual(rows['turn-budget'].batch.state.stage, { limit, countedTurns: '2' });
+    assert.equal(rows['turn-budget'].batch.kind, 'turn_limit');
+    assert.deepEqual(rows.timeout.batch.outcome, { kind: 'stage_turn_limit_failed' });
+    assert.equal(rows.timeout.enemy.statistics.successPaths, 0);
+    assert.deepEqual(rows.timeout.batch.events, rows['no-rule'].batch.events);
+    assert.deepEqual(rows['no-rule'].batch.outcome, { kind: 'ongoing' });
+    assert.equal(rows['no-rule'].batch.state.stage, undefined);
+    assert.equal(rows['no-rule'].seed.stage, undefined);
+    assert.equal(rows['no-rule'].exact.stage, undefined);
+    // Matrix Exact retains the stage summary but keeps the cheaper no-stage request.
+    assert.equal(rows.timeout.exact.input.conditionResult, undefined);
+    assert.equal(rows['turn-budget'].exact.input.conditionResult, undefined);
+    assert.equal(rows['no-rule'].exact.input.conditionResult, 'goal_only');
+    assert.match(results.batchLabels.timeout, /스테이지 실패 · 콘텐츠 제한 도달 · 콘텐츠 제한 3\/3턴.*근거 synthetic-763/);
+    assert.match(results.batchLabels['turn-budget'], /분석 종료 · 스테이지 미확정 · 콘텐츠 제한 2\/3턴.*근거 synthetic-763/);
+    assert.match(results.batchLabels.last, /스테이지 격파 성공 · 콘텐츠 제한 3\/3턴/);
+    assert.equal(results.batchLabels['no-rule'], undefined);
+    assert.equal(results.legacyStageSummary, undefined);
+    for (const [name, key] of [['early', 'success'], ['last', 'success'], ['timeout', 'turnLimit'],
+        ['turn-budget', 'unresolved'], ['choice-budget', 'unresolved'], ['unquantified', 'turnLimit']]) {
+        assert.equal(rows[name].seed.stage[key], 1, name);
+        assert.deepEqual(rows[name].exact.stage[key], { numerator: '1', denominator: '1' }, name);
+    }
+    assert.equal(rows['node-budget'].seed.statistics.complete, false);
+    assert.equal(rows['node-budget'].seed.stage.success, 0);
+    assert.deepEqual(rows['node-budget'].exact.stage.unresolved, { numerator: '1', denominator: '1' });
+    assert.equal(rows.unquantified.seed.stage.unquantified, 1);
+    assert.deepEqual(rows.unquantified.exact.stage.unquantified, { numerator: '1', denominator: '1' });
+    assert.deepEqual(results.turns, ['0', '1', '2'].map(countedTurns => ({ limit, countedTurns })));
+    assert.deepEqual(results.batchRestored, failed);
+    assert.deepEqual(results.saved, [failed, failed]);
+    assert.deepEqual(results.outcome, rows.timeout.batch.outcome);
+    assert.deepEqual(results.events, rows.timeout.batch.events);
+    assert.deepEqual(results.verdicts, [rows.timeout.seed.stage, rows.timeout.exact.stage]);
+    console.log('PvE stage settlement, analysis budgets, snapshot and compact kifu recovery:', location);
+}
+
 export async function verifyOwnedPveUi(browser, url, native, location) {
     const page = await browser.newPage({ acceptDownloads: true });
     try {
@@ -230,6 +370,7 @@ export async function verifyOwnedPveUi(browser, url, native, location) {
         },{a:a.data,b:b.data});
         assert(!importedCoverage[0].allies[0].unsupported.includes('equipment-passive/754'));
         assert(importedCoverage[1].allies[0].unsupported.includes('equipment-passive/754'));
+        await verifyStageEnd(page, native, location);
         console.log('PvE victory',location,cases.map(row=>[row.name,row.summary.wins,row.summary.losses,row.summary.unresolved]));
         console.log('Owned PvE', location, 'Shichifuja WG 60/60 in both lineups; four models match Native; workspace reopens and source draft stays intact.');
     } finally { await page.close(); }

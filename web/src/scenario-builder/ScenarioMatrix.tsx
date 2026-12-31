@@ -9,7 +9,9 @@ import type { Draft } from './draft';
 import type { GoalRequest, GoalResult, GoalSheet } from './GoalAnalysis';
 import type { ComparisonBattle } from './GrowthBattle';
 import { pveOpenings } from './pveGoals';
-import { captureTeam, scenarioMetadata, validMatrixSeed, validTurns, withTeam, type Lineup } from './scenarioMatrixModel';
+import { PveStageSummary } from './PveStageSummary';
+import { stageBattleStatus } from './stageBattleModel';
+import { captureTeam, matrixConditionDetail, scenarioMetadata, validMatrixSeed, validTurns, withTeam, type Lineup } from './scenarioMatrixModel';
 
 type BattleCase = { name: string; documents: Document[]; seed: string; turns: string; depth: string; mode: 'seed' | 'exact';
     goals: GoalSheet['goals']; constraints: GoalSheet['constraints'] };
@@ -36,12 +38,14 @@ function fullyPasses(cell: Cell) {
 }
 
 function battleState(run: Run, team: string) {
-    const units = run.checkpoints.at(-1)?.state.units.filter(unit => unit.team === team) ?? [];
+    const state = run.checkpoints.at(-1)?.state;
+    const units = state?.units.filter(unit => unit.team === team) ?? [];
     const sums = summarizeContributions(run.events);
     const dealt = units.reduce((n, row) => n + (sums.totals.dealt[row.id] ?? 0), 0);
     const uncertain = sums.unmappedDamage || units.some(row => sums.unknown.dealt[row.id]);
-    const outcome = run.outcome?.kind === 'victory' ? (run.outcome.team === team ? '승리' : '패배')
-        : run.outcome?.kind === 'draw' ? '무승부' : '턴 한도';
+    const outcome = stageBattleStatus(state) ?? (run.outcome?.kind === 'victory' ? (run.outcome.team === team ? '승리' : '패배')
+        : run.outcome?.kind === 'draw' ? '무승부' : run.outcome?.kind === 'stage_turn_limit_failed'
+            ? '스테이지 실패 · 콘텐츠 제한 도달' : '분석 턴 한도 · 미확정');
     return `정산 HP 피해 ${dealt.toLocaleString('ko-KR')}${uncertain ? ' + 미산정' : ''} · 아군 생존 ${units.filter(u => u.hp > 0).length}/${units.length} · ${outcome}`;
 }
 
@@ -127,7 +131,7 @@ export function ScenarioMatrix({ draft, catalog, documents, editorDocuments, she
                         try {
                             row.request = analyzeConditionsSchema.parse({
                                 op: 'analyze_conditions', mode: scenario.mode, documents: row.documents,
-                                ...(scenario.mode === 'exact' ? { conditionResult: 'goal_only' } : {}),
+                                ...matrixConditionDetail(scenario.mode, row.documents),
                                 horizon: { maxDepth: Number(scenario.depth) }, goals: scenario.goals,
                                 constraints: scenario.constraints, budget: { maxNodes: 1200,
                                     ...(scenario.mode === 'exact' ? { maxAttempts: 1000, maxSplits: 64 } : {}) }
@@ -198,7 +202,7 @@ export function ScenarioMatrix({ draft, catalog, documents, editorDocuments, she
                     <div className="builder-tools">
                         {seedType === 'individual' && <label>Seed <input aria-label={row.name + ' Seed'} inputMode="numeric"
                             value={row.seed} onChange={event => patch(i, { seed: event.target.value })}/></label>}
-                        <label>턴 한도 <input aria-label={row.name + ' 턴 한도'} inputMode="numeric"
+                        <label>분석 턴 한도 <input aria-label={row.name + ' 턴 한도'} inputMode="numeric"
                             value={row.turns} onChange={event => patch(i, { turns: event.target.value })}/></label>
                         {row.goals.length > 0 && <>
                             <label>평가 깊이 <input aria-label={row.name + ' 평가 깊이'} inputMode="numeric"
@@ -235,6 +239,7 @@ export function ScenarioMatrix({ draft, catalog, documents, editorDocuments, she
                                 <strong>{!scenario.goals.length ? '별도 목표 평가' : scenario.mode === 'seed'
                                     ? '별도 목표 평가 · Seed 경로 탐색' : '별도 목표 평가 · Exact 첫 유효 행동'}</strong>
                                 <p>{goalState(cell)}</p>
+                                <PveStageSummary result={cell.goal}/>
                                 {cell.goalError && <p>{cell.goalError}</p>}
                             </div>
                             {cell.documents && <Button type="button" size="compact" variant="outline" disabled={locked}

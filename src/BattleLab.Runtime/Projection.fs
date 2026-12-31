@@ -364,10 +364,23 @@ module internal Projection =
              "end",optional label example.End; "actions",array searchAction example.Actions
              "conditions",array condition example.Conditions; "damageCoverage",optional damageCoverage example.DamageCoverage]
 
+    let stageTurnLimit (limit: StageTurnLimit) =
+        let count = match limit.Count with StageTurnCount.SettledTurns -> "settled_turns"
+        let (StageTurnLimitObjective.DefeatEnemies team) = limit.Objective
+        obj ["turns",intNode limit.Turns; "count",str count; "objective",str "defeat_enemies"
+             "team",str team; "evidence",str limit.Evidence]
+
+    let stageResult = function
+        | StageResult.Success -> obj ["kind",str "success"]
+        | StageResult.Defeated -> obj ["kind",str "failure"; "reason",str "defeated"]
+        | StageResult.Draw -> obj ["kind",str "failure"; "reason",str "draw"]
+        | StageResult.TurnLimit -> obj ["kind",str "failure"; "reason",str "turn_limit"]
+
     let outcome = function
         | Victory team -> obj ["kind",str "victory"; "team",str team]
         | Ongoing -> obj ["kind",str "ongoing"]
         | Draw -> obj ["kind",str "draw"]
+        | StageTurnLimitFailed -> obj ["kind",str "stage_turn_limit_failed"]
 
     let state definitions seed limit (battle: BattleState) =
         let fields =

@@ -405,11 +405,41 @@ type EnabledChainOpener =
       Openers: Set<string>
       Members: Map<string, string> }
 
+[<RequireQualifiedAccess>]
+type StageTurnCount = SettledTurns
+
+[<RequireQualifiedAccess>]
+type StageTurnLimitObjective = DefeatEnemies of team: TeamId
+
+type StageTurnLimit =
+    { Turns: int
+      Count: StageTurnCount
+      Objective: StageTurnLimitObjective
+      Evidence: string }
+
+[<RequireQualifiedAccess>]
+type StageResult = Success | Defeated | Draw | TurnLimit
+
+[<RequireQualifiedAccess>]
+module StageTurnLimit =
+    let count limit (state: BattleState) =
+        match limit.Count with
+        | StageTurnCount.SettledTurns -> state.TurnsConsumed
+
+    let result limit outcome =
+        match limit.Objective, outcome with
+        | _, Ongoing -> None
+        | StageTurnLimitObjective.DefeatEnemies team, Victory winner when winner = team -> Some StageResult.Success
+        | _, Victory _ -> Some StageResult.Defeated
+        | _, Draw -> Some StageResult.Draw
+        | _, StageTurnLimitFailed -> Some StageResult.TurnLimit
+
 type Scenario =
     { Seed: uint64
       Mode: BattleMode
       RandomizeInitialGauge: bool
       MaxTurns: int
+      StageTurnLimit: StageTurnLimit option
       Units: ConfiguredUnit list
       ChainPointPools: Map<TeamId, ChainPointPool>
       EnabledRules: EnabledRule list
@@ -448,6 +478,7 @@ type Simulation =
           Contract: ActionContract
           Describe: bool -> ActionDecision -> SkillPresentation list
           MaxTurns: int
+          StageTurnLimit: StageTurnLimit option
           Turns: int
           Outcome: BattleOutcome }
     member simulation.State = simulation.Current
@@ -799,6 +830,11 @@ module Scenario =
                 elif maxAp |> Map.exists (fun id -> Option.exists (fun maximum -> ap[id] > maximum)) then
                     Error "Initial AP must not exceed its maximum"
                 elif scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
+                elif scenario.StageTurnLimit |> Option.exists (fun limit ->
+                    let (StageTurnLimitObjective.DefeatEnemies team) = limit.Objective
+                    scenario.Mode <> PvE || limit.Turns < 1 || System.String.IsNullOrWhiteSpace limit.Evidence
+                    || not (state.Units |> Map.exists (fun _ unit -> unit.Team = team))) then
+                    Error "Stage turn limit requires PvE, a participating team, positive turns and evidence"
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
@@ -942,7 +978,8 @@ module Scenario =
         |> Result.map (fun initial ->
             { Current = initial; BeforeEntry = initial; RandomizeInitialGauge = scenario.RandomizeInitialGauge
               EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
-              MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
+              MaxTurns = scenario.MaxTurns; StageTurnLimit = scenario.StageTurnLimit
+              Turns = 0; Outcome = Battle.outcome initial })
 
     let private enterWithSelection select observe (simulation: Simulation) =
         Battle.prepareEntryWithGaugeSelection select simulation.RandomizeInitialGauge observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
@@ -998,6 +1035,10 @@ module Scenario =
     let private progress simulation = function
         | AwaitAction decision -> InputRequired { Simulation = simulation; Engine = decision }
         | TurnCompleted(state, events, outcome) ->
+            let outcome =
+                match outcome, simulation.StageTurnLimit with
+                | Ongoing, Some limit when StageTurnLimit.count limit state >= int64 limit.Turns -> StageTurnLimitFailed
+                | _ -> outcome
             TurnAdvanced({ simulation with Current = state; Turns = simulation.Turns + 1; Outcome = outcome },events)
         | BattleEnded outcome -> SimulationEnded(simulation,outcome)
 
