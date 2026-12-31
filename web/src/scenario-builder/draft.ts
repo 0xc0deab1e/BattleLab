@@ -21,8 +21,9 @@ export const statFields = [
     ['counter_rate', '반격 확률(‰)'],
     ['armor_damage_reduction', '방어구 세트 피해 감소(‰)']
 ] as const;
-export type StatField = typeof statFields[number][0] | 'team_talisman';
-const statKeys = [...statFields.map(([key]) => key), 'team_talisman'] as const;
+const affinityStatKeys = ['affinity_attack', 'affinity_defense', 'affinity_hp', 'daily_gift_eligible'] as const;
+export type StatField = typeof statFields[number][0] | 'team_talisman' | typeof affinityStatKeys[number];
+const statKeys = [...statFields.map(([key]) => key), 'team_talisman', ...affinityStatKeys] as const;
 const stats = z.partialRecord(z.enum(statKeys), z.string());
 // Optional marker distinguishes a complete snapshot from older v1 drafts that
 // preserved only speed, attack and HP. No change to the draft envelope version.
@@ -66,6 +67,8 @@ export const draftSchema = z.object({
     libraryRoots: z.array(z.string()).max(maxDslDocuments).optional(),
     mode: z.enum(battleModes).optional(),
     pveInitialCp: z.string().optional(),
+    pveStageMode: z.enum(['monad_gate', 'dimensional_singularity']).optional(),
+    dailyGiftActor: z.string().optional(),
     version: z.literal(1), seed: z.string(), limit: z.string(), teams: z.array(z.string()).min(1).max(32),
     participants: z.array(participant).max(32),
     actions: z.array(z.object({ actor: z.string(), skill: z.string(), burst: z.enum(['0','1','2','3']).default('0'), targets: z.string() }).strict()).max(250)
@@ -157,6 +160,9 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
     if (p.stats.team_talisman) {
         fields.push('(team_talisman ' + number(p.stats.team_talisman, teamTalismanPattern) + ')');
     }
+    for (const key of affinityStatKeys) {
+        if (p.stats[key]) fields.push('(' + key + ' ' + number(p.stats[key], nat) + ')');
+    }
     if (p.imported) fields.push('(stat_source assembled)');
     if (p.element) {
         if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
@@ -209,10 +215,13 @@ export function chainParticipants(draft: Draft, catalog: Catalog) {
 }
 
 export function modeDeclarations(draft: Draft, catalog: Catalog, chain = chainParticipants(draft, catalog)) {
-    if (!draft.mode || draft.mode === 'custom') return [];
+    const gift = draft.mode !== 'pvp' && draft.dailyGiftActor
+        && draft.participants.some(p => p.id === draft.dailyGiftActor && ['200', '400'].includes(p.stats.daily_gift_eligible ?? ''))
+        ? ['(daily_gift ' + word(draft.dailyGiftActor) + ')'] : [];
+    if (!draft.mode || draft.mode === 'custom') return gift;
     for (const id of apRules) if (!catalog.rules.some(row => row.id === id)) throw new Error('직업별 AP 공용 규칙을 불러오세요.');
-    const combatMode = draft.mode === 'pvp' ? 'pvp' : 'pve';
-    const rules = ['(battle_mode ' + combatMode + ')', ...apRules.map(id => '(enable_rule ' + id + ')')];
+    const combatMode = draft.mode === 'pvp' ? 'pvp' : draft.pveStageMode ?? 'pve';
+    const rules = ['(battle_mode ' + combatMode + ')', ...gift, ...apRules.map(id => '(enable_rule ' + id + ')')];
     if (draft.mode === 'pvp') {
         // Omitting a pool does not disable innate/equipment CP writes; cap existing writes instead.
         return [...rules, ...draft.teams.filter(team => draft.participants.some(p => p.team === team))

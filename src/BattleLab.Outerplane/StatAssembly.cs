@@ -106,7 +106,7 @@ public static class StatAssembly
         if (affinity is not null)
         {
             assumptions.Add(affinity.Description);
-            if (affinity.RequiresCombatImplementation)
+            if (affinity.IsRewardUnresolved || (affinity.Flat is > 0 && !AffinityRules.HasPinnedReference(tables.Version.Resource)))
                 deferred.Add(new(path, "trust-combat-effects"));
             if (affinity.DailyGiftInfusionPermille is not null)
                 deferred.Add(new(path, "daily-gift-activation-unverified"));
@@ -117,13 +117,17 @@ public static class StatAssembly
         premium.Add(gear.Premium);
         var archive = ReadArchive();
         decimal Premium(string key, bool display) => premium.Get(key) + (display ? gear.TeamDisplayPremium.Get(key) : 0);
-        int Axis(string key, string rateKey, bool display)
+        int Axis(string key, string rateKey, bool display, int affinityFlat = 0)
         {
             var reference = baseline.Get(key);
             return StatMath.Compose(new(reference, evolution.Get(key), awakening.Get(key),
                 awakening.Get(rateKey), transcend.Stats.Get(rateKey), gear.Ordinary.Get(rateKey), gear.Ordinary.Get(key),
-                Premium(key, display), Premium(rateKey, display), archive.Get(rateKey)));
+                Premium(key, display) + affinityFlat, Premium(rateKey, display), archive.Get(rateKey)));
         }
+        int AffinityDelta(string key, string rateKey) =>
+            AffinityRules.HasPinnedReference(tables.Version.Resource) && affinity is { Flat: > 0 and var flat } &&
+            affinity.Stat == key ? Axis(key, rateKey, false, flat) - Axis(key, rateKey, false) : 0;
+
         decimal Percent(string key, bool display) => baseline.Get(key) + evolution.Get(key) + awakening.Get(key) +
             transcend.Stats.Get(key) + gear.Ordinary.Get(key) + Premium(key, display);
         try
@@ -157,7 +161,10 @@ public static class StatAssembly
                 CounterRatePermille = gear.CounterRatePermille,
                 ArmorDamageReductionPermille = gear.ArmorDamageReductionPermille,
                 TeamTalismanOptions = gear.TeamTalismanOptions.ToArray(),
-                PersonalBattleStats = gear.TeamTalismanOptions.Count == 0 ? null : Sheet(false)
+                PersonalBattleStats = gear.TeamTalismanOptions.Count == 0 ? null : Sheet(false),
+                AffinityAttackDelta = AffinityDelta("atk", "atkPct"),
+                AffinityDefenseDelta = AffinityDelta("def", "defPct"),
+                AffinityHpDelta = AffinityDelta("hp", "hpPct")
             };
             return includeDisplayPower
                 ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result, includeAffinityHypotheses) }

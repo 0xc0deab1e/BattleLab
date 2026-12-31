@@ -38,9 +38,15 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(initial_gauge_random on)`은 설정된 각 초기 AG에 독립 균등 0~5%p를 한 번 더한다. `off`와 생략은 기존 초기 AG와 난수 소비를 유지한다. Seed와 Exact는 같은 1%p 간격 유한 격자에서 계산한다. 정산은 인스턴스 ID 순으로 입장 효과보다 앞서고, 이후 기존 AG 및 속도 규칙을 사용한다. 2023 도움말 인용과 2024 가이드의 범위가 다르므로 이 격자와 입장 순서는 개발 가정이다. [#597 합성 검산과 근거](https://github.com/0xc0deab1e/BattleLab/issues/597)
 
-`(battle_mode pvp)`는 PvP 전투 문맥을 선언한다. `(battle_mode pve)`와 생략은 PvE로 해석한다. 모드 프리셋은 해당 모드를 선언하며, CP 상한과 AP 규칙은 독립적으로 설정한다. 이 문맥은 장비 후보나 상대 가설을 재조립할 때도 적용된다.
+`(battle_mode pvp)`는 PvP 전투 문맥을 선언한다. `(battle_mode pve)`와 생략은 PvE로 해석한다. 일반 모나드 게이트는 `(battle_mode monad_gate)`, 차원 특이점은 `(battle_mode dimensional_singularity)`로 선언한다. 두 모드는 일반 PvE 조건에도 해당한다. 모드 프리셋은 해당 모드를 선언하며, CP 상한과 AP 규칙은 독립적으로 설정한다. 이 문맥은 장비 후보나 상대 가설을 재조립할 때도 적용된다.
 
 `(stage_turn_limit 3 settled_turns (defeat_enemies blue) synthetic-763)`은 합성 PvE 콘텐츠의 종료 규칙 예시다. 순서대로 양의 제한 턴 수, 카운트 단위, 판정 목표와 목표 진영, 근거 식별자를 선언한다. `settled_turns`는 양측이 소비한 턴을 후속 효과·사망까지 정산한 뒤 센다. 마지막 허용 턴의 정산에서 목표 진영이 승리하면 성공이다. 상대 승리나 무승부는 각각의 전투 결과를 유지한다. 정산 뒤 전투가 진행 중이면 콘텐츠 제한으로 격파 실패가 확정되며, 추가 승리·사망 사건은 발생하지 않는다. `max_turns`는 별도의 분석 안전 한도다.
+
+### 애정도와 일일 교감
+
+조립 입력의 `(affinity_attack N)`, `(affinity_defense N)`, `(affinity_hp N)`은 개인 스탯 조립에서 확인된 전투 차이다. Import에서 원본 BT_STAT 정액을 premium 비율 적용 전 층에 더해 계산한다. 엔진은 일반 PvE와 차원 특이점의 전투 초기화에서 한 번 반영한다. 초기 HP를 최대치로 설정한 유닛은 새 최대 HP로 시작한다.
+
+조립 입력의 `(daily_gift_eligible 200)` 또는 `(daily_gift_eligible 400)`은 교감 자격이다. 시나리오에 `(daily_gift ACTOR)`를 한 번 지정하면 해당 참가자의 피해 증가에 합산한다. 세 PvE 모드에서 적용된다. 배치는 자격 없는 대상, 미참가 대상, 중복 활성 선언을 거부한다. [근거와 미관측 항목](OUTERPLANE_BATTLE_POWER.md#애정도-및-일일-교감-보상-대조-723-2026-12-28)
 
 ## 효과와 상태
 

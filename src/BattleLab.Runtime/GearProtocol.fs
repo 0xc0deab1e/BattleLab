@@ -72,6 +72,8 @@ module internal GearProtocol =
                 TeamStatOptions = stats.TeamTalismanOptions |> Seq.choose (fun option ->
                     TeamTalisman.statEffect option.Stat |> Option.map (fun effect ->
                         { SourceId = option.OptionId; Effect = effect; Permille = option.Permille })) |> Seq.toList
+                Affinity = Some { AttackDelta = stats.AffinityAttackDelta; DefenseDelta = stats.AffinityDefenseDelta
+                                  HpDelta = stats.AffinityHpDelta; DailyGiftEligibility = stats.DailyGiftEligibilityPermille }
                 Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks
                 Levels = levels }
 
@@ -88,9 +90,12 @@ module internal GearProtocol =
                          if rank |> Option.exists (fun value -> value.Breakthrough.IsSome) then
                             "breakthrough",intNode rank.Value.Breakthrough.Value]))]
 
-    let private score objective (units: Map<string, BattleStatInput>) evidence =
+    let private score mode objective (units: Map<string, BattleStatInput>) evidence =
         match objective with
-        | "attack", Some actor -> units |> Map.tryFind actor |> Option.map (fun stats -> Rational.ofInt stats.Attack)
+        | "attack", Some actor ->
+            units |> Map.tryFind actor |> Option.map (fun stats ->
+                let affinity = if BattleMode.appliesAffinity mode then stats.AffinityAttackDelta else 0
+                Rational.ofInt (stats.Attack + affinity))
         | "speed", Some actor -> units |> Map.tryFind actor |> Option.map (fun stats -> Rational.ofInt stats.Speed)
         | _ ->
             match evidence with
@@ -236,7 +241,7 @@ module internal GearProtocol =
                             reconfigure stats built.Progress.DisplayStars (exclusive @ shared @ normal) ranks original.Input.Levels original
                             |> Result.map (fun unit ->
                                 Map.add actor unit configured, Map.add actor stats statInputs,
-                                Map.add actor (built.DeferredEffectsFor(scenario.Mode = PvP) |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))
+                                Map.add actor (built.CombatDeferredEffects((scenario.Mode = PvP), (scenario.Mode = MonadGate), scenario.DailyGiftActor.IsSome) |> Seq.map _.Key |> Seq.distinct |> Seq.toList) unsupported)))
                 (Ok (units, Map.empty, Map.empty))
         let evaluate summary (threshold, goals, eligible, evaluation, direction: OptimizationDirection option) choices =
             let owners =
@@ -288,7 +293,7 @@ module internal GearProtocol =
                     let objectiveValue =
                         if fst objective = "min_changes" then Some(Rational.ofInt (countChanges choices))
                         elif direction.IsSome then AnalysisProtocol.damageScore evidence
-                        else score objective stats evidence
+                        else score scenario.Mode objective stats evidence
                     let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
                         actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
                     let changed =

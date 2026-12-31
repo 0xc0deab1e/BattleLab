@@ -375,7 +375,9 @@ module Dsl =
         match atom node with
         | "pve" -> PvE
         | "pvp" -> PvP
-        | _ -> fail node "Expected pve or pvp"
+        | "monad_gate" -> MonadGate
+        | "dimensional_singularity" -> DimensionalSingularity
+        | _ -> fail node "Expected pve, pvp, monad_gate or dimensional_singularity"
 
     let private damageScope node =
         match atom node with "area" -> true | "single" -> false | _ -> fail node "Expected single or area"
@@ -1680,7 +1682,7 @@ module Dsl =
             let recovery = NormalEquipment.recoveryStatuses |> List.filter (fun item -> not (Set.contains item.Policy.Id knownStatuses))
             let statuses = authoredStatuses @ fallbacks @ recovery @ NormalEquipment.stackStatuses
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
-            let opts = byName ["seed";"max_turns";"initial_gauge_random";"battle_mode";"stage_turn_limit"] plain
+            let opts = byName ["seed";"max_turns";"initial_gauge_random";"battle_mode";"stage_turn_limit";"daily_gift"] plain
             let randomizeGauge =
                 arg loc "initial_gauge_random" opts
                 |> Option.map (fun node ->
@@ -1715,7 +1717,7 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman"
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source";"break_damage_bonus";"team_talisman";"affinity_attack";"affinity_defense";"affinity_hp";"daily_gift_eligible"
                                            "exclusive_kill_ap";"exclusive_hit_ap";"armor_entry_ap";"armor_entry_immunity";"lifesteal";"counter_rate";"armor_damage_reduction";"revenge_set_tier";"patience_set_tier";"swiftness_set_tier";"fortification_charges";"weakness_damage_bonus";"augmentation_damage_bonus"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
@@ -1788,6 +1790,14 @@ module Dsl =
                         let normalSlots = equipment |> List.choose (fst >> NormalEquipment.slot)
                         if (List.distinct normalSlots).Length <> normalSlots.Length then
                             fail n "Equip at most one normal weapon and one normal accessory"
+                        let gift = stat "daily_gift_eligible" natural 0
+                        if gift <> 0 && gift <> 200 && gift <> 400 then fail n "Daily gift rate must be 200 or 400 permille"
+                        let affinity =
+                            { AttackDelta = stat "affinity_attack" natural 0
+                              DefenseDelta = stat "affinity_defense" natural 0
+                              HpDelta = stat "affinity_hp" natural 0; DailyGiftEligibility = gift }
+                        let hasAffinity = affinity.AttackDelta > 0 || affinity.DefenseDelta > 0 || affinity.HpDelta > 0 || gift > 0
+                        if hasAffinity && not assembled then fail n "Affinity evidence requires assembled stats"
                         let input =
                             { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = initialAp; MaxAp = maxAp
                               InitialWeaknessGauge = weaknessGauge
@@ -1801,7 +1811,7 @@ module Dsl =
                                     InnateImmunities = Set.union defaultApplication.InnateImmunities immunity
                                     Restrictions = args "restriction" |> List.map (reference knownStatuses >> StatusEffect) |> Set.ofList }
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
-                              AssembledStats = assembled
+                              AssembledStats = assembled; Affinity = if hasAffinity then Some affinity else None
                               BreakDamageBonusPermille = stat "break_damage_bonus" natural 0
                               RevengeSetTier = stat "revenge_set_tier" (integer 0 2) 0
                               PatienceSetTier = stat "patience_set_tier" (integer 0 2) 0
@@ -1920,8 +1930,15 @@ module Dsl =
                         Some(id,{SkillId = key; BurstLevel = level; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
+            let dailyGift =
+                arg loc "daily_gift" opts |> Option.map (fun node ->
+                    let id = atom node
+                    match Map.tryFind id byId with
+                    | Some unit when unit.Input.Affinity |> Option.exists (fun affinity -> affinity.DailyGiftEligibility > 0) ->
+                        id, unit.DefinitionId
+                    | _ -> fail node "Daily gift requires one participating eligible actor")
             let mode = arg loc "battle_mode" opts |> Option.map battleMode |> Option.defaultValue PvE
-            Result.Ok { Seed = seed; Mode = mode; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
+            Result.Ok { Seed = seed; Mode = mode; DailyGiftActor = dailyGift; RandomizeInitialGauge = randomizeGauge; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
                         StageTurnLimit = stageTurnLimit
                         ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
                         EnabledChainOpeners = enabledChains; Statuses = statuses; Actions = actions }

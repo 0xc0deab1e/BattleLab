@@ -79,6 +79,14 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     internal StatSheet? PersonalBattleStats { get; init; }
     public ArchiveBonus? Archive { get; internal init; }
     public AffinityCombatEvidence? Affinity { get; internal init; }
+    internal int AffinityAttackDelta { get; init; }
+    internal int AffinityDefenseDelta { get; init; }
+    internal int AffinityHpDelta { get; init; }
+
+    public IEnumerable<DeferredEffect> CombatDeferredEffects(bool isPvp, bool isMonadGate, bool dailyGiftSpecified) =>
+        DeferredEffectsFor(isPvp).Where(effect =>
+            !(isMonadGate && AffinityRules.HasPinnedReference(Version.Resource) && effect.Key == "trust-combat-effects") &&
+            !(dailyGiftSpecified && effect.Key == "daily-gift-activation-unverified"));
 
     // Mode-independent import keeps real PvE omissions. Filter only where
     // the reference mode explicitly excludes Affinity / Gift Infusion.

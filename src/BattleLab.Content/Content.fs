@@ -117,6 +117,12 @@ module TeamTalisman =
         | "damage_reduction" -> Some (TeamStatAdd DamageReductionStat)
         | _ -> None
 
+type AffinityBattleInput =
+    { AttackDelta: int
+      DefenseDelta: int
+      HpDelta: int
+      DailyGiftEligibility: int }
+
 type UnitConfig =
     { Participant: BattleParticipant
       InitialHp: int
@@ -129,6 +135,7 @@ type UnitConfig =
       Application: ApplicationProfile
       Growth: int
       AssembledStats: bool
+      Affinity: AffinityBattleInput option
       BreakDamageBonusPermille: int
       RevengeSetTier: int
       PatienceSetTier: int
@@ -437,6 +444,7 @@ module StageTurnLimit =
 type Scenario =
     { Seed: uint64
       Mode: BattleMode
+      DailyGiftActor: (string * string) option
       RandomizeInitialGauge: bool
       MaxTurns: int
       StageTurnLimit: StageTurnLimit option
@@ -512,10 +520,19 @@ type ScenarioRunError =
 [<RequireQualifiedAccess>]
 module Scenario =
     let internal build (scenario: Scenario) =
-        let scale value (rate: Rational) = bigint (value: int) * rate.Numerator / rate.Denominator
+        let scale value (rate: Rational) = value * rate.Numerator / rate.Denominator
         let configured =
             scenario.Units |> List.map (fun unit ->
                 let maxHp, initialHp = unit.EquippedHp
+                let ownerId = unit.Input.Participant.Combatant.Id
+                let affinity = unit.Input.Affinity |> Option.filter (fun _ -> BattleMode.appliesAffinity scenario.Mode)
+                let hpBonus = affinity |> Option.map _.HpDelta |> Option.defaultValue 0
+                let defenseBonus = affinity |> Option.map _.DefenseDelta |> Option.defaultValue 0
+                let attack = bigint unit.Input.Attack + bigint (affinity |> Option.map _.AttackDelta |> Option.defaultValue 0)
+                let gift =
+                    if BattleMode.isPve scenario.Mode && scenario.DailyGiftActor = Some(ownerId, unit.DefinitionId) then
+                        unit.Input.Affinity |> Option.map _.DailyGiftEligibility |> Option.defaultValue 0
+                    else 0
                 let owner = unit.Input.Participant
                 let hpRate =
                     scenario.Units |> List.fold (fun rate source ->
@@ -526,11 +543,16 @@ module Scenario =
                                 if source.Input.Growth >= growth then Rational.add acc bonus else acc) rate
                         else rate) (Rational.ofInt 1)
                 let defenseRate = Content.equipmentStatRate EquipmentStaticStat.Defense unit.Definition unit.Input
-                let maximum, hp, defense = scale maxHp hpRate, scale initialHp hpRate, scale unit.Input.Defense defenseRate
-                if List.exists (fun value -> value > bigint System.Int32.MaxValue) [maximum; hp; defense] then
+                let maximum = scale (bigint maxHp + bigint hpBonus) hpRate
+                let hp = if initialHp = maxHp then maximum else scale (bigint initialHp) hpRate
+                let defense = scale (bigint unit.Input.Defense + bigint defenseBonus) defenseRate
+                if List.exists (fun value -> value > bigint System.Int32.MaxValue) [maximum; hp; attack; defense] then
                     Error "Initial stats with growth or equipment exceed the supported range"
                 else
-                    Ok { unit.Input with Participant = { owner with MaxHp = int maximum }; InitialHp = int hp; Defense = int defense })
+                    let damage = unit.Input.Damage
+                    Ok { unit.Input with Participant = { owner with MaxHp = int maximum }; InitialHp = int hp
+                                         Attack = int attack; Defense = int defense
+                                         Damage = { damage with DamageIncrease = Rational.add damage.DamageIncrease (Rational.ofDecimal (decimal gift / 1000m)) } })
         let inputs = List.choose (function Ok input -> Some input | Error _ -> None) configured
         let byUnit get = inputs |> List.map (fun input -> input.Participant.Combatant.Id, get input) |> Map.ofList
         let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit) |> Map.ofList
@@ -832,7 +854,7 @@ module Scenario =
                 elif scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
                 elif scenario.StageTurnLimit |> Option.exists (fun limit ->
                     let (StageTurnLimitObjective.DefeatEnemies team) = limit.Objective
-                    scenario.Mode <> PvE || limit.Turns < 1 || System.String.IsNullOrWhiteSpace limit.Evidence
+                    not (BattleMode.isPve scenario.Mode) || limit.Turns < 1 || System.String.IsNullOrWhiteSpace limit.Evidence
                     || not (state.Units |> Map.exists (fun _ unit -> unit.Team = team))) then
                     Error "Stage turn limit requires PvE, a participating team, positive turns and evidence"
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
