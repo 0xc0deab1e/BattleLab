@@ -291,7 +291,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             {damage && (damage.unknown.dealt[candidate.actor.id] || damage.unmappedDamage) ? ' + 미확인' : ''}
                             {(candidate.skillInvestment || candidate.specialInvestments) && <small> (기준 대비 {delta === undefined ? '미확인' : (delta > 0 ? '+' : '') + delta.toLocaleString()})</small>}</td>
                         <td>{final ? final.hp + '/' + final.maxHp + ' · ' + final.actionPoints + ' AP' : '—'} / {battle?.outcome?.kind === 'victory' ?
-                            battle.outcome.team + ' 승리' : battle?.outcome?.kind === 'ongoing' ? '턴 한도' : battle ? '무승부' : '실행 실패'}</td>
+                            battle.outcome.team + ' 승리' : battle?.outcome?.kind === 'ongoing' ? '분석 턴 한도' : battle?.outcome?.kind === 'stage_turn_limit_failed' ? '스테이지 실패 · 콘텐츠 제한 도달' : battle ? '무승부' : '실행 실패'}</td>
                         <td><ComparisonModelCoverage coverage={coverage}/></td>
                         {goalInput && <td>{stats && 'successLowerBound' in stats ?
                             ratio(stats.successLowerBound) + ' ~ ' + ratio(stats.successUpperBound) : '미확인'}</td>}

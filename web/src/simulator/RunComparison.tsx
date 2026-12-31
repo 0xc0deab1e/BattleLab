@@ -10,6 +10,7 @@ import './run-comparison.css';
 import type { Comparison } from '../workspace/model';
 import { ComparisonModelCoverage } from '../scenario-builder/ModelCoveragePanel';
 import { PveStageSummary } from '../scenario-builder/PveStageSummary';
+import { stageBattleStatus } from '../scenario-builder/stageBattleModel';
 
 type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
@@ -244,7 +245,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
                     <h4>실행 B</h4><ComparisonModelCoverage coverage={modelCoverage[1] ?? undefined}/>
                 </section> : <p className="muted">평가 당시 모델 메타데이터 없음 · 확인 불가</p>}
                 <StateComparison title="마지막으로 관측된 상태 비교" points={result.final}/>
-                <p>전투 결과: A {format(result.outcomes.left)} / B {format(result.outcomes.right)}</p>
+                <p>전투 결과: A {stageBattleStatus(left.checkpoints.at(-1)?.state) ?? format(result.outcomes.left)} / B {stageBattleStatus(right.checkpoints.at(-1)?.state) ?? format(result.outcomes.right)}</p>
                 <div className="kifu-controls">
                     <label>목표 분석 JSON <input type="file" accept=".json,application/json" disabled={editing} onChange={event => void importGoal(event)}/></label>
                     <Button size="compact" variant="outline" disabled={editing || !goal} onClick={() => void evaluate()}>두 실행의 목표 다시 평가</Button>

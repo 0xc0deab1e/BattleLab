@@ -36,6 +36,9 @@ async function verifyStageEnd(page, native, location) {
         const { compactRecord } = await import('/src/simulator/kifu.ts');
         const { fromKifu } = await import('/src/simulator/compare.ts');
         const { imported } = await import('/src/workspace/model.ts');
+        const { matrixConditionDetail } = await import('/src/scenario-builder/scenarioMatrixModel.ts');
+        const { stageBattleStatus } = await import('/src/scenario-builder/stageBattleModel.ts');
+        const { pveVictorySummary } = await import('/src/scenario-builder/pveVictoryModel.ts');
         const factory = () => location === 'wasm' ? new WasmExecutionClient() : new ServerExecutionClient();
         const client = factory();
         const pairs = [];
@@ -73,6 +76,7 @@ async function verifyStageEnd(page, native, location) {
                 const batch = await run({ op: 'batch', documents });
                 const analyze = (mode, teamId = 'blue') => run({ op: 'analyze_conditions', mode, documents,
                     horizon: { maxDepth }, budget: { maxNodes },
+                    ...matrixConditionDetail(mode, documents),
                     goals: [{ name: 'victory', condition: { kind: 'victory', teamId } }] });
                 rows[id] = { batch, seed: await analyze('seed'), exact: await analyze('exact') };
                 if (id === 'timeout') rows[id].enemy = await analyze('seed', 'red');
@@ -106,7 +110,9 @@ async function verifyStageEnd(page, native, location) {
             simulator.terminate();
             restored.terminate();
             return { pairs, rows, turns, batchRestored, saved: comparison.runs.map(stageOf),
-                outcome: fullRun.outcome, events: fullRun.events, verdicts: comparison.verdicts.map(item => item.stage) };
+                outcome: fullRun.outcome, events: fullRun.events, verdicts: comparison.verdicts.map(item => item.stage),
+                batchLabels: Object.fromEntries(Object.entries(rows).map(([name, row]) => [name, stageBattleStatus(row.batch.state)])),
+                legacyStageSummary: pveVictorySummary(rows.timeout.seed, rows.timeout.enemy) };
         } finally {
             await client.close();
         }
@@ -134,6 +140,15 @@ async function verifyStageEnd(page, native, location) {
     assert.equal(rows['no-rule'].batch.state.stage, undefined);
     assert.equal(rows['no-rule'].seed.stage, undefined);
     assert.equal(rows['no-rule'].exact.stage, undefined);
+    // Matrix Exact retains the stage summary but keeps the cheaper no-stage request.
+    assert.equal(rows.timeout.exact.input.conditionResult, undefined);
+    assert.equal(rows['turn-budget'].exact.input.conditionResult, undefined);
+    assert.equal(rows['no-rule'].exact.input.conditionResult, 'goal_only');
+    assert.match(results.batchLabels.timeout, /스테이지 실패 · 콘텐츠 제한 도달 · 콘텐츠 제한 3\/3턴.*근거 synthetic-763/);
+    assert.match(results.batchLabels['turn-budget'], /분석 종료 · 스테이지 미확정 · 콘텐츠 제한 2\/3턴.*근거 synthetic-763/);
+    assert.match(results.batchLabels.last, /스테이지 격파 성공 · 콘텐츠 제한 3\/3턴/);
+    assert.equal(results.batchLabels['no-rule'], undefined);
+    assert.equal(results.legacyStageSummary, undefined);
     for (const [name, key] of [['early', 'success'], ['last', 'success'], ['timeout', 'turnLimit'],
         ['turn-budget', 'unresolved'], ['choice-budget', 'unresolved'], ['unquantified', 'turnLimit']]) {
         assert.equal(rows[name].seed.stage[key], 1, name);

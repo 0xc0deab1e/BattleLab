@@ -49,7 +49,13 @@ export function scenarioMetadata(documents: Document[]) {
     if (matches.length !== 1) throw new Error('전투 조건에는 시나리오 정의가 한 개 있어야 합니다.');
     const { document, form } = matches[0];
     const option = (name: string) => form.children.find(child => child.words[0] === name)?.words[1] ?? '';
-    return { document, form, seed: option('seed'), turns: option('max_turns') };
+    return { document, form, seed: option('seed'), turns: option('max_turns'),
+        hasStageTurnLimit: form.children.some(child => child.words[0] === 'stage_turn_limit') };
+}
+
+// The goal-only Exact optimization omits stage settlement totals.
+export function matrixConditionDetail(mode: 'seed' | 'exact', documents: Document[]): { conditionResult?: 'goal_only' } {
+    return mode === 'exact' && !scenarioMetadata(documents).hasStageTurnLimit ? { conditionResult: 'goal_only' } : {};
 }
 // These fields belong to each scenario's initial battle state, not a growth or gear candidate.
 const initial = new Set(['hp', 'gauge', 'ap', 'max_ap', 'weakness_gauge']);
