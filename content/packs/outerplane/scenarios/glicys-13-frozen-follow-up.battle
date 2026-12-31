@@ -1,0 +1,9 @@
+; Synthetic ATK/DEF/HP/critical and resistance controls for the GV903 aggregate factors.
+; Two recipients freeze at the first turn start; earth does not.
+(scenario (seed 12) (max_turns 1)
+  (fighter aer aer blue (growth 3) (max_hp 100000) (defense 0) (damage_reduction 0%) (resilience 0) (gauge 80))
+  (fighter snow snow blue (growth 3) (max_hp 100000) (defense 0) (damage_reduction 0%) (resilience 0) (gauge 70))
+  (fighter rhona rhona blue (growth 3) (max_hp 100000) (defense 0) (damage_reduction 0%) (resilience 0) (gauge 60))
+  (fighter glicys glicys-13 red (gauge 100) (weakness_gauge 60)
+    (attack 1000) (critical_rate 0%) (damage_increase 0%))
+  (act glicys receive-your-blessings))

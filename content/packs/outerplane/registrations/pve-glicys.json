@@ -22,10 +22,12 @@
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
-        "https://outerpedia.com/guides/special-request/glicys"
+        "https://outerpedia.com/guides/special-request/glicys",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/targets.json",
+        "https://github.com/Sevih/outerpedia/blob/d452d70179fb55dbaaddfde650fa76ea4ffc15ce/data/generated/damage/buffs.json"
       ],
-      "baseline": "Outerpedia GV 1.11.802, Stage 13 · 2026-12-13 guide",
-      "scope": "생태 조사 13단계 보스. 턴 시작 속성 필터, 기본 공격 범위, 명시된 상태 면역과 적 반응 억제, 하수인 생존 중 단일 피격 WG 회복.",
+      "baseline": "Outerpedia Stage 13 GV802 guide + GV903 target 407600162",
+      "scope": "생태 조사 13단계 보스. 턴 시작 속성 필터, S1/S2/S3 정량 공격·대상별 빙결 보정과 자동 광역 추가 공격, 상태 면역과 적 반응 억제, 하수인 생존 중 단일 피격 WG 회복.",
       "evidence": [
         {
           "rule": "화속성·수속성 적에게 턴 시작 시 1턴 속도 감소·빙결",
@@ -40,12 +42,17 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "글리시스 공격에 대한 적의 반격·복수·신속 대응 억제",
+          "rule": "글리시스의 모든 스킬과 S3 약화에 대한 적의 반격·복수·신속 대응 억제",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "GV903 S1/S2/S3 공격 계수 1200/1200/1800‰, 빙결 대상 500‰ 추가 피해율, S2 AG -20%p와 S3 속도 -30% 2턴",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "초기 배치 하수인과 양수 WG로 비교한다. 공격 피해·소환·추가타·기타 WG 보정·격노·클리어는 재현 범위 밖이다."
+        "초기 배치 하수인과 양수 WG로 비교한다. 미공개 공격 분할은 합산 단일 클립으로 가정한다. 빙결 대상 공격 후 S2 예약은 원 행동당 1회, 턴 정산 뒤 별도 행동으로 실행하는 합성 모델이다. 실제 발동 단위·타이밍·저항 정산 미관측.",
+        "자동 소환·페이즈/격노 전환, 공통 속성 보정·WG·피해 상한·하수인 부재 피해 감소(#756), 전체 스테이지 클리어는 재현 범위 밖이다."
       ],
       "omissions": [
         {
@@ -102,6 +109,17 @@
         "outerplane/rhona"
       ],
       "description": "생태 조사 13단계 글리시스: 동일한 저항 합성 입력에서 첫 턴의 화·수·지속성 대상 비교."
+    },
+    {
+      "id": "glicys-13-frozen-follow-up",
+      "file": "scenarios/glicys-13-frozen-follow-up.battle",
+      "definitions": [
+        "outerplane/glicys-13",
+        "outerplane/aer",
+        "outerplane/snow",
+        "outerplane/rhona"
+      ],
+      "description": "글리시스 13: 합성 스탯으로 대상별 빙결 피해율과 S3 후 자동 추가 공격 1회, S2 AG 감소를 검산."
     },
     {
       "id": "glicys-13-boss-first",

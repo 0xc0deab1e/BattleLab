@@ -73,8 +73,24 @@ export async function verifyLibrary(request, compare) {
                 .map(status => [status.id, status.remainingTurns]).sort();
             assert.deepEqual(applied, id === 'rhona' ? [] : [['outerplane-freeze', 1], ['outerplane-speed-down', 1]], id);
         }
-        assert(glicys.events.some(event => event.kind === 'unquantified_attack_hit' &&
-            event.data.sourceId === 'glicys' && event.data.targetId === 'rhona'));
+        assert(glicys.events.some(event => event.kind === 'attack_hit' &&
+            event.data.context.actorId === 'glicys' && event.data.context.targetId === 'rhona'));
+        assert(!glicys.events.some(event => event.kind === 'unquantified_attack_hit'
+            && event.data.sourceId === 'glicys'));
+        const frozenFollowup = results.get('outerplane/glicys-13-frozen-follow-up');
+        const glicysUses = frozenFollowup.events.filter(event => event.kind === 'skill_used'
+            && event.data.action.actorId === 'glicys');
+        assert.deepEqual(glicysUses.map(({ data }) => data.action.skillId), ['receive-your-blessings', 'break-apart']);
+        assert.equal(glicysUses[1].data.action.actionKind, 'Reaction');
+        assert.deepEqual(glicysUses[1].data.parentAction, glicysUses[0].data.actionId);
+        const glicysHits = frozenFollowup.events.filter(event => event.kind === 'attack_hit'
+            && event.data.context.actorId === 'glicys');
+        assert.equal(glicysHits.length, 6);
+        for (const [id, gauge] of [['aer', '60'], ['snow', '50'], ['rhona', '40']]) {
+            const unit = frozenFollowup.state.units.find(row => row.id === id);
+            assert.deepEqual(unit.gauge, { numerator: gauge, denominator: '1' });
+            assert.equal(unit.statuses.find(status => status.id === 'outerplane-speed-down').remainingTurns, 2);
+        }
 
         const pveWg = (id, bossId) => results.get('outerplane/' + id).state.units
             .find(unit => unit.id === bossId).weaknessGauge.current;
@@ -179,6 +195,19 @@ export async function verifyLibrary(request, compare) {
             }
             return host;
         }
+        // Deterministic frozen-recipient fixture has no unknown contact or RNG;
+        // both Seed and Exact use the same catalog and scenario in every host.
+        const glicysFollowupGoals = [
+            named('one automatic break-apart', countEvents(skillEvent('glicys', 'break-apart', 'reaction'),
+                { kind: 'after', anchor: first(skillEvent('glicys', 'receive-your-blessings')) }, 1)),
+            named('unfrozen earth recipient HP', compareState('hp', { actorId: 'rhona' }, 97600)),
+            named('frozen fire recipient HP', compareState('hp', { actorId: 'aer' }, 94600))
+        ];
+        const glicysSeed = await analyzeLineup('glicys-13-frozen-follow-up', 1, glicysFollowupGoals);
+        assert.equal(glicysSeed.statistics.successPaths, 1);
+        const glicysExact = await analyzeLineup('glicys-13-frozen-follow-up', 1, glicysFollowupGoals, { mode: 'exact' });
+        assert.deepEqual(glicysExact.statistics.success, { numerator: '1', denominator: '1' });
+
         const foeTurn = first(skillEvent('foe', 'wait'));
         const swift = skillEvent('notia', 'swift-support', 'follow_up');
         const beforeFoe = countEvents(swift, { kind: 'before', anchor: foeTurn }, 1);
