@@ -37,6 +37,7 @@ type private TurnExecution =
       IsSettled: bool
       PendingBreaks: (string * ActionTrace option) list
       PendingDeaths: DamageContext list
+      RageTurnChecked: bool
       FormEntries: (PendingAction * ActionTrace option) list
       ChainOpener: ActionTrace option
       FollowUps: PendingReaction list
@@ -255,6 +256,7 @@ module Battle =
                           MaxActionPoints = None
                           WeaknessGauge = None
                           IsBreakActive = false
+                          Rage = None
                           IsDead = false
                           RevivalProhibited = false
                           Speed = Rational.ofDecimal c.Speed
@@ -411,6 +413,7 @@ module Battle =
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
+            | RageEntered id | RageEnded(id, _) -> id
             | _ -> origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
 
         let target =
@@ -426,7 +429,7 @@ module Battle =
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
             | HpChanged change | Healed change | HpCostPaid change -> Some change.TargetId
-            | FormChanged(id, _) -> Some id
+            | FormChanged(id, _) | RageEntered id | RageEnded(id, _) -> Some id
             | WeaknessGaugeChanged(id, _, _, _) | BreakEntered id | BreakRecovered id -> Some id
             | _ -> None
 
@@ -672,6 +675,29 @@ module Battle =
         | _ -> observed
 
     let private emit rules origin = emitWithDamage rules origin None
+
+    let private queueRageSkill id skill execution =
+        match skill with
+        | None -> execution
+        | Some skillId ->
+            let action = PendingAction.create id FollowUp { SkillId = skillId; Targets = []; BurstLevel = 0 } (UseSkill KeepCooldown)
+            let action = { action with Eligibility = { action.Eligibility with RequiresCooldown = false } }
+            let pending = { Action = action; ParentAction = None; QueuedWeakness = []; Trigger = None; Invocation = None }
+            { execution with FollowUps = pending :: execution.FollowUps }
+
+    let private endRage rules id reason rage execution =
+        let updated =
+            execution |> updateUnit id (fun unit -> { unit with Rage = Some { rage with ExpiresAtOwnTurn = None } })
+                      |> emit rules None (RageEnded(id, reason))
+        match reason with
+        | RageDied -> updated
+        | _ -> queueRageSkill id rage.Rule.ExitSkill updated
+
+    let private cancelRageOnBreak rules id execution =
+        match execution.State.Units[id].Rage with
+        | Some rage when rage.Rule.CancelOnBreak && rage.ExpiresAtOwnTurn.IsSome ->
+            endRage rules id RageBroken rage execution
+        | _ -> execution
 
     let private emitDispel rules (origin: ActionTrace option) skillSource (status: StatusInstance) (execution: TurnExecution) =
         let event = StatusRemoved(status.HolderId, status.Definition.Id, status, Dispelled)
@@ -1426,7 +1452,7 @@ module Battle =
                         waiting |> updateUnit id (fun target ->
                             { target with WeaknessGauge = Some { gauge with Current = remaining }; IsBreakActive = entryBreak })
                                   |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, remaining, actionId))
-                    if entryBreak then emit rules origin (BreakEntered id) updated
+                    if entryBreak then updated |> emit rules origin (BreakEntered id) |> cancelRageOnBreak rules id
                     else updated
                 | _ -> execution
             | _ -> execution
@@ -1947,7 +1973,10 @@ module Battle =
                 let withPolicy =
                     if context.Profile.Policy.PreventsRevival then emitSettlement (RevivalProhibited context) current
                     else current
-                emitSettlement (Died context.TargetId) withPolicy) settled
+                let died = emitSettlement (Died context.TargetId) withPolicy
+                match died.State.Units[context.TargetId].Rage with
+                | Some rage when rage.ExpiresAtOwnTurn.IsSome -> endRage rules context.TargetId RageDied rage died
+                | _ -> died) settled
 
     let private targetsMatch (count, candidates) ids =
         List.distinct ids = ids
@@ -2090,6 +2119,56 @@ module Battle =
                 emit rules (Some opener) (StatusRemoved(status.HolderId, status.Definition.Id, status, EndCondition)) current) cleared
         emit rules (Some opener) (ChainFinished { Opener = opener; Participants = List.rev participants }) observed
 
+    let private settleRage rules execution =
+        let checkTurn = execution.IsSettled && not execution.RageTurnChecked
+        let settle current id =
+            let unit = current.State.Units[id]
+            match unit.Rage with
+            | None -> current, false
+            | Some rage ->
+                let ownEnd = checkTurn && id = current.Turn.ActorId
+                let broken = rage.Rule.CancelOnBreak && unit.IsBreakActive
+                let pendingBreak = rage.Rule.CancelOnBreak && List.exists (fst >> (=) id) current.PendingBreaks
+                let below, triggered =
+                    match rage.Rule.Trigger with
+                    | HpThreshold threshold ->
+                        let below = int64 unit.Hp * 1000L <= int64 unit.MaxHp * int64 threshold
+                        below, below && not rage.WasBelowThreshold
+                    | OwnTurns count -> false, ownEnd && unit.TurnsConsumed % int64 count = 0L
+                let rage = { rage with WasBelowThreshold = below }
+                let current =
+                    if unit.Rage = Some rage then current
+                    else updateUnit id (fun unit -> { unit with Rage = Some rage }) current
+                let living = alive unit && unit.Hp > 0
+                match rage.ExpiresAtOwnTurn with
+                | Some _ when not living -> endRage rules id RageDied rage current, true
+                | Some _ when broken -> endRage rules id RageBroken rage current, true
+                | Some deadline when ownEnd && rage.Rule.Expiry = AfterOwnTurn && unit.TurnsConsumed >= deadline ->
+                    endRage rules id RageExpired rage current, true
+                | None when living && triggered && not broken && not pendingBreak && (not rage.HasEntered || rage.Rule.Repeat) ->
+                    let currentTurn = id = current.Turn.ActorId && current.Number > current.State.TurnsConsumed
+                    let deadline = unit.TurnsConsumed + int64 rage.Rule.OwnTurnDuration + (if currentTurn then 1L else 0L)
+                    let entered = { rage with ExpiresAtOwnTurn = Some deadline; HasEntered = true }
+                    let updated =
+                        current |> updateUnit id (fun unit -> { unit with Rage = Some entered })
+                                |> emit rules None (RageEntered id)
+                                |> queueRageSkill id rage.Rule.EntrySkill
+                    updated, true
+                | _ -> current, false
+        let initial = { execution with RageTurnChecked = execution.RageTurnChecked || checkTurn }
+        ((initial, false), execution.State.Order)
+        ||> List.fold (fun (current, changed) id ->
+            let next, transition = settle current id
+            next, changed || transition)
+
+    let private expireRageBeforeTurn rules id execution =
+        let unit = execution.State.Units[id]
+        match unit.Rage with
+        | Some rage when rage.Rule.Expiry = BeforeOwnTurn &&
+                         (rage.ExpiresAtOwnTurn |> Option.exists (fun deadline -> unit.TurnsConsumed + 1L >= deadline)) ->
+            endRage rules id RageExpired rage execution
+        | _ -> execution
+
     let private drain rules execution =
         let planFollowUps pending =
             let members =
@@ -2201,9 +2280,12 @@ module Battle =
                                    && (unit.WeaknessGauge |> Option.exists (fun gauge -> gauge.Current = 0)) then
                                     current |> updateUnit id (fun target -> { target with IsBreakActive = true })
                                             |> emit rules origin (BreakEntered id)
+                                            |> cancelRageOnBreak rules id
                                 else current)
                         run [] [] entered
-                    | None, None -> Ok settled
+                    | None, None ->
+                        let next, transitioned = settleRage rules settled
+                        if transitioned then run [] [] next else Ok next
 
         run [] [] execution
 
@@ -2306,6 +2388,7 @@ module Battle =
           IsSettled = false
           PendingBreaks = []
           PendingDeaths = []
+          RageTurnChecked = false
           FormEntries = []
           ChainOpener = None
           FollowUps = []
@@ -2322,9 +2405,10 @@ module Battle =
                     let execute () =
                         let execution =
                             executionFor observe contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
-                            |> emit rules None (TurnAcquired turn)
 
                         execution
+                        |> expireRageBeforeTurn rules turn.ActorId
+                        |> emit rules None (TurnAcquired turn)
                         |> drain rules
                         |> Result.bind (fun acquired -> acquired |> tickDuration true rules turn.ActorId |> drain rules)
                         |> Result.bind (fun expired ->

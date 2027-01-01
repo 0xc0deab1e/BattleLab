@@ -19,6 +19,7 @@ import { verifyOpponentUi } from './verify-opponent-ui.mjs';
 import { verifyBoundaryUi } from './verify-inverse-ui.mjs';
 import { verifyEquipmentGrowthUi } from './verify-equipment-growth-ui.mjs';
 import { verifyOwnedPveUi } from './verify-owned-pve.mjs';
+import { verifyBossRage } from './verify-boss-rage.mjs';
 import { verifyPvpLobbyUi } from './verify-pvp-lobby.mjs';
 import { sharedTurnBudgetRequests } from './verify-shared-turn-budget.mjs';
 import { breakSettlementRequests } from './verify-break-settlement.mjs';
@@ -131,6 +132,7 @@ try {
     await verifyEquipmentGrowthUi(browser, host.resolvedUrls.local[0], native.request);
     await verifyOwnedPveUi(browser, host.resolvedUrls.local[0], native.request, 'server');
     await verifyOwnedPveUi(browser, host.resolvedUrls.local[0], native.request, 'wasm');
+    await verifyBossRage(browser, host.resolvedUrls.local[0], native.request);
     await verifyPvpLobbyUi(browser, host.resolvedUrls.local[0], native.request, 'server');
     await verifyPvpLobbyUi(browser, host.resolvedUrls.local[0], native.request, 'wasm');
     const {verifyPvpArchiveReview}=await import('./verify-pvp-archive-review.mjs');

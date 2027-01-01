@@ -33,6 +33,8 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 
 `input_required`는 행동자, 턴 출처와 선택지, `decisionId`를 담는다. 여기서 `events`는 앞선 자동 턴, `decisionEvents`는 현재 선택 이전 사건을 뜻한다. `submit`의 `events`에는 선택 전 사건을 포함한 해당 턴 전체가 들어간다. 이벤트 타임라인을 조립할 때 선택 전 사건은 한 번만 포함한다.
 
+광폭화 선언이 있는 유닛의 상태에는 `rage` 객체가 포함된다. `active`는 생존 중의 활성 여부, `hasEntered`는 과거 진입 여부, `belowThreshold`는 마지막 정산의 HP 임계 상태다. `expiresAtOwnTurn`은 만료를 판단할 자기 턴 번호 문자열 또는 `null`이다. 사건 `rage_entered`는 `unitId`, `rage_ended`는 `unitId` 및 `reason` (`expired`, `break`, `death`)을 돌려준다.
+
 기보 호출은 `prepare`, `advance`, `submit`에 `observe: true`를 붙인다. 관측용 `advance`는 자동 소비 턴 하나를 `turn_advanced`로 반환할 수 있다. 관측 없는 호출은 계속 다음 결정 또는 종료까지 진행한다. `observations`의 `afterEvent`는 응답 사건 배열에 이미 들어간 사건 수다. 결정 응답에서는 `decisionEvents`, 제출에서는 선택 전 사건까지 포함한 전체 `events`가 기준이다. `action` 관측은 `ActionFinished` 직후, `settled` 관측은 사망 확정 직후 상태다. 최종 프레임은 후속 효과와 게이지 반영을 포함한 상태다. 관측은 이벤트 발행 지점의 불변 상태를 읽으며 실제 선택의 RNG를 진행시키지 않는다.
 
 콘텐츠가 `stage_turn_limit`을 선언한 경우 실행 프레임과 `inspect`의 `state.stage`에 `limit`(턴 수, 카운트 단위, 목표, 진영, 근거)과 `countedTurns`를 제공한다. 스테이지 종료 프레임에는 `result`가 있으며 `success` 또는 사유(`defeated`, `draw`, `turn_limit`)를 담은 `failure`다. 콘텐츠 한도 실패의 전투 종료 값은 `stage_turn_limit_failed`다. 분석 `turn_limit` 프레임에서는 스테이지 결과가 아직 없다. 이 필드는 저장 스냅샷과 기보 관측에 포함된다.

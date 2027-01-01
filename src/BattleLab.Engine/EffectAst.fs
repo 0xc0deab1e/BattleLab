@@ -101,6 +101,7 @@ module EffectAst =
         | SameElement of UnitReference * UnitReference
         | OpposingTeams of UnitReference * UnitReference
         | IsAlive of UnitReference
+        | IsRageActive of UnitReference
         | IsBreakActive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | HasStatusGroup of UnitReference * group: string
@@ -179,6 +180,7 @@ module EffectAst =
             | _ -> false
         and private validCondition actionPolicy scoped = function
             | ActionKindIs _ | SkillIs _ -> actionPolicy
+            | IsRageActive role
             | IsBreakActive role
             | IsAlive role | HasStatus(role,_) | HasStatusGroup(role,_) | FormIs(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
             | HasElementAdvantage(a,b) | SameElement(a,b) | OpposingTeams(a,b) ->
@@ -341,6 +343,7 @@ module EffectAst =
 
     type EventKind =
         | OnEnteredBattle | OnAttackContact
+        | OnRageEntered | OnRageEnded
         | OnBreakEntered | OnBreakRecovered
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished | OnChainFinished

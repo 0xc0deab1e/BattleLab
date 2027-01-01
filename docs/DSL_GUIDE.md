@@ -617,3 +617,12 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 `(event_action_single_target)`는 해당 경계의 ID가 하나이고 스킬이 광역으로 분류되지 않았는지 확인한다. `(event_action_attack)`과 `(event_action_area)`는 공격과 광역 여부를 확인한다. 광역 선언과 전원 대상 선택 방식은 생존 대상이 한 명이어도 광역으로 취급한다. 기존 `event_target` 및 `(event_single_target)`은 기존의 사건 수신자와 원 행동 입력 범위 의미를 유지한다.
 
 `(event_action_dispelled CATEGORY TARGET)`는 `action_finished`에서 효과 소유자가 해당 행동의 스킬을 직접 실행해 `TARGET`에 속한 유닛의 상태를 실제 해제했는지 확인한다. `CATEGORY`는 `buff`, `debuff`, `unique`를 받는다. 제거 이벤트의 사유는 `Dispelled`여야 하며 제거 수행자와 행동 ID가 일치해야 한다. 같은 스킬의 시작 경계를 쓰는 독립 `before_skill_effects`는 별도 효과다. 대상 선택기는 행동 종료 상태에서 평가한다. 생사를 불문하고 제거 실적을 보려면 `(life allies any)`처럼 생명 필터를 명시한다.
+
+
+## 보스 광폭화
+
+유닛 정의의 `(rage (own_turns 4) 5 before_own_turn once cancel_on_break (enter windup) (exit recover))`는 자기 턴을 네 번 소비한 뒤 진입한다. `(hp_at_most 600)`은 최대 HP의 600‰ 이하에 처음 도달할 때 진입한다. `repeat`은 자기 턴 기준의 다음 배수 또는 HP가 임계 초과로 회복한 뒤 다시 임계 이하가 된 경우를 허용한다. `once`는 전투당 한 번만 허용한다.
+
+`before_own_turn`은 진입 후 N번째 자기 턴 시작 직전에 만료하고 `after_own_turn`은 해당 턴을 정산한 뒤 만료한다. 진입이 자기 턴 중에 발생하면 진행 중인 턴은 지속 카운트에서 제외한다. `keep_on_break`는 Break 상태에서도 광폭화 진입과 유지를 허용한다. 선택적인 `enter`와 `exit`는 입력 대상이 없는 숨김 스킬을 가리킨다.
+
+조건 `(is_rage_active ROLE)`은 피해 조건의 `target`과 `(where event_action_targets (is_rage_active target))`에서 사용할 수 있다. 후자는 행동 종료 사건의 실제 대상 중 그 시점에 광폭화 중인 유닛을 선택한다. 트리거 `rage_entered`와 `rage_ended`의 출처와 대상은 모두 해당 유닛이다. [정산 경계와 근거](game/GAME_RULES.md#보스-광폭화)
